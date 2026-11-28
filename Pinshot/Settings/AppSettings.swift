@@ -102,6 +102,39 @@ final class AppSettings: ObservableObject {
         static let notifiesUploads = "settings.notifiesUploads"
     }
 
+    /// 初期設定（まだ変えていない設定の値）。起動したときの読み込みと、
+    /// 不具合の報告で「初期値から変えたか」を見るとき（FeedbackReporter）の両方で使う
+    enum Defaults {
+        static let appearance: AppearanceMode = .system
+        static let detailedCaptureUI = false
+        static let copyAfterCapture = true
+        static let alwaysOnTop = true
+        static let defaultOpacity: Double = 1
+        static let closeButtonMode: CloseButtonMode = .always
+        static let showsQuickActions = true
+        static let restorePins = true
+        static let textPopoverClosesOnOutsideClick = false
+        static let annotationShadow = true
+        static let saveMode: SaveMode = .ask
+        static let separatesSaveFoldersByKind = false
+        static let separatesSaveFoldersByMonth = false
+        static let historyEnabled = true
+        static let textHistoryEnabled = true
+        static let historyPeriod: HistoryPeriod = .month
+        static let historyLimit: HistoryLimit = .hundred
+        static let recordingPeriod: HistoryPeriod = .month
+        static let recordingLimit: RecordingLimit = .twenty
+        static let recordingSizeLimit: RecordingSizeLimit = .five
+        static let historyLayout: HistoryLayout = .largeGrid
+        static let textHistoryLayout: TextHistoryLayout = .standard
+        static let uploadHistoryLayout: HistoryLayout = .largeGrid
+        static let recordingHistoryLayout: HistoryLayout = .largeGrid
+        static let shareLinkFormat: ShareLinkFormat = .direct
+        static let autoUploadCaptures = false
+        static let notifiesUploads = true
+        static let recordingAudio: RecordingAudio = .none
+    }
+
     private let defaults = UserDefaults.standard
 
     /// 操作ごとのショートカット（割り当てていない操作は入っていない）
@@ -360,48 +393,48 @@ final class AppSettings: ObservableObject {
         } else {
             shortcuts = Self.defaultShortcuts
         }
-        appearance = defaults.option(Key.appearance, default: .system)
-        historyEnabled = defaults.bool(Key.historyEnabled, default: true)
-        textHistoryEnabled = defaults.bool(Key.textHistoryEnabled, default: true)
-        let imagePeriod: HistoryPeriod = defaults.option(Key.historyPeriod, default: .month)
-        let imageLimit: HistoryLimit = defaults.option(Key.historyLimit, default: .hundred)
+        appearance = defaults.option(Key.appearance, default: Defaults.appearance)
+        historyEnabled = defaults.bool(Key.historyEnabled, default: Defaults.historyEnabled)
+        textHistoryEnabled = defaults.bool(Key.textHistoryEnabled, default: Defaults.textHistoryEnabled)
+        let imagePeriod: HistoryPeriod = defaults.option(Key.historyPeriod, default: Defaults.historyPeriod)
+        let imageLimit: HistoryLimit = defaults.option(Key.historyLimit, default: Defaults.historyLimit)
         historyPeriod = imagePeriod
         historyLimit = imageLimit
         // 文字の履歴の期間と数は、分ける前は画像と同じ設定を使っていたので、まだ決めていなければ画像の設定を引き継ぐ
         textHistoryPeriod = defaults.option(Key.textHistoryPeriod, default: imagePeriod)
         textHistoryLimit = defaults.option(Key.textHistoryLimit, default: imageLimit)
-        historyLayout = defaults.option(Key.historyLayout, default: .largeGrid)
-        textHistoryLayout = defaults.option(Key.textHistoryLayout, default: .standard)
-        uploadHistoryLayout = defaults.option(Key.uploadHistoryLayout, default: .largeGrid)
-        recordingHistoryLayout = defaults.option(Key.recordingHistoryLayout, default: .largeGrid)
-        restorePins = defaults.bool(Key.restorePins, default: true)
-        textPopoverClosesOnOutsideClick = defaults.bool(Key.textPopoverClosesOnOutsideClick, default: false)
+        historyLayout = defaults.option(Key.historyLayout, default: Defaults.historyLayout)
+        textHistoryLayout = defaults.option(Key.textHistoryLayout, default: Defaults.textHistoryLayout)
+        uploadHistoryLayout = defaults.option(Key.uploadHistoryLayout, default: Defaults.uploadHistoryLayout)
+        recordingHistoryLayout = defaults.option(Key.recordingHistoryLayout, default: Defaults.recordingHistoryLayout)
+        restorePins = defaults.bool(Key.restorePins, default: Defaults.restorePins)
+        textPopoverClosesOnOutsideClick = defaults.bool(Key.textPopoverClosesOnOutsideClick, default: Defaults.textPopoverClosesOnOutsideClick)
         let destination = (defaults.string(forKey: Key.uploadDestination)).flatMap(UploadDestinationID.init(rawValue:))
         uploadDestination = destination
         // 初期設定は画像の URL（Slack・Discord・GitHub などに貼ると、その場で画像が出る）
-        shareLinkFormat = defaults.option(Key.shareLinkFormat, default: .direct)
+        shareLinkFormat = defaults.option(Key.shareLinkFormat, default: Defaults.shareLinkFormat)
         // 撮った画像が外に送られるので、初期設定では自動で上げない。
         // 上げる先を選んでいなければ、前の版で残ったオンも外す（あとで上げる先を選んだときに、確かめずに戻らないように）
-        let savedAutoUpload = defaults.bool(Key.autoUploadCaptures, default: false)
+        let savedAutoUpload = defaults.bool(Key.autoUploadCaptures, default: Defaults.autoUploadCaptures)
         autoUploadCaptures = savedAutoUpload && destination != nil
         if savedAutoUpload, destination == nil { defaults.set(false, forKey: Key.autoUploadCaptures) }
-        notifiesUploads = defaults.bool(Key.notifiesUploads, default: true)
-        copyAfterCapture = defaults.bool(Key.copyAfterCapture, default: true)
-        showsQuickActions = defaults.bool(Key.showsQuickActions, default: true)
-        alwaysOnTop = defaults.bool(Key.alwaysOnTop, default: true)
-        detailedCaptureUI = defaults.bool(Key.detailedCaptureUI, default: false)
+        notifiesUploads = defaults.bool(Key.notifiesUploads, default: Defaults.notifiesUploads)
+        copyAfterCapture = defaults.bool(Key.copyAfterCapture, default: Defaults.copyAfterCapture)
+        showsQuickActions = defaults.bool(Key.showsQuickActions, default: Defaults.showsQuickActions)
+        alwaysOnTop = defaults.bool(Key.alwaysOnTop, default: Defaults.alwaysOnTop)
+        detailedCaptureUI = defaults.bool(Key.detailedCaptureUI, default: Defaults.detailedCaptureUI)
         exportDecoration = defaults.data(forKey: Key.exportDecoration)
             .flatMap { try? JSONDecoder().decode(ExportDecoration.self, from: $0) } ?? ExportDecoration()
-        closeButtonMode = defaults.option(Key.closeButtonMode, default: .always)
-        defaultOpacity = defaults.object(forKey: Key.defaultOpacity) as? Double ?? 1
-        annotationShadow = defaults.bool(Key.annotationShadow, default: true)
-        saveMode = defaults.option(Key.saveMode, default: .ask)
-        separatesSaveFoldersByKind = defaults.bool(Key.separatesSaveFoldersByKind, default: false)
-        separatesSaveFoldersByMonth = defaults.bool(Key.separatesSaveFoldersByMonth, default: false)
-        recordingPeriod = defaults.option(Key.recordingPeriod, default: .month)
-        recordingLimit = defaults.option(Key.recordingLimit, default: .twenty)
-        recordingSizeLimit = defaults.option(Key.recordingSizeLimit, default: .five)
-        recordingAudio = defaults.option(Key.recordingAudio, default: .none)
+        closeButtonMode = defaults.option(Key.closeButtonMode, default: Defaults.closeButtonMode)
+        defaultOpacity = defaults.object(forKey: Key.defaultOpacity) as? Double ?? Defaults.defaultOpacity
+        annotationShadow = defaults.bool(Key.annotationShadow, default: Defaults.annotationShadow)
+        saveMode = defaults.option(Key.saveMode, default: Defaults.saveMode)
+        separatesSaveFoldersByKind = defaults.bool(Key.separatesSaveFoldersByKind, default: Defaults.separatesSaveFoldersByKind)
+        separatesSaveFoldersByMonth = defaults.bool(Key.separatesSaveFoldersByMonth, default: Defaults.separatesSaveFoldersByMonth)
+        recordingPeriod = defaults.option(Key.recordingPeriod, default: Defaults.recordingPeriod)
+        recordingLimit = defaults.option(Key.recordingLimit, default: Defaults.recordingLimit)
+        recordingSizeLimit = defaults.option(Key.recordingSizeLimit, default: Defaults.recordingSizeLimit)
+        recordingAudio = defaults.option(Key.recordingAudio, default: Defaults.recordingAudio)
         if let path = defaults.string(forKey: Key.saveFolder) {
             saveFolder = URL(fileURLWithPath: path, isDirectory: true)
         } else {

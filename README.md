@@ -19,7 +19,7 @@
 </p>
 
 > [!NOTE]
-> **いまは β 版です。** 思わぬ不具合があるかもしれません。見つけたら [Issues](https://github.com/nexy-apps/pinshot/issues) で教えてください。操作や設定の保存形式は、正式版までに変わることがあります。
+> **いまは β 版です。** 思わぬ不具合があるかもしれません。見つけたら、メニューバーのアイコン →「不具合の報告・改善の依頼…」から教えてください（GitHub のアカウントは要りません）。操作や設定の保存形式は、正式版までに変わることがあります。
 
 > **English:** Pinshot is a macOS menu bar app that captures part of your screen and keeps it floating above other windows. You can annotate the floating image with arrows, text, numbered markers, mosaic, and more, then copy or save it. The UI is currently in Japanese.
 
@@ -182,9 +182,10 @@ macOS は、アプリが同じものかを「アプリの ID ＋ 署名の証明
 | アクセシビリティ（任意） | メニューを開いたままショートカットで撮るのに使います。許可しなくても、ほかの使い方はすべてできます |
 | マイク（任意） | 録画の音にマイクの音を入れて、自分の声を録るときに使います。初めてマイクの音を入れて録画するときに求められます |
 
-- Pinshot がネットワークに接続するのは、共有リンクを使うときと、新しい版を確かめる・落とすときだけです
+- Pinshot がネットワークに接続するのは、共有リンクを使うとき、新しい版を確かめる・落とすとき、「不具合の報告・改善の依頼…」で送ったときだけです
   - 共有リンク：設定の「共有」で上げる先（Gyazo）につなぎ、上げる操作をしたとき（自動で上げる設定なら、撮ったとき）に、その画像をあなたの Gyazo のアカウントへ直接送ります。Pinshot の作者のサーバーは通りません。上げる先につないでいなければ、この接続はしません
   - アップデート：GitHub（版の一覧 `https://nexy-apps.github.io/pinshot/appcast.xml` と、Releases の更新ファイル）に接続します。撮った画像・使い方・Mac の情報は送りません（GitHub には、接続元の IP アドレスと、アプリの名前と版が伝わります）。自動の確認は、設定の「一般」→「新しい版を自動で確かめる」で止められます
+  - 不具合の報告・改善の依頼：書いた内容と、送る前にフォームに表示した情報（Pinshot の版・macOS の版・Mac の種類・許可の状態・初期値から変えた設定・画面の数と倍率・浮かせている画像と履歴の数・ショートカットの様子）を、中継（`https://feedback.nexy-apps.workers.dev`）を通して [Issues](https://github.com/nexy-apps/pinshot/issues) に送ります。**Issues は公開されます。** 添付した画像は公開されず、作者だけが見られる場所に置きます。撮った画像・読み取った文字・保存先のフォルダの場所・Gyazo のアカウント・メールアドレスは送りません。回数の上限を数えるために、送るたびに同じ、でたらめな ID（このアプリの中で作ったもの）も送ります
 - 更新ファイルは、作者の鍵（EdDSA）の署名を確かめてから入れます。合わないものは入れません
 - Gyazo には、あなたが自分の Gyazo に登録したアプリのアクセストークンでつなぎます。トークンはこの Mac のキーチェーンに保存し、ほかには送りません。上げたものの一覧（リンクと小さな縮小画像）は `~/Library/Application Support/Pinshot/Uploads` に置きます（画像そのものは Gyazo にあり、一覧から外しても Gyazo からは消えません。消すときは「Gyazo からも削除」を選びます）。一覧は新しい 1000 件まで残し、超えた古いものは一覧から外します（Gyazo からは消えません）
 - 浮かせている画像と閉じた画像（最大 10 枚）は、終了・再起動のあとも戻せるよう `~/Library/Application Support/Pinshot/Pins` に PNG と状態（書き込み・位置など）で残します。設定の「画像」で戻さないようにすると、すぐ削除します
@@ -201,7 +202,7 @@ macOS は、アプリが同じものかを「アプリの ID ＋ 署名の証明
 - テスト：`make test`（書き込みのデータ・元に戻す・書き出し・録画の決まりなど、画面に関係ない処理）
 - 手で確かめること（アップデートを通しで試す手順など）：[docs/TESTING.md](docs/TESTING.md)
 
-不具合の報告や提案は [Issues](https://github.com/nexy-apps/pinshot/issues) へどうぞ。
+不具合の報告や改善の依頼は、アプリのメニューバーのアイコン →「不具合の報告・改善の依頼…」から送れます（GitHub のアカウントは要りません）。送った内容は [Issues](https://github.com/nexy-apps/pinshot/issues) に届き、返事や経過もそこに書きます。GitHub のアカウントがあれば、Issues に直接書いてもかまいません。
 
 ## ライセンス
 
