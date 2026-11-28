@@ -16,8 +16,8 @@ struct GeneralSettingsView: View {
             }
             Section("キャプチャ") {
                 Picker(selection: $settings.detailedCaptureUI) {
-                    Text("シンプル").tag(false)
-                    Text("くわしく").tag(true)
+                    Text(AppSettings.captureUILabel(detailed: false)).tag(false)
+                    Text(AppSettings.captureUILabel(detailed: true)).tag(true)
                 } label: {
                     SettingTitle("範囲を選ぶ画面", info: "シンプル：画面はそのままで、カーソルの横に座標を出します。\nくわしく：画面を暗くして、ルーペと十字線を出します。1 ピクセル単位で合わせたいときに。")
                 }
@@ -127,7 +127,7 @@ private struct PermissionRow: View {
             SettingTitle(title, info: detail)
             Spacer()
             if isGranted {
-                Label("許可済み", systemImage: "checkmark.circle.fill")
+                Label(PermissionText.status(true), systemImage: "checkmark.circle.fill")
                     .foregroundStyle(.green)
             } else {
                 Button("許可する…", action: request)

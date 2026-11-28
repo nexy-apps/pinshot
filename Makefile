@@ -48,20 +48,18 @@ RELEASE_SIGN_IDENTITY = $(or $(shell sed -n 's/^ *CODE_SIGN_IDENTITY: *\([0-9A-F
 # 金庫の中の、更新ファイルに署名する鍵のアカウント名（Sparkle の道具に渡す）
 SPARKLE_ACCOUNT := nexy-release
 
-# xcodebuild に足す引数（ふだんは空。AI の作業環境でビルドするときなどに使う。Pinshelf・Pinstage と同じ）
-XCODEBUILD_FLAGS ?=
-
-# AI の作業環境（砂場）の中かを見分ける。砂場の中では、入れ子の砂場（sandbox-exec）を作れない。
+# xcodebuild に足す引数（Pinshelf・Pinstage と同じ受け口。手で渡せば置き換わる）。
+# ふだんのターミナルでは空。AI の作業環境（砂場）の中だけ、初めから次の指定を入れる（git hooks の make test も同じ）。
 # 砂場の中では、Swift Package Manager が部品（FeedbackKit）の Package.swift を読むときと、マクロ（@Observable）を
 # 展開するときに使う砂場が作れずに止まり、プロジェクトの中に部品を取ってくると入れ子の .git への書き込みも断られる。
-# そのときだけ、その 2 つの砂場を切り、部品を一時フォルダに取ってくる（git hooks の make test も同じ）。
-# ふだんのターミナルでは何も足さない
-IN_SANDBOX := $(shell sandbox-exec -p '(version 1)(allow default)' /usr/bin/true >/dev/null 2>&1 || echo 1)
-SANDBOX_XCODEBUILD_FLAGS := $(if $(IN_SANDBOX),-IDEPackageSupportDisableManifestSandbox=YES \
+# そのため、その 2 つの砂場を切り、部品を一時フォルダに取ってくる
+XCODEBUILD_FLAGS ?= $(if $(IN_SANDBOX),-IDEPackageSupportDisableManifestSandbox=YES \
 	-clonedSourcePackagesDirPath "$(or $(TMPDIR),/tmp)/pinshot-source-packages" 'OTHER_SWIFT_FLAGS=$$(inherited) -disable-sandbox')
+# 砂場の中かを、使うときに 1 回だけ見分ける（入れ子の砂場（sandbox-exec）を作れなければ、砂場の中）
+IN_SANDBOX = $(eval IN_SANDBOX := $(shell sandbox-exec -p '(version 1)(allow default)' /usr/bin/true >/dev/null 2>&1 || echo 1))$(IN_SANDBOX)
 
-XCODEBUILD := xcodebuild -project Pinshot.xcodeproj -scheme Pinshot -sdk macosx \
-	-derivedDataPath $(DERIVED_DATA) $(SANDBOX_XCODEBUILD_FLAGS) $(XCODEBUILD_FLAGS)
+XCODEBUILD = xcodebuild -project Pinshot.xcodeproj -scheme Pinshot -sdk macosx \
+	-derivedDataPath $(DERIVED_DATA) $(XCODEBUILD_FLAGS)
 
 # Launch Services（アプリの場所とアイコンを覚えている macOS の仕組み）に、アプリを登録し直す道具。
 # make run・make install はアプリを DEV_APP にファイルごとに写すので、写している途中（署名のファイルがまだない）のアプリを macOS が先に見つけて、

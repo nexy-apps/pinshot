@@ -4,6 +4,13 @@ import AVFoundation
 import Combine
 import ScreenCaptureKit
 
+/// 許可の状態の言葉（設定の画面・起動の記録・不具合の報告で同じ言葉にする）
+enum PermissionText {
+    static func status(_ isGranted: Bool) -> String {
+        isGranted ? "許可済み" : "未許可"
+    }
+}
+
 // MARK: - 画面収録
 
 /// 画面収録（画面を撮るのに必要）の許可
