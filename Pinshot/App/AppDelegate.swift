@@ -44,6 +44,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         AppSupport.installMainMenu()
         AppSupport.allowCursorChangesInBackground()
         OpenMenus.startObserving()
+        if FeedbackReporter.endpoint != nil {
+            statusMenu.onReportFeedback = { FeedbackReporter.show() }
+        }
         statusMenu.install()
         // 録画を始めた・止めたら、メニューバーのアイコンと「画面を録画」の項目を変える
         RecordingController.shared.onStateChange = { [weak self] recording in self?.statusMenu.setRecording(recording) }

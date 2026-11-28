@@ -30,6 +30,11 @@ final class StatusMenuController: NSObject, NSMenuDelegate, NSMenuItemValidation
     private var recordingAudioItem: NSMenuItem?
     /// 「読み取った文字 ▸」に並べる数
     private let recentTextCount = 10
+    /// 「不具合の報告・改善の依頼…」を選んだときの処理。install() の前に渡す。
+    /// nil（中継の URL のないビルド）なら、メニューに出さない。
+    /// フォームの部品（FeedbackKit）を読み込むのは FeedbackReporter だけにして、AppDelegate から渡す
+    /// （Sparkle と同じく、make readme-images が部品なしでこのファイルをビルドできるように）
+    var onReportFeedback: (() -> Void)?
 
     // MARK: - メニューを作る
 
@@ -116,6 +121,10 @@ final class StatusMenuController: NSObject, NSMenuDelegate, NSMenuItemValidation
         let checkItem = makeItem("アップデートを確認…", symbol: "arrow.down.circle", action: #selector(checkForUpdates))
         menu.addItem(checkItem)
         checkForUpdatesItem = checkItem
+        // 不具合の報告・改善の依頼（中継の URL の入ったビルドだけ。AppDelegate が onReportFeedback を渡す）
+        if onReportFeedback != nil {
+            menu.addItem(makeItem("不具合の報告・改善の依頼…", symbol: "exclamationmark.bubble", action: #selector(reportFeedback)))
+        }
 
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "Pinshot を終了", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
@@ -376,6 +385,11 @@ final class StatusMenuController: NSObject, NSMenuDelegate, NSMenuItemValidation
     /// 新しい版がないかを確かめる（自動で見つけていた版があれば、その更新の画面を前に出す）
     @objc private func checkForUpdates() {
         AppUpdates.shared.check()
+    }
+
+    /// 不具合の報告・改善の依頼のフォームを開く
+    @objc private func reportFeedback() {
+        onReportFeedback?()
     }
 
     // MARK: - ショートカットの表示

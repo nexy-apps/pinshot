@@ -99,7 +99,7 @@ struct WelcomeView: View {
                 symbol: "rectangle.dashed.badge.record",
                 title: "画面収録",
                 badge: permission.granted ? .granted : .required,
-                detail: "画面を撮るのに必要です。撮った画像は Mac の中に置きます。ネットに送るのは、共有リンク（設定の「共有」）で上げたときだけです。",
+                detail: "画面を撮るのに必要です。撮った画像は Mac の中に置きます。ネットに送るのは、共有リンク（設定の「共有」）で上げたときと、不具合の報告に添えたときだけです。",
                 actionTitle: permission.granted ? nil : "許可する…",
                 action: { permission.request() }
             ) {
