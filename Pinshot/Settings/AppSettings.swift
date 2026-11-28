@@ -135,6 +135,11 @@ final class AppSettings: ObservableObject {
         static let recordingAudio: RecordingAudio = .none
     }
 
+    /// 「範囲を選ぶ画面」の選択肢の言葉（設定の画面と、不具合の報告で同じ言葉にする）
+    nonisolated static func captureUILabel(detailed: Bool) -> String {
+        detailed ? "くわしく" : "シンプル"
+    }
+
     private let defaults = UserDefaults.standard
 
     /// 操作ごとのショートカット（割り当てていない操作は入っていない）

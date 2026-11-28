@@ -45,7 +45,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         AppSupport.allowCursorChangesInBackground()
         OpenMenus.startObserving()
         if FeedbackReporter.endpoint != nil {
-            statusMenu.onReportFeedback = { FeedbackReporter.show() }
+            statusMenu.onReportFeedback = FeedbackReporter.show
         }
         statusMenu.install()
         // 録画を始めた・止めたら、メニューバーのアイコンと「画面を録画」の項目を変える
@@ -99,9 +99,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func logLaunch() {
         let version = Bundle.main.shortVersion ?? "?"
         let build = Bundle.main.buildNumber ?? "?"
-        let screen = ScreenPermission.isGranted ? "許可済み" : "未許可"
-        let accessibility = AccessibilityPermission.isGranted ? "許可済み" : "未許可"
-        let loginItem = LoginItemModel.isEnabledNow ? "オン" : "オフ"
+        let screen = PermissionText.status(ScreenPermission.isGranted)
+        let accessibility = PermissionText.status(AccessibilityPermission.isGranted)
+        let loginItem = FeedbackContext.onOff(LoginItemModel.isEnabledNow)
         Self.logger.notice("起動しました: 版 \(version, privacy: .public)（ビルド \(build, privacy: .public)）、画面収録: \(screen, privacy: .public)、アクセシビリティ: \(accessibility, privacy: .public)、ログイン時に起動: \(loginItem, privacy: .public)")
     }
 

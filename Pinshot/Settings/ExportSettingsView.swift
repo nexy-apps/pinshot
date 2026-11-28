@@ -53,7 +53,7 @@ struct ExportSettingsView: View {
             Button("その他…") { chooseFolder() }
             if !isDefault {
                 Divider()
-                Button("初期設定に戻す（\(Self.displayPath(AppSettings.defaultSaveFolder))）") {
+                Button("初期設定に戻す（\(SaveLocation.displayPath(AppSettings.defaultSaveFolder))）") {
                     settings.saveFolder = AppSettings.defaultSaveFolder
                     settings.prepareSaveFolder()
                 }
@@ -66,7 +66,7 @@ struct ExportSettingsView: View {
             }
         }
         .fixedSize()
-        .help(Self.displayPath(folder))
+        .help(SaveLocation.displayPath(folder))
         .hoverRole()
     }
 
@@ -79,17 +79,12 @@ struct ExportSettingsView: View {
         return icon
     }
 
-    /// ホームフォルダを「~」にしたパス
-    private static func displayPath(_ url: URL) -> String {
-        (url.path as NSString).abbreviatingWithTildeInPath
-    }
-
     /// kind を保存したときの場所の例（いまの日時で）
     private func example(for kind: ExportKind) -> String {
         let name = kind == .image
             ? ImageExporter.defaultFileName()
             : RecordingRules.fileName(for: Date(), extension: kind.fileExtension)
-        return Self.displayPath(settings.saveFolder(for: kind).appendingPathComponent(name))
+        return SaveLocation.displayPath(settings.saveFolder(for: kind).appendingPathComponent(name))
     }
 
     private func chooseFolder() {

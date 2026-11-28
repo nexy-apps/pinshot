@@ -108,8 +108,8 @@ echo "${KEYS}" | sed -n 1p > "${KEY_FILE}"
 PUBLIC_KEY="$(echo "${KEYS}" | sed -n 2p)"
 
 # 試験用の Info.plist を作る（名前・データのフォルダ・版・配信元・公開鍵を差し替え、手元のサーバーから読めるようにする）。
-# NSAppTransportSecurity と NSAllowsLocalNetworking は、もとの Info.plist にある（不具合の報告の手元の中継のため）ので、
-# localhost の例外だけを足す（ある項目を Add すると PlistBuddy が 1 で終わり、止まるため）。
+# 通信の決まり（NSAppTransportSecurity）は、もとの Info.plist の中身に左右されないよう、まるごと置き換える
+# （PlistBuddy の Add は、ある項目だと 1 で終わって止まるため）。
 # 自動で確かめる間隔は、配る版と同じ 1 時間（Info.plist のまま。Sparkle が受け付けるいちばん短い間隔）
 make_plist() {
   local output="$1" build="$2" version="$3"
@@ -121,10 +121,10 @@ make_plist() {
     -c "Set :CFBundleShortVersionString ${version}" \
     -c "Set :SUFeedURL http://localhost:${PORT}/appcast.xml" \
     -c "Set :SUPublicEDKey ${PUBLIC_KEY}" \
-    -c "Add :NSAppTransportSecurity:NSExceptionDomains dict" \
-    -c "Add :NSAppTransportSecurity:NSExceptionDomains:localhost dict" \
-    -c "Add :NSAppTransportSecurity:NSExceptionDomains:localhost:NSExceptionAllowsInsecureHTTPLoads bool true" \
     "${output}" >/dev/null
+  plutil -replace NSAppTransportSecurity -json \
+    '{"NSAllowsLocalNetworking":true,"NSExceptionDomains":{"localhost":{"NSExceptionAllowsInsecureHTTPLoads":true}}}' \
+    "${output}"
 }
 
 # 配る版と同じ設定（Release）で、試験用の ID のアプリをビルドする（速くするため、この Mac の CPU 向けだけ）

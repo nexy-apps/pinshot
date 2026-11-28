@@ -5,55 +5,28 @@ final class FeedbackContextTests: XCTestCase {
     typealias Setting = FeedbackContext.Setting
     typealias Row = FeedbackContext.Row
 
-    /// いつも送る設定は、初期値のままでも値をそのまま送る
-    func testAlwaysSettingIsSentAsIs() {
-        let rows = FeedbackContext.rows(
-            settings: [Setting(name: "一般：範囲を選ぶ画面", value: "シンプル", initial: "シンプル", always: true)],
-            usage: []
-        )
-        XCTAssertEqual(rows, [Row(name: "一般：範囲を選ぶ画面", value: "シンプル")])
-    }
-
-    /// ほかの設定は、初期値のままなら送らない
+    /// 初期値のままの設定は送らない
     func testUnchangedSettingIsSkipped() {
-        let rows = FeedbackContext.rows(
-            settings: [Setting(name: "画像：常に最前面に表示する", value: "オン", initial: "オン")],
-            usage: []
-        )
-        XCTAssertEqual(rows, [])
+        XCTAssertNil(Setting("画像：常に最前面に表示する", true, true).row)
     }
 
     /// 初期値から変えた設定は、初期値を添えて送る
     func testChangedSettingShowsInitial() {
-        let rows = FeedbackContext.rows(
-            settings: [Setting(name: "保存：保存の仕方", value: "決めたフォルダにすぐ保存", initial: "毎回、保存先を聞く")],
-            usage: []
+        XCTAssertEqual(
+            Setting("保存：保存の仕方", "決めたフォルダにすぐ保存", "毎回、保存先を聞く").row,
+            Row(name: "保存：保存の仕方", value: "決めたフォルダにすぐ保存（初期値：毎回、保存先を聞く）")
         )
-        XCTAssertEqual(rows, [Row(name: "保存：保存の仕方", value: "決めたフォルダにすぐ保存（初期値：毎回、保存先を聞く）")])
+        XCTAssertEqual(Setting("画像：書き込みに影を付ける", false, true).row?.value, "オフ（初期値：オン）")
     }
 
-    /// 並びは、いつも送る設定 → 使っている様子 → 変えた設定の順
+    /// 並びは、いつも送るもの → 使っている様子 → 変えた設定の順（変えていない設定は入らない）
     func testOrder() {
         let rows = FeedbackContext.rows(
-            settings: [
-                Setting(name: "変えた設定", value: "B", initial: "A"),
-                Setting(name: "いつもの設定", value: "まだ", initial: "許可済み", always: true),
-                Setting(name: "変えていない設定", value: "A", initial: "A"),
-            ],
-            usage: [Row(name: "画面", value: "1 枚（2 倍）")]
+            always: [Row(name: "いつも", value: "まだ")],
+            usage: [Row(name: "画面", value: "1 枚（2 倍）")],
+            settings: [Setting("変えた設定", "B", "A"), Setting("変えていない設定", "A", "A")]
         )
-        XCTAssertEqual(rows.map(\.name), ["いつもの設定", "画面", "変えた設定"])
-        // いつも送る設定は、初期値と違っても初期値を添えない
-        XCTAssertEqual(rows.first?.value, "まだ")
-    }
-
-    /// 値の言葉
-    func testValueWords() {
-        XCTAssertEqual(FeedbackContext.onOff(true), "オン")
-        XCTAssertEqual(FeedbackContext.onOff(false), "オフ")
-        XCTAssertEqual(FeedbackContext.permission(true), "許可済み")
-        XCTAssertEqual(FeedbackContext.permission(false), "まだ")
-        XCTAssertEqual(FeedbackContext.count(3, unit: "枚"), "3 枚")
+        XCTAssertEqual(rows.map(\.name), ["いつも", "画面", "変えた設定"])
     }
 
     /// 画面の数と倍率

@@ -53,6 +53,11 @@ enum ExportKind: String, CaseIterable, Identifiable {
 /// 保存したもの（利用者が「保存」したもの）を置く場所の決まり（テストで確かめる）。
 /// 保存先（親）は 1 つで、その中を種類ごと・月ごとに分けられる（どちらも選べる。初期設定は分けない）
 enum SaveLocation {
+    /// ホームフォルダを「~」にしたパス（設定の画面と、不具合の報告で同じ書き方にする）
+    static func displayPath(_ url: URL) -> String {
+        (url.path as NSString).abbreviatingWithTildeInPath
+    }
+
     /// 保存先のフォルダ。base が親、byKind で「画像 / GIF / 動画」、byMonth で「2026-11」のフォルダに分ける
     static func folder(base: URL, kind: ExportKind, byKind: Bool, byMonth: Bool, date: Date = Date(), calendar: Calendar = .current) -> URL {
         var folder = base
