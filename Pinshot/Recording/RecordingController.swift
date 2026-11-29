@@ -259,7 +259,7 @@ struct RecordingPanelView: View {
                 Image(systemName: model.audio.symbolName)
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(.secondary)
-                    .hoverHint(String(localized: "録画の音：\(String(localized: model.audio.label))"), keepOut: { RecordingController.shared.hintKeepOutRect })
+                    .hoverHint("録画の音：\(model.audio.label)", keepOut: { RecordingController.shared.hintKeepOutRect })
             }
             Button(action: model.stop) {
                 Label("停止", systemImage: "stop.fill")
@@ -271,11 +271,11 @@ struct RecordingPanelView: View {
                     .contentShape(Capsule())
             }
             .buttonStyle(.plain)
-            .hoverHint(String(localized: "録画を止めて、浮かせて再生する（メニューバー・ショートカットでも止められる）"), keepOut: { RecordingController.shared.hintKeepOutRect })
+            .hoverHint("録画を止めて、浮かせて再生する（メニューバー・ショートカットでも止められる）", keepOut: { RecordingController.shared.hintKeepOutRect })
             .hoverRole()
             Button("やめる", action: model.cancel)
                 .controlSize(.small)
-                .hoverHint(String(localized: "録画を止めて、捨てる"), keepOut: { RecordingController.shared.hintKeepOutRect })
+                .hoverHint("録画を止めて、捨てる", keepOut: { RecordingController.shared.hintKeepOutRect })
                 .hoverRole()
         }
         .padding(.horizontal, 12)

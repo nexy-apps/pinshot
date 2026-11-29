@@ -40,7 +40,7 @@ private struct SplitMenuButton<Icon: View>: View {
             RoundedRectangle(cornerRadius: ToolbarMetrics.cellCorner)
                 .fill(isSelected ? ToolbarMetrics.selectedFill : .clear)
         )
-        .hoverHint(String(localized: hint))
+        .hoverHint(hint)
         .hoverRole()
     }
 }

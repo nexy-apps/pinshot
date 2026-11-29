@@ -37,7 +37,7 @@ extension EditorToolbar {
             OptionSection(label: "余白") {
                 SegmentedGroup {
                     ForEach(ExportPadding.allCases) { padding in
-                        SegmentButton(text: padding.label, hint: "背景の余白：\(padding.label)", isSelected: decoration.padding == padding) {
+                        SegmentButton(verbatim: padding.label, hint: "背景の余白：\(padding.label)", isSelected: decoration.padding == padding) {
                             state.updateBackdrop { $0.padding = padding }
                         }
                     }
@@ -46,7 +46,7 @@ extension EditorToolbar {
             OptionSection(label: "角") {
                 SegmentedGroup {
                     ForEach(ExportCorner.allCases) { corner in
-                        SegmentButton(text: corner.label, hint: "画像の角の丸み：\(corner.label)", isSelected: decoration.corner == corner) {
+                        SegmentButton(verbatim: corner.label, hint: "画像の角の丸み：\(corner.label)", isSelected: decoration.corner == corner) {
                             state.updateBackdrop { $0.corner = corner }
                         }
                     }
@@ -206,7 +206,7 @@ extension EditorToolbar {
             OptionSection(label: "表記") {
                 SegmentedGroup {
                     ForEach(CounterFormat.allCases) { format in
-                        SegmentButton(text: format.label, hint: "番号の表記：\(format.label)", isSelected: state.counterStyle.format == format) {
+                        SegmentButton(verbatim: format.label, hint: "番号の表記：\(format.label)", isSelected: state.counterStyle.format == format) {
                             state.counterStyle.format = format
                         }
                     }
@@ -340,7 +340,7 @@ extension EditorToolbar {
             .padding(.horizontal, 8)
             .frame(height: ToolbarMetrics.segmentHeight + 4)
             .background(RoundedRectangle(cornerRadius: ToolbarMetrics.groupCorner).fill(ToolbarMetrics.groupFill))
-            .hoverHint(String(localized: "書き込みの不透明度（選んでいる書き込みにも反映。画像そのものの不透明度は、画像の下のバーで変える）"))
+            .hoverHint("書き込みの不透明度（選んでいる書き込みにも反映。画像そのものの不透明度は、画像の下のバーで変える）")
             .hoverRole()
         }
     }

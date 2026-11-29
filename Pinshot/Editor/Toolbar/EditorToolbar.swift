@@ -62,8 +62,8 @@ struct EditorToolbar: View {
             move: { actions.move() },
             endMove: { actions.endMove() },
             moveHelp: state.isDetached
-                ? String(localized: "ドラッグでツールバーを移動（切り離し中）")
-                : String(localized: "ドラッグで画像を移動（space か ⌘ を押しながら画像をドラッグしても動く）")
+                ? "ドラッグでツールバーを移動（切り離し中）"
+                : "ドラッグで画像を移動（space か ⌘ を押しながら画像をドラッグしても動く）"
         )
     }
 
