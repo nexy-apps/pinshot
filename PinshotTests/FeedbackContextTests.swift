@@ -1,6 +1,6 @@
 import XCTest
 
-/// 不具合の報告に自動で付ける情報
+/// 不具合の報告・改善の依頼に自動で付ける情報
 final class FeedbackContextTests: XCTestCase {
     typealias Setting = FeedbackContext.Setting
     typealias Row = FeedbackContext.Row
