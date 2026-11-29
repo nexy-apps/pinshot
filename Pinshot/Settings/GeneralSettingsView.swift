@@ -17,13 +17,19 @@ struct GeneralSettingsView: View {
                     info: "Pinshot の画面の言語です。「自動」なら、Mac の言語（システム設定の「一般」→「言語と地域」のいちばん上の言語）が日本語のときは日本語、それ以外のときは English で出ます。",
                     selection: $language
                 )
-                // macOS は起動したときに言語を決めるので、開き直すまでは変わらない
+                // macOS は起動したときに言語を決めるので、開き直すまでは変わらない。
+                // 案内とボタンは、選んだ言語（開き直したときに出る言語）で出す（いまの画面の言語が読めない人が、自分の言語を選んだときにも読めるように）
                 if Self.needsRelaunch(for: language) {
+                    let next = InterfaceLanguage.next(for: language)
                     HStack(alignment: .firstTextBaseline) {
-                        Label("Pinshot を開き直すと、選んだ言語になります。", systemImage: "arrow.clockwise.circle.fill")
-                            .font(.callout)
+                        Label {
+                            Text(verbatim: Self.text("Pinshot を開き直すと、選んだ言語になります。", in: next))
+                        } icon: {
+                            Image(systemName: "arrow.clockwise.circle.fill")
+                        }
+                        .font(.callout)
                         Spacer()
-                        Button("開き直す") { AppRelaunch.relaunch() }
+                        Button(Self.text("開き直す", in: next)) { AppRelaunch.relaunch() }
                             .hoverRole()
                     }
                 }
@@ -127,6 +133,13 @@ struct GeneralSettingsView: View {
         }
         // 最後に確かめた日時などを、開いたときに聞き直す
         .onAppear { updates.refresh() }
+    }
+
+    /// 言葉を、決めた言語（「ja」か「en」）で引く（いまの画面の言語によらない）
+    private static func text(_ resource: LocalizedStringResource, in language: String) -> String {
+        var resource = resource
+        resource.locale = Locale(identifier: language)
+        return String(localized: resource)
     }
 
     /// 選んだ言語が、いま出ている言語と違うか（違えば、開き直すと切り替わる）
