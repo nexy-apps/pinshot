@@ -58,6 +58,12 @@ XCODEBUILD_FLAGS ?= $(if $(IN_SANDBOX),-IDEPackageSupportDisableManifestSandbox=
 # 砂場の中かを、使うときに 1 回だけ見分ける（入れ子の砂場（sandbox-exec）を作れなければ、砂場の中）
 IN_SANDBOX = $(eval IN_SANDBOX := $(shell sandbox-exec -p '(version 1)(allow default)' /usr/bin/true >/dev/null 2>&1 || echo 1))$(IN_SANDBOX)
 
+# 開発用の証明書で署名するときに、xcodebuild に渡す引数（Pinshelf・Pinstage と同じ）。
+# 外の部品の中にも署名するもの（FeedbackKit の翻訳表の入れ物 FeedbackKit_FeedbackKit.bundle。部品 0.1.5 から）があり、部品の設定は「自動で署名」のため、
+# 証明書だけを渡すと開発チームを求めて止まる。手動の署名も一緒に渡し、アプリと同じ証明書で署名させる（Pinshot のターゲットはもともと手動）。
+# 更新の試験（update-test.sh）にも、引数で CODE_SIGN_STYLE=Manual を渡す
+DEV_SIGN_FLAGS = CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="$(DEV_SIGN)"
+
 XCODEBUILD = xcodebuild -project Pinshot.xcodeproj -scheme Pinshot -sdk macosx \
 	-derivedDataPath $(DERIVED_DATA) $(XCODEBUILD_FLAGS)
 
@@ -100,7 +106,7 @@ UPDATE_TEST_PORT ?= 8766
 TAG ?=
 
 .PHONY: generate build release install install-build install-release uninstall dist dist-in-vault publish publish-in-vault appcast-site \
-	test run stop clean cert setup icon readme-images sparkle dev-signing update-test update-test-log
+	test l10n-check run stop clean cert setup icon readme-images sparkle dev-signing update-test update-test-log
 
 # アイコンを描くスクリプトをビルドする場所
 ICON_TOOL_DIR := $(DERIVED_DATA)/icon-tool
@@ -141,7 +147,7 @@ endif
 
 # 開発用（Debug）にビルドする（ID は app.nexy.Pinshot.dev・画面の名前は Pinshot Dev・開発用の証明書）
 build: generate dev-signing
-	$(XCODEBUILD) -configuration Debug CODE_SIGN_IDENTITY="$(DEV_SIGN)" build
+	$(XCODEBUILD) -configuration Debug $(DEV_SIGN_FLAGS) build
 	@$(call check_dev_signed,$(APP))
 
 # 配る版の設定（Release）でビルドする。Intel と Apple Silicon の両方で動く形にする。
@@ -159,7 +165,7 @@ install: install-build stop
 	@echo "$(DEV_APP) に入れました。アプリケーションフォルダから Pinshot Dev を開いてください。"
 
 install-build: generate dev-signing
-	$(XCODEBUILD) -configuration Install ONLY_ACTIVE_ARCH=NO CODE_SIGN_IDENTITY="$(DEV_SIGN)" build
+	$(XCODEBUILD) -configuration Install ONLY_ACTIVE_ARCH=NO $(DEV_SIGN_FLAGS) build
 	@$(call check_dev_signed,$(INSTALL_BUILT_APP))
 
 # アプリケーションフォルダから Pinshot Dev を消す（make run・make install のどちらで入れたものも。設定・データ・許可は残る）
@@ -253,8 +259,16 @@ install-release:
 # テストを動かす（アプリは起動しない）。テストも開発用の証明書で署名する（ADHOC=1 のときはアドホック署名）。
 # xcodebuild test は端末によっては動かないので、ビルドしてから xctest で直接動かす
 test: generate dev-signing
-	$(XCODEBUILD) -configuration Debug CODE_SIGN_IDENTITY="$(DEV_SIGN)" build-for-testing
+	$(XCODEBUILD) -configuration Debug $(DEV_SIGN_FLAGS) build-for-testing
 	xcrun xctest $(DERIVED_DATA)/Build/Products/Debug/PinshotTests.xctest
+
+# 画面の言葉の訳の抜けを確かめる（開発用にビルドしてから、翻訳表 Pinshot/Localizable.xcstrings と比べる）。
+# 言葉を足したり変えたりしたら流す。make build（xcodebuild）では翻訳表に言葉が自動で足されないので、出てきた言葉を英語の訳と一緒に書き足す
+L10N_TOOL_DIR := $(DERIVED_DATA)/l10n-tool
+l10n-check: build
+	mkdir -p $(L10N_TOOL_DIR)
+	swiftc -O -module-cache-path $(L10N_TOOL_DIR)/cache scripts/check-localizations.swift -o $(L10N_TOOL_DIR)/check-localizations
+	$(L10N_TOOL_DIR)/check-localizations $(DERIVED_DATA)/Build/Intermediates.noindex/Pinshot.build/Debug/Pinshot.build/Objects-normal/* Pinshot/Localizable.xcstrings
 
 # 最初に 1 回だけ流す: GitHub に送る前（push の前）に自動テストを流す git hooks（.githooks/pre-push）を有効にする
 setup:

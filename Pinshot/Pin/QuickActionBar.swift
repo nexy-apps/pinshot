@@ -25,9 +25,9 @@ struct QuickActionBar: View {
     /// ✙ のドラッグで動かす
     var move: () -> Void
     var endMove: () -> Void
-    var moveHelp = "ドラッグで画像を移動"
+    var moveHelp = String(localized: "ドラッグで画像を移動")
 
-    private static let editHelp = "編集する（ダブルクリック・⌘E でも入れる）"
+    private static let editHelp: LocalizedStringResource = "編集する（ダブルクリック・⌘E でも入れる）"
 
     var body: some View {
         HStack(spacing: 2) {
@@ -119,7 +119,7 @@ struct QuickActionDivider: View {
 /// 操作バーのアイコンのボタン。浮かせた画像と、浮かせた録画のバーで同じ見た目にする
 struct QuickActionButton: View {
     let symbol: String
-    let help: String
+    let help: LocalizedStringResource
     let action: () -> Void
 
     var body: some View {

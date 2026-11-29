@@ -13,12 +13,12 @@ enum ExportBackground: String, CaseIterable, Identifiable, Codable {
 
     var label: String {
         switch self {
-        case .white: "白"
-        case .lightGray: "明るいグレー"
-        case .dark: "黒"
-        case .ocean: "海（青）"
-        case .lavender: "ラベンダー"
-        case .sunset: "夕焼け"
+        case .white: String(localized: "白")
+        case .lightGray: String(localized: "明るいグレー")
+        case .dark: String(localized: "黒")
+        case .ocean: String(localized: "海（青）")
+        case .lavender: String(localized: "ラベンダー")
+        case .sunset: String(localized: "夕焼け")
         }
     }
 
@@ -44,9 +44,9 @@ enum ExportPadding: Int, CaseIterable, Identifiable, Codable {
     var id: Int { rawValue }
     var label: String {
         switch self {
-        case .small: "小"
-        case .medium: "中"
-        case .large: "大"
+        case .small: String(localized: "小")
+        case .medium: String(localized: "中")
+        case .large: String(localized: "大")
         }
     }
     var points: CGFloat {
@@ -67,9 +67,9 @@ enum ExportCorner: Int, CaseIterable, Identifiable, Codable {
     var id: Int { rawValue }
     var label: String {
         switch self {
-        case .none: "なし"
-        case .small: "小"
-        case .large: "大"
+        case .none: String(localized: "なし")
+        case .small: String(localized: "小")
+        case .large: String(localized: "大")
         }
     }
     var points: CGFloat {

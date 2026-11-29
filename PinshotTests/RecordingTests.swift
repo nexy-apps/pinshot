@@ -28,7 +28,7 @@ final class RecordingRulesTests: XCTestCase {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone.current
         let date = calendar.date(from: DateComponents(year: 2026, month: 11, day: 20, hour: 15, minute: 40, second: 12))!
-        XCTAssertEqual(RecordingRules.fileName(for: date, extension: "mp4"), "Pinshot 録画 2026-11-20 15.40.12.mp4")
+        XCTAssertEqual(RecordingRules.fileName(for: date, extension: "mp4"), "Pinshot Recording 2026-11-20 15.40.12.mp4")
     }
 
     func testGIFFramesStayUnderLimit() {
@@ -100,7 +100,7 @@ final class RecordingRulesTests: XCTestCase {
         ]
         XCTAssertEqual(RecordingRules.expired(files, now: base, period: nil, keep: 20, maxBytes: 5 * gb).map(\.lastPathComponent), ["old.mp4"])
         XCTAssertEqual(RecordingSizeLimit.five.bytes, 5 * gb)
-        XCTAssertEqual(RecordingSizeLimit.five.label, "5 GB まで")
+        XCTAssertEqual(String(localized: RecordingSizeLimit.five.label), "5 GB まで")
     }
 
     func testExpiredRemovesOldOnesWithoutCountingThem() {
@@ -114,10 +114,10 @@ final class RecordingRulesTests: XCTestCase {
     }
 
     func testSummaryAndKinds() {
-        XCTAssertEqual(RecordingRules.summaryText(count: 0, bytes: 0), "なし")
-        XCTAssertTrue(RecordingRules.summaryText(count: 3, bytes: 5_000_000).hasPrefix("3 本・"))
+        XCTAssertEqual(String(localized: RecordingRules.summaryText(count: 0, bytes: 0)), "なし")
+        XCTAssertTrue(String(localized: RecordingRules.summaryText(count: 3, bytes: 5_000_000)).hasPrefix("3 本・"))
         XCTAssertEqual(ExportKind.allCases.map(\.fileExtension), ["png", "gif", "mp4"])
-        XCTAssertEqual(RecordingLimit.twenty.label, "20 本")
+        XCTAssertEqual(String(localized: RecordingLimit.twenty.label), "20 本")
     }
 
     /// 録画の音の選択肢（この順に並べる。設定に残す値は変えない）
@@ -420,12 +420,12 @@ final class SaveLocationTests: XCTestCase {
 
     func testSeparatedByKind() {
         let paths = ExportKind.allCases.map { SaveLocation.folder(base: base, kind: $0, byKind: true, byMonth: false, date: date, calendar: calendar).path }
-        XCTAssertEqual(paths, ["/Users/me/Desktop/画像", "/Users/me/Desktop/GIF", "/Users/me/Desktop/動画"])
+        XCTAssertEqual(paths, ["/Users/me/Desktop/Images", "/Users/me/Desktop/GIF", "/Users/me/Desktop/Videos"])
     }
 
     func testSeparatedByKindAndMonth() {
         // 種類の中を、月ごとに分ける（月は 2 けた。並べたとき古い順）
-        XCTAssertEqual(SaveLocation.folder(base: base, kind: .movie, byKind: true, byMonth: true, date: date, calendar: calendar).path, "/Users/me/Desktop/動画/2026-03")
+        XCTAssertEqual(SaveLocation.folder(base: base, kind: .movie, byKind: true, byMonth: true, date: date, calendar: calendar).path, "/Users/me/Desktop/Videos/2026-03")
         XCTAssertEqual(SaveLocation.folder(base: base, kind: .image, byKind: false, byMonth: true, date: date, calendar: calendar).path, "/Users/me/Desktop/2026-03")
     }
 }

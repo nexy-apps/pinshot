@@ -9,7 +9,7 @@ enum ExportKind: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var label: String {
+    var label: LocalizedStringResource {
         switch self {
         case .image: "画像（PNG）"
         case .gif: "GIF"
@@ -17,12 +17,13 @@ enum ExportKind: String, CaseIterable, Identifiable {
         }
     }
 
-    /// 種類ごとに分けるときのフォルダ名（画面の言葉にそろえる）
+    /// 種類ごとに分けるときのフォルダ名。画面の言語によらず英語にする（言語を変えても、フォルダが 2 組に分かれないように。
+    /// 前の版の「画像」「動画」のフォルダはそのまま残り、使わない。2026-11-30 に作者と決めた）
     var folderName: String {
         switch self {
-        case .image: "画像"
+        case .image: "Images"
         case .gif: "GIF"
-        case .movie: "動画"
+        case .movie: "Videos"
         }
     }
 
@@ -58,7 +59,7 @@ enum SaveLocation {
         (url.path as NSString).abbreviatingWithTildeInPath
     }
 
-    /// 保存先のフォルダ。base が親、byKind で「画像 / GIF / 動画」、byMonth で「2026-11」のフォルダに分ける
+    /// 保存先のフォルダ。base が親、byKind で「Images / GIF / Videos」、byMonth で「2026-11」のフォルダに分ける
     static func folder(base: URL, kind: ExportKind, byKind: Bool, byMonth: Bool, date: Date = Date(), calendar: Calendar = .current) -> URL {
         var folder = base
         if byKind { folder.appendPathComponent(kind.folderName, isDirectory: true) }
@@ -66,7 +67,7 @@ enum SaveLocation {
         return folder
     }
 
-    /// 保存するファイルの名前（例: 「Pinshot 2026-11-20 15.40.12.png」「Pinshot 録画 2026-11-20 15.40.12.mp4」）。
+    /// 保存するファイルの名前（例: 「Pinshot 2026-11-20 15.40.12.png」「Pinshot Recording 2026-11-20 15.40.12.mp4」）。
     /// 日時は、並べたときに古い順になる書き方にする
     static func fileName(prefix: String, date: Date, extension ext: String) -> String {
         let formatter = DateFormatter()

@@ -20,16 +20,16 @@ final class UploadCenter {
     /// notify には、進み具合と結果の知らせを渡す（浮かせた画像の上のお知らせなど）
     func shareImage(_ image: CGImage, pointSize: CGSize, automatic: Bool = false, notify: @escaping (UploadStatus) -> Void) {
         if automatic, !isReadyForAutomaticUpload {
-            notify(.finished("自動で上げられませんでした（上げる先につながっていません）"))
+            notify(.finished(String(localized: "自動で上げられませんでした（上げる先につながっていません）")))
             return
         }
         Task {
-            notify(.working("上げる準備をしています…", progress: nil))
+            notify(.working(String(localized: "上げる準備をしています…"), progress: nil))
             let data = await Task.detached(priority: .userInitiated) {
                 ImageExporter.pngData(image, pointSize: pointSize)
             }.value
             guard let data else {
-                notify(.finished("画像を用意できませんでした"))
+                notify(.finished(String(localized: "画像を用意できませんでした")))
                 return
             }
             let item = UploadItem(data: data, fileName: UploadRules.fileName(kind: .image, date: Date()), kind: .image)
@@ -58,7 +58,7 @@ final class UploadCenter {
             let sourceName = movieURL.lastPathComponent
             if let previous = UploadHistory.shared.latestEntry(forSource: sourceName, destination: destination.id) {
                 copy(UploadRules.clipboardText(for: previous.link, format: AppSettings.shared.shareLinkFormat))
-                notify(.finished("前に上げたリンクをコピーしました"))
+                notify(.finished(String(localized: "前に上げたリンクをコピーしました")))
                 return
             }
             let thumbnail = await GIFExporter.firstFrame(of: movieURL)
@@ -66,7 +66,7 @@ final class UploadCenter {
             var lastBytes = 0
             for (index, settings) in steps.enumerated() {
                 let isLast = index == steps.count - 1
-                let making = index == 0 ? "GIF を作っています…" : "GIF を小さくして作り直しています…"
+                let making = index == 0 ? String(localized: "GIF を作っています…") : String(localized: "GIF を小さくして作り直しています…")
                 notify(.working(making, progress: 0))
                 let data: Data
                 do {
@@ -74,8 +74,8 @@ final class UploadCenter {
                         notify(.working(making, progress: value))
                     }
                 } catch {
-                    notify(.finished("GIF を作れませんでした"))
-                    AppAlert.inform("GIF を作れませんでした", detail: error.localizedDescription)
+                    notify(.finished(String(localized: "GIF を作れませんでした")))
+                    AppAlert.inform(String(localized: "GIF を作れませんでした"), detail: error.localizedDescription)
                     return
                 }
                 lastBytes = data.count
@@ -89,7 +89,7 @@ final class UploadCenter {
                 return
             }
             // いちばん小さい作り方でも、Pinshot の上限を超えた・上げる先に断られた
-            notify(.finished("GIF が大きすぎて、上げられませんでした"))
+            notify(.finished(String(localized: "GIF が大きすぎて、上げられませんでした")))
             informGIFTooLarge(label: label, bytes: lastBytes)
         }
     }
@@ -110,9 +110,8 @@ final class UploadCenter {
         let size = ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
         let limit = ByteCountFormatter.string(fromByteCount: Int64(UploadRules.gifMaxBytes), countStyle: .file)
         AppAlert.inform(
-            "GIF が大きすぎて、\(label) に上げられませんでした",
-            detail: "いちばん小さくして作り直しても \(size) ありました（上げる GIF は \(limit) まで）。"
-                + "録画を短くするか、範囲を小さくして録り直してください。「GIF で保存」「MP4 で保存」したファイルを、ほかの方法で送ることもできます。"
+            String(localized: "GIF が大きすぎて、\(label) に上げられませんでした"),
+            detail: String(localized: "いちばん小さくして作り直しても \(size) ありました（上げる GIF は \(limit) まで）。録画を短くするか、範囲を小さくして録り直してください。「GIF で保存」「MP4 で保存」したファイルを、ほかの方法で送ることもできます。")
         )
     }
 
@@ -128,16 +127,16 @@ final class UploadCenter {
     /// 選んでいなければ設定を開くよう勧め、つないでいなければつなぐ案内を出して（自動のときは出さずに）nil を返す
     private func readyDestination(automatic: Bool, notify: @escaping (UploadStatus) -> Void) async -> UploadDestination? {
         guard let destination = UploadDestinations.current else {
-            notify(.finished("上げる先が選ばれていません"))
+            notify(.finished(String(localized: "上げる先が選ばれていません")))
             openSettings(
-                "共有リンクの上げる先が選ばれていません",
-                detail: "設定の「共有」で、上げる先（Gyazo など）を選んでつないでください。"
+                String(localized: "共有リンクの上げる先が選ばれていません"),
+                detail: String(localized: "設定の「共有」で、上げる先（Gyazo など）を選んでつないでください。")
             )
             return nil
         }
         if !destination.isSignedIn {
             guard !automatic, await signIn(destination) else {
-                notify(.finished("\(destination.id.label) につないでから、もう一度上げてください"))
+                notify(.finished(String(localized: "\(destination.id.label) につないでから、もう一度上げてください")))
                 return nil
             }
         }
@@ -158,18 +157,18 @@ final class UploadCenter {
         guard let destination = await readyDestination(automatic: automatic, notify: notify) else { return .done }
         let label = destination.id.label
         if item.kind == .movie, !destination.capabilities.uploadsMovies {
-            notify(.finished("上げられませんでした"))
+            notify(.finished(String(localized: "上げられませんでした")))
             AppAlert.inform(UploadError.unsupportedKind(destination.id, item.kind).localizedDescription)
             return .done
         }
         guard destination.capabilities.accepts(item.kind, bytes: item.byteCount) else {
             if retriesIfTooLarge { return .tooLarge }
-            notify(.finished("上げられませんでした"))
+            notify(.finished(String(localized: "上げられませんでした")))
             AppAlert.inform(UploadError.tooLarge(destination.id).localizedDescription)
             return .done
         }
 
-        let working = "\(label) に上げています…"
+        let working = String(localized: "\(label) に上げています…")
         notify(.working(working, progress: 0))
         activeCount += 1
         defer { activeCount -= 1 }
@@ -179,22 +178,22 @@ final class UploadCenter {
             let file = try await destination.upload(item) { value in
                 Task { @MainActor in reporter.report(value) }
             }
-            notify(.working("リンクを作っています…", progress: nil))
+            notify(.working(String(localized: "リンクを作っています…"), progress: nil))
             let link = try await destination.shareLink(for: file)
             let text = UploadRules.clipboardText(for: link, format: AppSettings.shared.shareLinkFormat)
             copy(text)
             UploadHistory.shared.add(remote: file, link: link, kind: item.kind, fileName: item.fileName, thumbnail: thumbnail, sourceName: sourceName)
-            notify(.finished("リンクをコピーしました"))
-            UploadNotifier.shared.notify(title: "\(label) のリンクをコピーしました", body: text, link: link.pageURL)
+            notify(.finished(String(localized: "リンクをコピーしました")))
+            UploadNotifier.shared.notify(title: String(localized: "\(label) のリンクをコピーしました"), body: text, link: link.pageURL)
         } catch UploadError.tooLarge where retriesIfTooLarge {
             // 呼ぶ側が小さくして上げ直す
             return .tooLarge
         } catch UploadError.cancelled {
-            notify(.finished("やめました"))
+            notify(.finished(String(localized: "やめました")))
         } catch UploadError.notSignedIn {
-            notify(.finished("\(label) につなぎ直してください"))
-            let title = "\(label) につなぎ直してください"
-            let detail = "許可が切れたか、取り消されました。つなぎ直してから、もう一度上げてください。"
+            notify(.finished(String(localized: "\(label) につなぎ直してください")))
+            let title = String(localized: "\(label) につなぎ直してください")
+            let detail = String(localized: "許可が切れたか、取り消されました。つなぎ直してから、もう一度上げてください。")
             if automatic {
                 // 撮るたびに画面を止めないよう、自動のときは通知で知らせる（ほかの失敗と同じ）
                 UploadNotifier.shared.notify(title: title, body: detail)
@@ -202,12 +201,12 @@ final class UploadCenter {
                 openSettings(title, detail: detail)
             }
         } catch {
-            notify(.finished("上げられませんでした"))
+            notify(.finished(String(localized: "上げられませんでした")))
             if automatic {
                 // 撮るたびに画面を止めないよう、自動のときは通知で知らせる
-                UploadNotifier.shared.notify(title: "\(label) に上げられませんでした", body: error.localizedDescription)
+                UploadNotifier.shared.notify(title: String(localized: "\(label) に上げられませんでした"), body: error.localizedDescription)
             } else {
-                AppAlert.inform("\(label) に上げられませんでした", detail: error.localizedDescription)
+                AppAlert.inform(String(localized: "\(label) に上げられませんでした"), detail: error.localizedDescription)
             }
         }
         return .done
@@ -223,7 +222,7 @@ final class UploadCenter {
             } catch UploadError.cancelled {
                 return false
             } catch {
-                AppAlert.inform("\(destination.id.label) にログインできませんでした", detail: error.localizedDescription)
+                AppAlert.inform(String(localized: "\(destination.id.label) にログインできませんでした"), detail: error.localizedDescription)
                 return false
             }
         case .pastedToken:
@@ -234,8 +233,8 @@ final class UploadCenter {
     }
 
     private func openSettings(_ message: String, detail: String) {
-        AppAlert.confirm(message, detail: detail, confirmTitle: "設定を開く") {
-            SettingsWindowController.shared.show(tab: SettingsWindowController.shareTab)
+        AppAlert.confirm(message, detail: detail, confirmTitle: String(localized: "設定を開く")) {
+            SettingsWindowController.shared.show(tab: .share)
         }
     }
 

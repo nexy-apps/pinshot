@@ -95,8 +95,8 @@ final class TextHistoryRulesTests: XCTestCase {
     func testCountAndSummaryText() {
         XCTAssertEqual(TextHistoryRules.countText("abc"), "3 文字")
         XCTAssertEqual(TextHistoryRules.countText("ab\ncd"), "5 文字・2 行")
-        XCTAssertEqual(TextHistoryRules.summaryText(count: 0), "なし")
-        XCTAssertEqual(TextHistoryRules.summaryText(count: 4), "4 件")
+        XCTAssertEqual(String(localized: TextHistoryRules.summaryText(count: 0)), "なし")
+        XCTAssertEqual(String(localized: TextHistoryRules.summaryText(count: 4)), "4 件")
     }
 
     func testJoinedKeepsOrder() {

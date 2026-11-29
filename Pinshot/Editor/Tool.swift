@@ -18,7 +18,7 @@ enum Tool: String, CaseIterable, Identifiable, Codable {
 
     var id: String { rawValue }
 
-    var label: String {
+    var label: LocalizedStringResource {
         switch self {
         case .select: "選択"
         case .rectangle: "四角"
@@ -55,7 +55,7 @@ enum Tool: String, CaseIterable, Identifiable, Codable {
     }
 
     /// 名前とキー（例: 「矢印（A）」）
-    var labelWithShortcut: String { "\(label)（\(shortcut.uppercased())）" }
+    var labelWithShortcut: LocalizedStringResource { "\(label)（\(shortcut.uppercased())）" }
 
     /// 編集モード中に押すと切り替わるキー
     var shortcut: String {
@@ -77,7 +77,7 @@ enum Tool: String, CaseIterable, Identifiable, Codable {
     }
 
     /// ツールバーで説明に出す、使い方
-    var usage: String {
+    var usage: LocalizedStringResource {
         switch self {
         case .select: "書き込みをクリックで選び、ドラッグで動かす。何もない所をドラッグすると画像を移動"
         case .rectangle: "ドラッグで四角を描く。shift で正方形"

@@ -46,3 +46,18 @@ final class FeedbackContextTests: XCTestCase {
         )
     }
 }
+
+/// 画面の言葉（Pin シリーズの決まり 16 の節）。
+/// テストには翻訳表を入れないので、画面の言葉はいつも元の言語の日本語（翻訳表のキー）で返る。日本語の文を確かめるテストは、これを前提にしている
+final class InterfaceTextTests: XCTestCase {
+    func testTestsSeeJapaneseText() {
+        XCTAssertEqual(String(localized: RecordingLimit.twenty.label), "20 本")
+        XCTAssertEqual(String(localized: HistoryPeriod.week.label), "1 週間")
+    }
+
+    func testReportUsesJapaneseWithValues() {
+        // 報告には、引数を埋めた日本語を送る
+        XCTAssertEqual(HistoryLimit.hundred.label.japanese, "100 件")
+        XCTAssertEqual(RecordingSizeLimit.five.label.japanese, "5 GB まで")
+    }
+}

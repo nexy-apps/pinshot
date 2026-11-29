@@ -145,8 +145,8 @@ final class LoopbackReceiver: @unchecked Sendable {
         }
         let message: String
         switch callback {
-        case .code: message = "ログインできました。Pinshot に戻ってください（このページは閉じてかまいません）。"
-        case .denied: message = "ログインをやめました。Pinshot に戻ってください（このページは閉じてかまいません）。"
+        case .code: message = String(localized: "ログインできました。Pinshot に戻ってください（このページは閉じてかまいません）。")
+        case .denied: message = String(localized: "ログインをやめました。Pinshot に戻ってください（このページは閉じてかまいません）。")
         }
         send(status: "200 OK", body: Self.page(message), on: connection)
         finish(.success(callback))
@@ -169,8 +169,10 @@ final class LoopbackReceiver: @unchecked Sendable {
     }
 
     private static func page(_ message: String) -> String {
-        """
-        <!doctype html><html lang="ja"><head><meta charset="utf-8"><title>Pinshot</title>
+        // ページの言語は、アプリの画面の言語に合わせる
+        let language = Bundle.main.preferredLocalizations.first ?? "ja"
+        return """
+        <!doctype html><html lang="\(language)"><head><meta charset="utf-8"><title>Pinshot</title>
         <style>body{font:16px -apple-system,sans-serif;margin:4em auto;max-width:32em;padding:0 1em;color:#333}</style>
         </head><body><p>\(message)</p></body></html>
         """

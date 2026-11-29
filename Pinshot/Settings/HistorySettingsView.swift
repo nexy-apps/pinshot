@@ -18,7 +18,7 @@ struct HistorySettingsView: View {
                     keeps: $settings.historyEnabled,
                     period: $settings.historyPeriod,
                     limit: $settings.historyLimit,
-                    amount: history.summaryText,
+                    amount: String(localized: history.summaryText),
                     open: { CaptureHistoryWindowController.shared.show(tab: .images) },
                     folder: CaptureHistory.shared.folder,
                     canRemove: !history.entries.isEmpty,
@@ -30,7 +30,7 @@ struct HistorySettingsView: View {
                     keeps: $settings.textHistoryEnabled,
                     period: $settings.textHistoryPeriod,
                     limit: $settings.textHistoryLimit,
-                    amount: texts.summaryText,
+                    amount: String(localized: texts.summaryText),
                     open: { CaptureHistoryWindowController.shared.show(tab: .texts) },
                     folder: TextHistory.shared.folder,
                     canRemove: !texts.entries.isEmpty,
@@ -44,7 +44,7 @@ struct HistorySettingsView: View {
                     period: $settings.recordingPeriod,
                     limit: $settings.recordingLimit,
                     sizeLimit: $settings.recordingSizeLimit,
-                    amount: recordings.summaryText,
+                    amount: String(localized: recordings.summaryText),
                     open: { CaptureHistoryWindowController.shared.show(tab: .recordings) },
                     folder: recordings.folder,
                     canRemove: recordings.count > 0,
@@ -65,7 +65,7 @@ struct HistorySettingsView: View {
     /// 1 種類ぶんの残し方（同じ形で 3 つ並べる）。
     /// 1 行目は 名前・いまの量・⋯・残す（スイッチ。録画は「いつも」）、2 行目は 残す期間・残す数（録画は容量も）
     private func kindRow<Period: SettingsOption, Limit: SettingsOption>(
-        _ title: String,
+        _ title: LocalizedStringResource,
         symbol: String,
         keeps: Binding<Bool>?,
         period: Binding<Period>,
@@ -80,8 +80,12 @@ struct HistorySettingsView: View {
         let enabled = keeps?.wrappedValue ?? true
         return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
-                Label(title, systemImage: symbol)
-                    .lineLimit(1)
+                Label {
+                    Text(title)
+                } icon: {
+                    Image(systemName: symbol)
+                }
+                .lineLimit(1)
                 Spacer(minLength: 8)
                 Text(amount)
                     .font(.callout.monospacedDigit())
@@ -89,7 +93,7 @@ struct HistorySettingsView: View {
                     .lineLimit(1)
                 actions(open: open, folder: folder, canRemove: canRemove, removeAll: removeAll)
                 if let keeps {
-                    Toggle("\(title)を残す", isOn: keeps)
+                    Toggle(isOn: keeps) { Text(Self.keepLabel(title)) }
                         .labelsHidden()
                         .toggleStyle(.switch)
                         .controlSize(.small)
@@ -123,7 +127,12 @@ struct HistorySettingsView: View {
 
     // MARK: - 部品
 
-    private func fieldTitle(_ title: String) -> some View {
+    /// 「残す」のスイッチの名前（隠しているが、VoiceOver が読む）
+    private static func keepLabel(_ title: LocalizedStringResource) -> LocalizedStringResource {
+        "\(title)を残す"
+    }
+
+    private func fieldTitle(_ title: LocalizedStringResource) -> some View {
         Text(title)
             .font(.callout)
             .foregroundStyle(.secondary)
@@ -131,10 +140,12 @@ struct HistorySettingsView: View {
 
     /// 小さな選択肢（名前は、前に置いた見出しで分かるので出さない）
     private func compactPicker<Option: SettingsOption>(_ selection: Binding<Option>) -> some View {
-        Picker("", selection: selection) {
+        Picker(selection: selection) {
             ForEach(Array(Option.allCases)) { option in
                 Text(option.label).tag(option)
             }
+        } label: {
+            EmptyView()
         }
         .labelsHidden()
         .fixedSize()
@@ -164,11 +175,18 @@ struct HistorySettingsView: View {
     }
 
     /// 一覧の表示方法を選ぶ
-    private func layoutPicker<Layout: HistoryLayoutOption>(_ title: String, selection: Binding<Layout>) -> some View {
-        Picker(title, selection: selection) {
+    private func layoutPicker<Layout: HistoryLayoutOption>(_ title: LocalizedStringResource, selection: Binding<Layout>) -> some View {
+        Picker(selection: selection) {
             ForEach(Layout.allCases) { layout in
-                Label(layout.label, systemImage: layout.symbolName).tag(layout)
+                Label {
+                    Text(layout.label)
+                } icon: {
+                    Image(systemName: layout.symbolName)
+                }
+                .tag(layout)
             }
+        } label: {
+            Text(title)
         }
     }
 }

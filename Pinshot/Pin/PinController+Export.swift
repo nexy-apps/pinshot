@@ -18,7 +18,7 @@ extension PinController {
     func copyToPasteboard() {
         guard let output = exportImage() else { return }
         ImageExporter.writeToPasteboard(output.image, pointSize: output.pointSize)
-        canvas.showHUD("コピーしました")
+        canvas.showHUD(String(localized: "コピーしました"))
     }
 
     // MARK: - 文字の読み取り
@@ -30,10 +30,10 @@ extension PinController {
         let visible = canvas.cropRect
         let target = (region ?? visible).intersection(visible)
         guard !target.isNull, let image = canvas.baseImagePixels(in: target) else {
-            canvas.showHUD("読み取る範囲がありません")
+            canvas.showHUD(String(localized: "読み取る範囲がありません"))
             return
         }
-        canvas.showHUD("文字を読み取っています…")
+        canvas.showHUD(String(localized: "文字を読み取っています…"))
         canvas.showTextScan(in: target)
         Task { @MainActor [weak self] in
             let result = await TextRecognizer.copyText(in: image, pointSize: target.size)
@@ -67,7 +67,7 @@ extension PinController {
         guard let output = exportImage() else { return }
         guard let data = ImageExporter.pngData(output.image, pointSize: output.pointSize) else { return }
         ImageSaver.save(data) { [weak self] in
-            self?.canvas.showHUD("保存しました")
+            self?.canvas.showHUD(String(localized: "保存しました"))
         }
     }
 }

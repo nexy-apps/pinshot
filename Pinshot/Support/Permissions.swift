@@ -4,9 +4,10 @@ import AVFoundation
 import Combine
 import ScreenCaptureKit
 
-/// 許可の状態の言葉（設定の画面・起動の記録・不具合の報告で同じ言葉にする）
+/// 許可の状態の言葉（設定の画面・起動の記録・不具合の報告で同じ言葉にする）。
+/// 起動の記録と不具合の報告では、画面の言語によらず日本語（.japanese）にする
 enum PermissionText {
-    static func status(_ isGranted: Bool) -> String {
+    static func status(_ isGranted: Bool) -> LocalizedStringResource {
         isGranted ? "許可済み" : "未許可"
     }
 }
@@ -72,10 +73,15 @@ enum AccessibilityPermission {
     /// メニューを開いている間は、許可がないとショートカットが届かず、メニューごと撮れないので、その理由と許可の入口を出す
     static var menuCaptureHint: [MenuEntry] {
         guard !isGranted else { return [] }
-        let shortcut = AppSettings.shared.shortcut(for: .captureRegion)?.displayString ?? "ショートカット"
+        // キーが決まっていなければ「ショートカット」と書く（英語では語順が変わるので、文ごと分ける）
+        let title = if let shortcut = AppSettings.shared.shortcut(for: .captureRegion)?.displayString {
+            String(localized: "このメニューを \(shortcut) で撮るには、アクセシビリティの許可が必要です…")
+        } else {
+            String(localized: "このメニューをショートカットで撮るには、アクセシビリティの許可が必要です…")
+        }
         return [
             .separator,
-            .item(title: "このメニューを \(shortcut) で撮るには、アクセシビリティの許可が必要です…", image: MenuEntry.symbol("hand.raised")) {
+            .item(title: title, image: MenuEntry.symbol("hand.raised")) {
                 request()
             },
         ]

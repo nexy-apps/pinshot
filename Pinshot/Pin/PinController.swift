@@ -163,7 +163,7 @@ final class PinController: NSObject, NSWindowDelegate {
             .removeDuplicates()
             .receive(on: DispatchQueue.main)
             .sink { [weak self] shown in
-                self?.canvas.showHUD(shown ? "背景を付けました（書き出しも同じ見た目）" : "背景を外しました")
+                self?.canvas.showHUD(shown ? String(localized: "背景を付けました（書き出しも同じ見た目）") : String(localized: "背景を外しました"))
             }
             .store(in: &cancellables)
     }
@@ -219,7 +219,7 @@ final class PinController: NSObject, NSWindowDelegate {
         onTopOverride = onTop == AppSettings.shared.alwaysOnTop ? nil : onTop
         applyLevel()
         panel.orderFrontRegardless()
-        canvas.showHUD(onTop ? "最前面に表示" : "最前面に表示しない")
+        canvas.showHUD(onTop ? String(localized: "最前面に表示") : String(localized: "最前面に表示しない"))
     }
 
     func bringToFront() {
@@ -298,7 +298,7 @@ final class PinController: NSObject, NSWindowDelegate {
         }
         canvas.toolDidChange()
         canvas.updateChrome()
-        canvas.showHUD(editing ? "編集モード" : "編集を終えました")
+        canvas.showHUD(editing ? String(localized: "編集モード") : String(localized: "編集を終えました"))
     }
 
     /// 履歴のウィンドウを開く（編集中なら、開くときに編集を終える。CaptureHistoryWindowController.show が行う）
@@ -444,7 +444,7 @@ final class PinController: NSObject, NSWindowDelegate {
         panel.alphaValue = min(max(value, 0.1), 1)
         appearance.opacity = Double(panel.alphaValue)
         guard showsHUD else { return }
-        canvas.showHUD("不透明度 \(panel.alphaValue.percentText)", progress: Double(panel.alphaValue))
+        canvas.showHUD(String(localized: "不透明度 \(panel.alphaValue.percentText)"), progress: Double(panel.alphaValue))
     }
 
     func adjustOpacity(by delta: CGFloat) {

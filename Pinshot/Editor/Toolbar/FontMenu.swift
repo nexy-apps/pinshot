@@ -4,7 +4,7 @@ import AppKit
 @MainActor
 enum FontMenu {
     /// 標準（システムのフォント）を表す名前
-    static let systemName = "標準"
+    static var systemName: String { String(localized: "標準") }
 
     /// ツールバーに出すフォントの名前（family が nil なら「標準」）
     static func displayName(of family: String?) -> String {
@@ -17,7 +17,7 @@ enum FontMenu {
         let menu = NSMenu()
         menu.autoenablesItems = false
 
-        let system = ClosureMenuItem(title: "\(systemName)（システムのフォント）") { onSelect(nil) }
+        let system = ClosureMenuItem(title: String(localized: "\(systemName)（システムのフォント）")) { onSelect(nil) }
         system.state = current == nil ? .on : .off
         menu.addItem(system)
         menu.addItem(.separator())

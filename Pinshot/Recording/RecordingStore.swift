@@ -20,7 +20,7 @@ final class RecordingStore: ObservableObject {
     private var cancellables = Set<AnyCancellable>()
 
     /// 本数と容量（例: 「12 本・340 MB」。なければ「なし」）
-    var summaryText: String { RecordingRules.summaryText(count: count, bytes: totalBytes) }
+    var summaryText: LocalizedStringResource { RecordingRules.summaryText(count: count, bytes: totalBytes) }
 
     private init() {
         // 期間・数・容量の設定を変えたら、外れた分をすぐ削除する
@@ -33,7 +33,7 @@ final class RecordingStore: ObservableObject {
         prune()
     }
 
-    /// 新しい録画のファイルの場所（「Pinshot 録画 日付 時刻.mp4」）
+    /// 新しい録画のファイルの場所（「Pinshot Recording 日付 時刻.mp4」）
     func newURL(date: Date = Date()) throws -> URL {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         return ImageExporter.uniqueURL(in: folder, fileName: RecordingRules.fileName(for: date, extension: "mp4"))
@@ -99,9 +99,9 @@ final class RecordingStore: ObservableObject {
     func confirmRemoveAll() {
         guard count > 0 else { return }
         AppAlert.confirm(
-            "アプリの中に残している録画をすべて削除しますか？",
-            detail: "\(count) 本の録画を削除します。元に戻せません（保存した MP4・GIF は削除されません）。",
-            confirmTitle: "すべて削除"
+            String(localized: "アプリの中に残している録画をすべて削除しますか？"),
+            detail: String(localized: "\(count) 本の録画を削除します。元に戻せません（保存した MP4・GIF は削除されません）。"),
+            confirmTitle: String(localized: "すべて削除")
         ) { [weak self] in
             self?.removeAll()
         }

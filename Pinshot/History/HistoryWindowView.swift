@@ -13,7 +13,7 @@ enum HistoryTab: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var label: String {
+    var label: LocalizedStringResource {
         switch self {
         case .images: "画像"
         case .texts: "文字"
@@ -72,7 +72,7 @@ struct HistoryWindowView: View {
         HStack(spacing: 10) {
             Picker("履歴", selection: $state.tab) {
                 ForEach(HistoryTab.allCases) { tab in
-                    Label("\(tab.label)（\(count(of: tab))）", systemImage: tab.symbolName).tag(tab)
+                    Label(String(localized: "\(String(localized: tab.label))（\(count(of: tab))）"), systemImage: tab.symbolName).tag(tab)
                 }
             }
             .pickerStyle(.segmented)
@@ -118,7 +118,7 @@ struct HistoryWindowView: View {
             Picker("表示", selection: selection) {
                 ForEach(Layout.allCases) { layout in
                     Image(systemName: layout.symbolName)
-                        .help(layout.label)
+                        .help(Text(layout.label))
                         .tag(layout)
                 }
             }

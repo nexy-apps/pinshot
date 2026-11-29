@@ -80,7 +80,7 @@ enum RecordingActions {
     /// GIF を作れなかったことを知らせる（やめたときは知らせない）
     private static func reportGIFError(_ error: Error) {
         guard !(error is CancellationError) else { return }
-        AppAlert.inform("GIF を作れませんでした", detail: error.localizedDescription)
+        AppAlert.inform(String(localized: "GIF を作れませんでした"), detail: error.localizedDescription)
     }
 
     /// 録画の大きさ（ポイント。画素の大きさを、いまの画面の倍率で割る）と長さ（秒）。読めなければ nil

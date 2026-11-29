@@ -15,7 +15,7 @@ struct ExportSettingsView: View {
                 LabeledContent(settings.saveMode == .folder ? "保存先" : "最初に開くフォルダ") {
                     folderMenu
                 }
-                Toggle("種類ごとにフォルダを分ける（画像・GIF・動画）", isOn: $settings.separatesSaveFoldersByKind)
+                Toggle("種類ごとにフォルダを分ける（Images・GIF・Videos）", isOn: $settings.separatesSaveFoldersByKind)
                 Toggle("月ごとにフォルダを分ける", isOn: $settings.separatesSaveFoldersByMonth)
                 LabeledContent("保存される場所の例") {
                     VStack(alignment: .trailing, spacing: 2) {
@@ -29,7 +29,7 @@ struct ExportSettingsView: View {
                     }
                 }
             } header: {
-                SettingTitle("保存", info: "「決めたフォルダにすぐ保存」のときは、保存先（分けるときは、その中のフォルダ。なければ作る）にすぐ書き出します。「毎回聞く」のときは、保存するたびに場所を聞き、最初は保存先を開きます。\n\n名前は「Pinshot 日付 時刻」、録画とその GIF は「Pinshot 録画 日付 時刻」の形で付くので、分けなくても種類が分かります。保存したものを Pinshot が削除することはありません。")
+                SettingTitle("保存", info: "「決めたフォルダにすぐ保存」のときは、保存先（分けるときは、その中のフォルダ。なければ作る）にすぐ書き出します。「毎回聞く」のときは、保存するたびに場所を聞き、最初は保存先を開きます。\n\n名前は「Pinshot 日付 時刻」、録画とその GIF は「Pinshot Recording 日付 時刻」の形で付くので、分けなくても種類が分かります。保存したものを Pinshot が削除することはありません。")
             }
         }
     }
@@ -94,8 +94,8 @@ struct ExportSettingsView: View {
         panel.canCreateDirectories = true
         panel.allowsMultipleSelection = false
         panel.directoryURL = settings.saveFolder
-        panel.message = "保存したもの（画像・GIF・動画）を置くフォルダを選んでください"
-        panel.prompt = "選ぶ"
+        panel.message = String(localized: "保存したもの（画像・GIF・動画）を置くフォルダを選んでください")
+        panel.prompt = String(localized: "選ぶ")
         if panel.runModal() == .OK, let url = panel.url {
             settings.saveFolder = url
         }

@@ -64,8 +64,8 @@ final class CaptureHistoryTests: XCTestCase {
         calendar.timeZone = TimeZone(identifier: "Asia/Tokyo")!
         let sample = entry(hoursAgo: 0)
         XCTAssertEqual(CaptureHistoryRules.sizeText(sample), "100×50")
-        XCTAssertEqual(CaptureHistoryRules.summaryText(count: 0, bytes: 0), "なし")
-        XCTAssertTrue(CaptureHistoryRules.summaryText(count: 3, bytes: 2048).hasPrefix("3 枚・"))
+        XCTAssertEqual(String(localized: CaptureHistoryRules.summaryText(count: 0, bytes: 0)), "なし")
+        XCTAssertTrue(String(localized: CaptureHistoryRules.summaryText(count: 3, bytes: 2048)).hasPrefix("3 枚・"))
         // 2027-01-15 17:00 +0900
         let time = Date(timeIntervalSince1970: 1_800_000_000)
         XCTAssertEqual(CaptureHistoryRules.timeText(time, calendar: calendar), "17:00")

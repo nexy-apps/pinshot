@@ -109,7 +109,7 @@ final class TextHistoryViewModel: ObservableObject, HistoryListModel {
         }
         history.copy(draft)
         didUpdate = edited || didUpdate
-        notice.show(edited ? "更新してコピーしました" : "コピーしました")
+        notice.show(edited ? String(localized: "更新してコピーしました") : String(localized: "コピーしました"))
     }
 
     /// 直している途中の文字を捨てる（ウィンドウを閉じたとき）
@@ -134,7 +134,7 @@ final class TextHistoryViewModel: ObservableObject, HistoryListModel {
 
     /// 読み取った範囲の画像を、クリップボードにコピーする
     func copyImage(of entry: RecognizedTextEntry) {
-        if history.copyImage(of: entry) { notice.show("画像をコピーしました") }
+        if history.copyImage(of: entry) { notice.show(String(localized: "画像をコピーしました")) }
     }
 
     // MARK: - 操作
@@ -145,7 +145,7 @@ final class TextHistoryViewModel: ObservableObject, HistoryListModel {
         let entries = history.entries.filter { ids.contains($0.id) }
         guard !entries.isEmpty else { return }
         history.copy(TextHistoryRules.joined(entries))
-        notice.show(entries.count == 1 ? "コピーしました" : "\(entries.count) 件をつなげてコピーしました")
+        notice.show(entries.count == 1 ? String(localized: "コピーしました") : String(localized: "\(entries.count) 件をつなげてコピーしました"))
     }
 
     /// 履歴から消す（2 件以上のときは確かめる）
@@ -153,9 +153,9 @@ final class TextHistoryViewModel: ObservableObject, HistoryListModel {
         guard !entries.isEmpty else { return }
         guard entries.count > 1 else { return removeNow(entries) }
         AppAlert.confirm(
-            "選んだ \(entries.count) 件を履歴から削除しますか？",
-            detail: "元に戻せません。",
-            confirmTitle: "\(entries.count) 件を削除",
+            String(localized: "選んだ \(entries.count) 件を履歴から削除しますか？"),
+            detail: String(localized: "元に戻せません。"),
+            confirmTitle: String(localized: "\(entries.count) 件を削除"),
             in: CaptureHistoryWindowController.shared.window
         ) { [weak self] in
             self?.removeNow(entries)
@@ -167,7 +167,7 @@ final class TextHistoryViewModel: ObservableObject, HistoryListModel {
         selection.remove(ids)
         ids.forEach { pendingDrafts.removeValue(forKey: $0) }
         history.remove(ids: ids)
-        notice.show(entries.count == 1 ? "履歴から削除しました" : "\(entries.count) 件を履歴から削除しました")
+        notice.show(entries.count == 1 ? String(localized: "履歴から削除しました") : String(localized: "\(entries.count) 件を履歴から削除しました"))
     }
 
     // MARK: - キー

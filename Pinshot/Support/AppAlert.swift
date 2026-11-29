@@ -29,7 +29,7 @@ enum AppAlert {
     ) {
         let alert = make(message, detail: detail)
         choices.forEach { alert.addButton(withTitle: $0) }
-        let cancel = alert.addButton(withTitle: "キャンセル")
+        let cancel = alert.addButton(withTitle: String(localized: "キャンセル"))
         cancel.keyEquivalent = "\u{1b}"
         present(alert, in: window) { response in
             let index = response.rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue

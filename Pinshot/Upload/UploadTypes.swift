@@ -74,7 +74,7 @@ enum ShareLinkFormat: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var label: String {
+    var label: LocalizedStringResource {
         switch self {
         case .page: "ページの URL"
         case .direct: "画像の URL"
@@ -105,21 +105,22 @@ enum UploadError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .notSignedIn(let destination):
-            "\(destination.label) にログインしていません（許可が切れた可能性があります）。設定の「共有」からログインし直してください。"
+            String(localized: "\(destination.label) にログインしていません（許可が切れた可能性があります）。設定の「共有」からログインし直してください。")
         case .unsupportedKind(let destination, let kind):
-            "\(destination.label) には\(kind.label)を上げられません。"
+            String(localized: "\(destination.label) には\(String(localized: kind.label))を上げられません。")
         case .tooLarge(let destination):
-            "ファイルが大きすぎて、\(destination.label) に上げられません。"
+            String(localized: "ファイルが大きすぎて、\(destination.label) に上げられません。")
         case .rateLimited(let destination):
-            "\(destination.label) の回数の上限に達しました。しばらくしてから試してください。"
+            String(localized: "\(destination.label) の回数の上限に達しました。しばらくしてから試してください。")
         case .server(let destination, let status, let message):
-            "\(destination.label) に上げられませんでした（\(status)）。" + (message.map { "\n\($0)" } ?? "")
+            // サーバーが返した文（message）は訳さず、そのまま添える
+            String(localized: "\(destination.label) に上げられませんでした（\(status)）。") + (message.map { "\n\($0)" } ?? "")
         case .invalidResponse(let destination):
-            "\(destination.label) の返事を読めませんでした。"
+            String(localized: "\(destination.label) の返事を読めませんでした。")
         case .loopbackUnavailable:
-            "ログインの受け口に使う番号が、ほかのアプリに使われていました。"
+            String(localized: "ログインの受け口に使う番号が、ほかのアプリに使われていました。")
         case .cancelled:
-            "やめました。"
+            String(localized: "やめました。")
         }
     }
 }

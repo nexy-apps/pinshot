@@ -9,7 +9,7 @@ enum CloseButtonMode: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var label: String {
+    var label: LocalizedStringResource {
         switch self {
         case .always: "常に表示"
         case .hover: "マウスを乗せたときだけ"
@@ -25,7 +25,7 @@ enum SaveMode: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var label: String {
+    var label: LocalizedStringResource {
         switch self {
         case .ask: "毎回、保存先を聞く"
         case .folder: "決めたフォルダにすぐ保存"
@@ -41,7 +41,7 @@ enum AppearanceMode: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var label: String {
+    var label: LocalizedStringResource {
         switch self {
         case .system: "システム"
         case .light: "ライト"
@@ -135,8 +135,8 @@ final class AppSettings: ObservableObject {
         static let recordingAudio: RecordingAudio = .none
     }
 
-    /// 「範囲を選ぶ画面」の選択肢の言葉（設定の画面と、不具合の報告で同じ言葉にする）
-    nonisolated static func captureUILabel(detailed: Bool) -> String {
+    /// 「範囲を選ぶ画面」の選択肢の言葉（設定の画面と、不具合の報告で同じ言葉にする。報告では `.japanese` で日本語にする）
+    nonisolated static func captureUILabel(detailed: Bool) -> LocalizedStringResource {
         detailed ? "くわしく" : "シンプル"
     }
 

@@ -1,5 +1,33 @@
 import SwiftUI
 
+/// 一覧の数の単位（「枚」「本」「件」）。数と単位は 1 つの言葉にして訳す（英語の単数・複数を分けるため）
+enum HistoryCountUnit {
+    /// 枚（撮った画像）
+    case image
+    /// 本（録画）
+    case recording
+    /// 件（読み取った文字・上げたもの）
+    case item
+
+    /// 数（例: 「3 枚」）
+    func countText(_ count: Int) -> String {
+        switch self {
+        case .image: String(localized: "\(count) 枚")
+        case .recording: String(localized: "\(count) 本")
+        case .item: String(localized: "\(count) 件")
+        }
+    }
+
+    /// 選んでいる数（例: 「3 枚を選択中」）
+    func selectedText(_ count: Int) -> String {
+        switch self {
+        case .image: String(localized: "\(count) 枚を選択中")
+        case .recording: String(localized: "\(count) 本を選択中")
+        case .item: String(localized: "\(count) 件を選択中")
+        }
+    }
+}
+
 /// 一覧の日付の見出し（「今日　3 枚」など）
 struct HistoryDayHeader: View {
     let day: Date
@@ -24,8 +52,8 @@ struct HistoryDayHeader: View {
 /// 履歴が空のときの案内
 struct HistoryEmptyState: View {
     let symbol: String
-    let title: String
-    let message: String
+    let title: LocalizedStringResource
+    let message: LocalizedStringResource
     /// 残さない設定のときに出す「残す」ボタン（nil なら出さない）
     var enable: (() -> Void)?
 
@@ -151,7 +179,7 @@ struct HistoryGridThumbnail<Buttons: View>: View {
 struct HistoryDayGroupedList<Entry: HistoryItem, Cell: View, Row: View>: View {
     let groups: [(day: Date, entries: [Entry])]
     let layout: HistoryLayout
-    let unit: String
+    let unit: HistoryCountUnit
     @ViewBuilder let cell: (Entry, Bool) -> Cell
     @ViewBuilder let row: (Entry) -> Row
 
@@ -173,7 +201,7 @@ struct HistoryDayGroupedList<Entry: HistoryItem, Cell: View, Row: View>: View {
             Section {
                 ForEach(group.entries) { entry in item(entry) }
             } header: {
-                HistoryDayHeader(day: group.day, countText: "\(group.entries.count) \(unit)")
+                HistoryDayHeader(day: group.day, countText: unit.countText(group.entries.count))
             }
         }
     }
@@ -195,11 +223,11 @@ struct HistoryFooter<Actions: View>: View {
     /// 選んでいる数（0 なら選んでいない）
     let selectedCount: Int
     /// 数の単位（「枚」「件」）
-    let unit: String
+    let unit: HistoryCountUnit
     /// 選んでいないときの数（「12 枚・3.4 MB」など。空なら「履歴なし」）
     let summary: String?
     /// 選んでいないときの操作の説明
-    let hint: String
+    let hint: LocalizedStringResource
     let removeAll: () -> Void
     let clearSelection: () -> Void
     @ViewBuilder let actions: () -> Actions
@@ -207,7 +235,7 @@ struct HistoryFooter<Actions: View>: View {
     var body: some View {
         HStack(spacing: 10) {
             if selectedCount == 0 {
-                Text(summary ?? "履歴なし")
+                Text(summary ?? String(localized: "履歴なし"))
                     .font(.callout)
                     .foregroundStyle(.secondary)
                 Text(hint)
@@ -220,7 +248,7 @@ struct HistoryFooter<Actions: View>: View {
                     .disabled(summary == nil)
                     .hoverRole(summary == nil ? .inactive : .pressable)
             } else {
-                Text("\(selectedCount) \(unit)を選択中")
+                Text(unit.selectedText(selectedCount))
                     .font(.callout.weight(.semibold))
                 Button("選択を解除", action: clearSelection)
                     .buttonStyle(.link)
@@ -238,7 +266,7 @@ struct HistoryFooter<Actions: View>: View {
 /// マウスを乗せている間に出す、丸い小さなボタン。onImage は縮小画像の上に重ねるとき（白い印に黒い丸）
 struct HistoryHoverButton: View {
     let symbol: String
-    let help: String
+    let help: LocalizedStringResource
     var onImage = false
     let action: () -> Void
 
@@ -252,14 +280,14 @@ struct HistoryHoverButton: View {
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .help(help)
+        .help(Text(help))
         .hoverRole()
     }
 }
 
 /// 下の帯の、アイコン付きのボタン。prominent なら目立たせる（いま押してほしいボタン。文字の「更新してコピー」など）
 struct HistoryFooterButton: View {
-    let title: String
+    let title: LocalizedStringResource
     let symbol: String
     var role: ButtonRole?
     var prominent = false
@@ -275,7 +303,7 @@ struct HistoryFooterButton: View {
 
     private var button: some View {
         Button(role: role, action: action) {
-            Label(title, systemImage: symbol)
+            Label { Text(title) } icon: { Image(systemName: symbol) }
                 // 名前を「…」で切らない（何のボタンか分からなくなるため。ウィンドウの最小の幅は、これが収まるように決めている）
                 .fixedSize()
         }

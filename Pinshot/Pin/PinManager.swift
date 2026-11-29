@@ -49,7 +49,7 @@ final class PinManager {
         // 撮ったときだけ（履歴・クリップボードから浮かせたときは、クリップボードを上書きしない）
         if AppSettings.shared.copyAfterCapture {
             ImageExporter.writeToPasteboard(image, pointSize: imageSize)
-            controller.canvas.showHUD("コピーしました")
+            controller.canvas.showHUD(String(localized: "コピーしました"))
         }
         // 設定の「撮ったら自動で上げる」（初期設定はオフ）。上げるのは撮ったままの画像
         if AppSettings.shared.autoUploadCaptures {
@@ -142,7 +142,7 @@ final class PinManager {
         guard let existing = pins.last(where: { $0.origin == origin }) else { return false }
         existing.show()
         existing.ensureOnScreen()
-        existing.canvas.showHUD("すでに浮かせています")
+        existing.canvas.showHUD(String(localized: "すでに浮かせています"))
         return true
     }
 

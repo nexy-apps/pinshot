@@ -11,7 +11,7 @@ enum AppSupport {
     /// β 版かは PinshotIsBeta（どちらも project.yml で決める）
     static var versionText: String {
         let number = Bundle.main.shortVersion ?? "—"
-        return Bundle.main.object(forInfoDictionaryKey: "PinshotIsBeta") as? Bool == true ? "\(number) (β 版)" : number
+        return Bundle.main.object(forInfoDictionaryKey: "PinshotIsBeta") as? Bool == true ? String(localized: "\(number) (β 版)") : number
     }
 
     /// 文字の入力欄で ⌘C・⌘V・⌘A・⌘Z が効くよう、編集メニューを持つメインメニューを用意する
@@ -22,24 +22,24 @@ enum AppSupport {
         let appItem = NSMenuItem()
         let appMenu = NSMenu()
         // Dock に出ている間（設定・履歴を開いている間）は、上のメニューバーにこのメニューが出る
-        let settings = appMenu.addItem(withTitle: "設定…", action: #selector(AppMenuActions.openSettings(_:)), keyEquivalent: ",")
+        let settings = appMenu.addItem(withTitle: String(localized: "設定…"), action: #selector(AppMenuActions.openSettings(_:)), keyEquivalent: ",")
         settings.target = AppMenuActions.shared
         appMenu.addItem(.separator())
-        let quit = appMenu.addItem(withTitle: "Pinshot を終了", action: #selector(AppMenuActions.quit(_:)), keyEquivalent: "q")
+        let quit = appMenu.addItem(withTitle: String(localized: "Pinshot を終了"), action: #selector(AppMenuActions.quit(_:)), keyEquivalent: "q")
         quit.target = AppMenuActions.shared
         appItem.submenu = appMenu
         mainMenu.addItem(appItem)
 
         let editItem = NSMenuItem()
-        let editMenu = NSMenu(title: "編集")
-        editMenu.addItem(withTitle: "取り消す", action: Selector(("undo:")), keyEquivalent: "z")
-        let redo = editMenu.addItem(withTitle: "やり直す", action: Selector(("redo:")), keyEquivalent: "z")
+        let editMenu = NSMenu(title: String(localized: "編集"))
+        editMenu.addItem(withTitle: String(localized: "取り消す"), action: Selector(("undo:")), keyEquivalent: "z")
+        let redo = editMenu.addItem(withTitle: String(localized: "やり直す"), action: Selector(("redo:")), keyEquivalent: "z")
         redo.keyEquivalentModifierMask = [.command, .shift]
         editMenu.addItem(.separator())
-        editMenu.addItem(withTitle: "カット", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
-        editMenu.addItem(withTitle: "コピー", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
-        editMenu.addItem(withTitle: "ペースト", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
-        editMenu.addItem(withTitle: "すべてを選択", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        editMenu.addItem(withTitle: String(localized: "カット"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        editMenu.addItem(withTitle: String(localized: "コピー"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        editMenu.addItem(withTitle: String(localized: "ペースト"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        editMenu.addItem(withTitle: String(localized: "すべてを選択"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
         editItem.submenu = editMenu
         mainMenu.addItem(editItem)
 

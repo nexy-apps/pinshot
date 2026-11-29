@@ -72,3 +72,13 @@ enum FeedbackContext {
         return "\(changed)・効かない \(unavailable.count) 個（\(unavailable.joined(separator: "・"))）"
     }
 }
+
+extension LocalizedStringResource {
+    /// 訳す前の日本語（引数を埋めたもの）。不具合・改善の依頼の報告に使う（報告の中身は、画面の言語によらず日本語のまま。
+    /// Pin シリーズの決まり 16 の節）。翻訳表の元の言語が日本語なので、日本語を指定して引くと、キーの日本語がそのまま返る
+    var japanese: String {
+        var resource = self
+        resource.locale = Locale(identifier: "ja")
+        return String(localized: resource)
+    }
+}

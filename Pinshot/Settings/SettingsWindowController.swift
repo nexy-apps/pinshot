@@ -10,29 +10,36 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     private var tabs: NSTabViewController?
     private var shortcutRecorder: ShortcutRecorderModel?
 
-    /// 共有リンクのタブの名前（ほかの場所から、このタブを開くときに使う）
-    static let shareTab = "共有"
+    /// 設定のタブ（ほかの場所から、決まったタブを開くときに使う。タブの名前は訳すので、名前ではなくこれで選ぶ）
+    enum Tab: String {
+        case general
+        case pin
+        case export
+        case history
+        case share
+        case shortcuts
+    }
 
-    /// 設定のウィンドウを出す。tab を渡すと、その名前のタブを開く
-    func show(tab: String? = nil) {
+    /// 設定のウィンドウを出す。tab を渡すと、そのタブを開く
+    func show(tab: Tab? = nil) {
         // 窓を出している間だけ、許可の状態を確かめ直す（閉じたら windowWillClose でやめる）
         if window?.isVisible != true { PermissionModel.shared.startWatching() }
         if window == nil {
             let settings = AppSettings.shared
             let tabs = SettingsTabViewController()
             tabs.tabStyle = .toolbar
-            tabs.addTabViewItem(makeTab("一般", symbol: "gearshape", view: GeneralSettingsView(
+            tabs.addTabViewItem(makeTab(.general, String(localized: "一般"), symbol: "gearshape", view: GeneralSettingsView(
                 settings: settings,
                 loginItem: LoginItemModel(),
                 permission: .shared,
                 updates: .shared
             )))
-            tabs.addTabViewItem(makeTab("画像", symbol: "photo.on.rectangle", view: PinSettingsView(settings: settings)))
-            tabs.addTabViewItem(makeTab("保存", symbol: "square.and.arrow.down", view: ExportSettingsView(settings: settings)))
-            tabs.addTabViewItem(makeTab("履歴", symbol: "clock.arrow.circlepath", view: HistorySettingsView(settings: settings)))
-            tabs.addTabViewItem(makeTab(Self.shareTab, symbol: "link", view: ShareSettingsView(settings: settings)))
+            tabs.addTabViewItem(makeTab(.pin, String(localized: "画像"), symbol: "photo.on.rectangle", view: PinSettingsView(settings: settings)))
+            tabs.addTabViewItem(makeTab(.export, String(localized: "保存"), symbol: "square.and.arrow.down", view: ExportSettingsView(settings: settings)))
+            tabs.addTabViewItem(makeTab(.history, String(localized: "履歴"), symbol: "clock.arrow.circlepath", view: HistorySettingsView(settings: settings)))
+            tabs.addTabViewItem(makeTab(.share, String(localized: "共有"), symbol: "link", view: ShareSettingsView(settings: settings)))
             let recorder = ShortcutRecorderModel(settings: settings)
-            tabs.addTabViewItem(makeTab("ショートカット", symbol: "keyboard", view: ShortcutSettingsView(
+            tabs.addTabViewItem(makeTab(.shortcuts, String(localized: "ショートカット"), symbol: "keyboard", view: ShortcutSettingsView(
                 settings: settings,
                 recorder: recorder
             )))
@@ -40,7 +47,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
             let window = NSWindow(contentViewController: tabs)
             window.styleMask = [.titled, .closable]
             // 最初のタブの名前を、ウィンドウの名前にする（何もしないと「Untitled」になる）
-            window.title = tabs.tabViewItems.first?.label ?? "設定"
+            window.title = tabs.tabViewItems.first?.label ?? String(localized: "設定")
             window.isReleasedWhenClosed = false
             window.delegate = self
             window.center()
@@ -49,7 +56,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
             self.tabs = tabs
             shortcutRecorder = recorder
         }
-        if let tab, let tabs, let index = tabs.tabViewItems.firstIndex(where: { $0.label == tab }) {
+        if let tab, let tabs, let index = tabs.tabViewItems.firstIndex(where: { ($0.identifier as? String) == tab.rawValue }) {
             tabs.selectedTabViewItemIndex = index
         }
         if let window { DockIcon.show(for: window) }
@@ -57,12 +64,13 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         window?.makeKeyAndOrderFront(nil)
     }
 
-    private func makeTab<Content: View>(_ label: String, symbol: String, view: Content) -> NSTabViewItem {
+    private func makeTab<Content: View>(_ tab: Tab, _ label: String, symbol: String, view: Content) -> NSTabViewItem {
         let controller = NSHostingController(rootView: view)
         controller.title = label
         // タブごとの中身の大きさに合わせて、ウィンドウの大きさを変える
         controller.sizingOptions = [.preferredContentSize]
         let item = NSTabViewItem(viewController: controller)
+        item.identifier = tab.rawValue
         item.label = label
         item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: label)
         return item

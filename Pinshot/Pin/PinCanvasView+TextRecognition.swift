@@ -10,7 +10,7 @@ extension PinCanvasView {
         // esc でやめられるよう、キーを受けるようにする
         window?.makeKey()
         window?.makeFirstResponder(self)
-        showHUD("文字を読み取る範囲をドラッグ（esc でやめる）")
+        showHUD(String(localized: "文字を読み取る範囲をドラッグ（esc でやめる）"))
         updateCursor()
     }
 

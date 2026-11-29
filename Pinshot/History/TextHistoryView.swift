@@ -39,7 +39,7 @@ struct TextHistoryView: View {
                             TextHistoryRow(entry: entry, model: model, layout: settings.textHistoryLayout)
                         }
                     } header: {
-                        HistoryDayHeader(day: group.day, countText: "\(group.entries.count) 件")
+                        HistoryDayHeader(day: group.day, countText: HistoryCountUnit.item.countText(group.entries.count))
                     }
                 }
             }
@@ -75,8 +75,8 @@ struct TextHistoryView: View {
         let selected = model.selectedEntries
         return HistoryFooter(
             selectedCount: selected.count,
-            unit: "件",
-            summary: history.entries.isEmpty ? nil : history.summaryText,
+            unit: .item,
+            summary: history.entries.isEmpty ? nil : String(localized: history.summaryText),
             hint: "ダブルクリックでコピー・⌘ / shift + クリックで複数選ぶ",
             removeAll: CaptureHistoryWindowController.confirmRemoveAllTexts,
             clearSelection: model.clearSelection
@@ -220,7 +220,7 @@ private struct TextHistoryRow: View {
     @ViewBuilder
     private var contextMenu: some View {
         let targets = model.targets(for: entry)
-        let suffix = targets.count > 1 ? "（\(targets.count) 件）" : ""
+        let suffix = targets.count > 1 ? String(localized: "（\(targets.count) 件）") : ""
         Button(targets.count > 1 ? "つなげてコピー\(suffix)" : "コピー") { model.copy(targets) }
         if targets.count == 1, entry.imageFileName != nil {
             Button("読み取った画像を浮かせる") { model.pinImage(of: entry) }
@@ -251,7 +251,7 @@ private struct TextHistoryDetail: View {
                 Divider()
                 single(entry)
             } else {
-                header(title: "\(selected.count) 件を選択中", subtitle: "空の行をはさんでつなげています（下の「つなげてコピー」でこの形にコピー）")
+                header(title: HistoryCountUnit.item.selectedText(selected.count), subtitle: String(localized: "空の行をはさんでつなげています（下の「つなげてコピー」でこの形にコピー）"))
                 Divider()
                 ScrollView {
                     Text(TextHistoryRules.joined(selected))
@@ -279,7 +279,7 @@ private struct TextHistoryDetail: View {
                 // 吹き出しと同じく、直したら下の「更新してコピー」で保存する（直しただけでは保存しない）
                 sectionTitle("文字", detail: TextHistoryRules.countText(model.draft))
                 EditableText(text: $model.draft, extraMenuItems: [
-                    EditableTextMenuItem(title: model.isDraftEdited ? "更新してコピー" : "全文をコピー", symbol: "doc.on.doc") { model.copyDraft() },
+                    EditableTextMenuItem(title: model.isDraftEdited ? String(localized: "更新してコピー") : String(localized: "全文をコピー"), symbol: "doc.on.doc") { model.copyDraft() },
                 ])
                     .padding(6)
                     .framedBox(fill: Color(nsColor: .textBackgroundColor))
@@ -308,13 +308,13 @@ private struct TextHistoryDetail: View {
     private var saveStatus: some View {
         Group {
             if model.draftIsEmpty {
-                EditStatusLine(text: "空のままでは更新できません（削除するときは下の「削除」）", symbol: "exclamationmark.circle.fill", tint: .orange)
+                EditStatusLine(text: String(localized: "空のままでは更新できません（削除するときは下の「削除」）"), symbol: "exclamationmark.circle.fill", tint: .orange)
             } else if model.isDraftEdited {
-                EditStatusLine(text: "直しています。下の「更新してコピー」（⌘↩）で、履歴とクリップボードを直した文字にします", symbol: "pencil.circle.fill", tint: .orange)
+                EditStatusLine(text: String(localized: "直しています。下の「更新してコピー」（⌘↩）で、履歴とクリップボードを直した文字にします"), symbol: "pencil.circle.fill", tint: .orange)
             } else if model.didUpdate {
-                EditStatusLine(text: "履歴とクリップボードを、直した文字に更新しました", symbol: "checkmark.circle.fill", tint: .green)
+                EditStatusLine(text: String(localized: "履歴とクリップボードを、直した文字に更新しました"), symbol: "checkmark.circle.fill", tint: .green)
             } else {
-                EditStatusLine(text: "直すと、下の「更新してコピー」で履歴を更新できます", symbol: "pencil.circle", tint: .secondary)
+                EditStatusLine(text: String(localized: "直すと、下の「更新してコピー」で履歴を更新できます"), symbol: "pencil.circle", tint: .secondary)
             }
         }
     }
@@ -338,7 +338,7 @@ private struct TextHistoryDetail: View {
     }
 
     /// 欄の見出し（detail は、文字数など）
-    private func sectionTitle(_ title: String, detail: String? = nil) -> some View {
+    private func sectionTitle(_ title: LocalizedStringResource, detail: String? = nil) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             Text(title)
                 .font(.subheadline.weight(.semibold))

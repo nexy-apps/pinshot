@@ -6,7 +6,7 @@ final class PinCloseButton: NSView {
     var onClick: (() -> Void)?
 
     /// 乗せたときの説明（toolTip は Pinshot が前面にないと出ないので、HoverHints で出す）。録画の窓などでは差し替える
-    var hint = "閉じる（⌘W）：書き込みごと閉じる。メニューの「閉じた画像を戻す」で戻せる" {
+    var hint = String(localized: "閉じる（⌘W）：書き込みごと閉じる。メニューの「閉じた画像を戻す」で戻せる") {
         didSet { setAccessibilityHelp(hint) }
     }
 
@@ -19,7 +19,7 @@ final class PinCloseButton: NSView {
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
         setAccessibilityRole(.button)
-        setAccessibilityLabel("閉じる")
+        setAccessibilityLabel(String(localized: "閉じる"))
         setAccessibilityHelp(hint)
     }
 

@@ -107,13 +107,13 @@ extension PinCanvasView {
         guard !newIDs.isEmpty else { return }
         selection = newIDs
         historyChanged()
-        showHUD("複製しました")
+        showHUD(String(localized: "複製しました"))
     }
 
     /// 選んでいる書き込みを、1 つ前面（forward）か背面へ動かす
     func reorderSelected(forward: Bool) {
         guard document.reorder(ids: selection, forward: forward) else { return }
         historyChanged()
-        showHUD(forward ? "前面へ" : "背面へ")
+        showHUD(forward ? String(localized: "前面へ") : String(localized: "背面へ"))
     }
 }

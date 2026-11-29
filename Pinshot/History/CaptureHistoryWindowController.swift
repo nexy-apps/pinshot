@@ -35,7 +35,7 @@ final class CaptureHistoryWindowController: NSObject, NSWindowDelegate {
                 recordingModel: recordingModel, uploadModel: uploadModel
             )
             let window = NSWindow(contentViewController: NSHostingController(rootView: view))
-            window.title = "履歴"
+            window.title = String(localized: "履歴")
             window.styleMask = [.titled, .closable, .resizable, .miniaturizable]
             window.setContentSize(Self.defaultSize)
             window.contentMinSize = Self.minimumSize
@@ -102,9 +102,9 @@ final class CaptureHistoryWindowController: NSObject, NSWindowDelegate {
         let history = CaptureHistory.shared
         guard !history.entries.isEmpty else { return }
         AppAlert.confirm(
-            "撮った画像の履歴をすべて削除しますか？",
-            detail: "\(history.entries.count) 枚の画像を削除します。元に戻せません（浮かせている画像は削除されません）。",
-            confirmTitle: "すべて削除"
+            String(localized: "撮った画像の履歴をすべて削除しますか？"),
+            detail: String(localized: "\(history.entries.count) 枚の画像を削除します。元に戻せません（浮かせている画像は削除されません）。"),
+            confirmTitle: String(localized: "すべて削除")
         ) {
             history.removeAll()
         }
@@ -115,9 +115,9 @@ final class CaptureHistoryWindowController: NSObject, NSWindowDelegate {
         let history = TextHistory.shared
         guard !history.entries.isEmpty else { return }
         AppAlert.confirm(
-            "読み取った文字の履歴をすべて削除しますか？",
-            detail: "\(history.entries.count) 件の文字を削除します。元に戻せません。",
-            confirmTitle: "すべて削除"
+            String(localized: "読み取った文字の履歴をすべて削除しますか？"),
+            detail: String(localized: "\(history.entries.count) 件の文字を削除します。元に戻せません。"),
+            confirmTitle: String(localized: "すべて削除")
         ) {
             history.removeAll()
         }

@@ -41,8 +41,8 @@ enum AudioMixdown {
 
         var errorDescription: String? {
             switch self {
-            case .cannotRead: "録画の音を読めませんでした"
-            case .cannotWrite: "録画の音を混ぜて書けませんでした"
+            case .cannotRead: String(localized: "録画の音を読めませんでした")
+            case .cannotWrite: String(localized: "録画の音を混ぜて書けませんでした")
             }
         }
     }

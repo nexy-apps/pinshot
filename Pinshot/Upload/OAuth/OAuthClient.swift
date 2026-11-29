@@ -120,15 +120,15 @@ final class OAuthClient: NSObject, ASWebAuthenticationPresentationContextProvidi
     /// 保存先の画面に出た文字列を貼ってもらう（貼らずに閉じたら nil）
     private static func askForCode(_ destination: UploadDestinationID) -> String? {
         let alert = NSAlert()
-        alert.messageText = "\(destination.label) の画面に出た文字列を貼ってください"
-        alert.informativeText = "ブラウザで \(destination.label) にログインして「許可」を押すと、文字列が出ます。それをコピーして、ここに貼ってください。"
+        alert.messageText = String(localized: "\(destination.label) の画面に出た文字列を貼ってください")
+        alert.informativeText = String(localized: "ブラウザで \(destination.label) にログインして「許可」を押すと、文字列が出ます。それをコピーして、ここに貼ってください。")
         // ほかのダイアログ（AppAlert）と同じアイコンにする
         if let icon = AppSupport.appIcon { alert.icon = icon }
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 320, height: 24))
-        field.placeholderString = "ここに貼る"
+        field.placeholderString = String(localized: "ここに貼る")
         alert.accessoryView = field
-        alert.addButton(withTitle: "ログイン")
-        alert.addButton(withTitle: "キャンセル")
+        alert.addButton(withTitle: String(localized: "ログイン"))
+        alert.addButton(withTitle: String(localized: "キャンセル"))
         alert.window.initialFirstResponder = field
         NSApp.activate(ignoringOtherApps: true)
         guard alert.runModal() == .alertFirstButtonReturn else { return nil }

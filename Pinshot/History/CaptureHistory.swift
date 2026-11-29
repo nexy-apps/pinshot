@@ -18,7 +18,7 @@ final class CaptureHistory: ObservableObject {
 
     var totalBytes: Int { entries.reduce(0) { $0 + $1.byteCount } }
     /// 枚数と容量（例: 「12 枚・3.4 MB」。なければ「なし」）
-    var summaryText: String { CaptureHistoryRules.summaryText(count: entries.count, bytes: totalBytes) }
+    var summaryText: LocalizedStringResource { CaptureHistoryRules.summaryText(count: entries.count, bytes: totalBytes) }
 
     private init() {
         folder = AppFolders.history

@@ -41,7 +41,7 @@ struct RecordingHistoryView: View {
     }
 
     private var content: some View {
-        HistoryDayGroupedList(groups: groups, layout: layout, unit: "本") { entry, compact in
+        HistoryDayGroupedList(groups: groups, layout: layout, unit: .recording) { entry, compact in
             RecordingHistoryCell(entry: entry, model: model, compact: compact)
         } row: { entry in
             RecordingHistoryRow(entry: entry, model: model)
@@ -54,8 +54,8 @@ struct RecordingHistoryView: View {
         let selected = model.selectedEntries
         return HistoryFooter(
             selectedCount: selected.count,
-            unit: "本",
-            summary: store.summaryText,
+            unit: .recording,
+            summary: String(localized: store.summaryText),
             hint: "クリックで選ぶ（⌘・shift で複数）・ダブルクリックで浮かせて再生",
             removeAll: { store.confirmRemoveAll() },
             clearSelection: { model.clearSelection() }
@@ -67,7 +67,7 @@ struct RecordingHistoryView: View {
             HistoryFooterButton(title: "GIF コピー", symbol: "photo.on.rectangle") { model.copyGIF(selected) }
                 .help("GIF を作ってクリップボードにコピー（GIF の画像としても、ファイルとしても貼り付けられる）")
             HistoryFooterButton(title: "GIF 保存", symbol: "photo.on.rectangle") { model.saveGIF(selected) }
-            HistoryFooterButton(title: UploadDestinations.current.map { "\($0.id.label) のリンク" } ?? "共有リンク", symbol: "link") { model.copyLink(selected) }
+            HistoryFooterButton(title: UploadDestinations.current.map { destination -> LocalizedStringResource in "\(destination.id.label) のリンク" } ?? "共有リンク", symbol: "link") { model.copyLink(selected) }
                 .help("GIF にして上げ、共有リンク（URL）をコピー（上げてあれば、前のリンク）")
             HistoryFooterButton(title: "Finder", symbol: "folder") { model.revealInFinder(selected) }
             HistoryFooterButton(title: "削除…", symbol: "trash", role: .destructive) { model.remove(selected) }
@@ -203,7 +203,7 @@ private struct RecordingItemInteractions: ViewModifier {
     /// 右クリック（選んでいれば、選んでいるものすべてに。1 本ずつの操作は、2 本以上では押せない）
     @ViewBuilder
     private func menuItems(_ targets: [RecordingHistoryEntry]) -> some View {
-        let suffix = targets.count > 1 ? "（\(targets.count) 本）" : ""
+        let suffix = targets.count > 1 ? String(localized: "（\(targets.count) 本）") : ""
         let single = targets.count == 1
         Button("浮かせて再生\(suffix)") { model.play(targets) }
         Divider()

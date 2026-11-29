@@ -81,7 +81,7 @@ final class RecordingHistoryViewModel: ObservableObject, HistoryListModel {
             for entry in targets {
                 if await !RecordingActions.play(entry.url) { alreadyOpen += 1 }
             }
-            if alreadyOpen == targets.count { notice.show("すでに浮かせています") }
+            if alreadyOpen == targets.count { notice.show(String(localized: "すでに浮かせています")) }
         }
     }
 
@@ -89,24 +89,24 @@ final class RecordingHistoryViewModel: ObservableObject, HistoryListModel {
     func copyFiles(_ entries: [RecordingHistoryEntry]) {
         guard !entries.isEmpty else { return }
         RecordingActions.copyFiles(entries.map(\.url))
-        notice.show(entries.count == 1 ? "動画（MP4）をコピーしました" : "\(entries.count) 本の動画（MP4）をコピーしました")
+        notice.show(entries.count == 1 ? String(localized: "動画（MP4）をコピーしました") : String(localized: "\(entries.count) 本の動画（MP4）をコピーしました"))
     }
 
     /// GIF を作って、クリップボードに入れる（1 本ずつ。同じ録画の GIF は作り直さない）
     func copyGIF(_ entries: [RecordingHistoryEntry]) {
-        guard let entry = startMakingGIF(entries, action: "GIF をコピー") else { return }
+        guard let entry = startMakingGIF(entries, action: String(localized: "GIF をコピー")) else { return }
         RecordingActions.copyGIF(
             entry.url,
             progress: gifProgress,
             done: { [weak self] copied in
-                self?.finishMakingGIF(entry, message: copied ? "GIF をコピーしました" : "GIF をコピーできませんでした")
+                self?.finishMakingGIF(entry, message: copied ? String(localized: "GIF をコピーしました") : String(localized: "GIF をコピーできませんでした"))
             }
         )
     }
 
     /// GIF にして上げ、共有リンクをコピーする（上げてあれば、作り直さずに前のリンク。1 本ずつ）
     func copyLink(_ entries: [RecordingHistoryEntry]) {
-        guard let entry = oneOf(entries, action: "共有リンクをコピー") else { return }
+        guard let entry = oneOf(entries, action: String(localized: "共有リンクをコピー")) else { return }
         UploadCenter.shared.shareGIF(fromMovieAt: entry.url) { [weak self] status in
             self?.notice.show(status.displayText, working: status.isWorking)
         }
@@ -114,18 +114,18 @@ final class RecordingHistoryViewModel: ObservableObject, HistoryListModel {
 
     /// MP4 で保存する（1 本ずつ）
     func saveMovie(_ entries: [RecordingHistoryEntry]) {
-        guard let entry = oneOf(entries, action: "保存") else { return }
-        RecordingActions.saveMovie(entry.url) { [weak self] in self?.notice.show("保存しました") }
+        guard let entry = oneOf(entries, action: String(localized: "保存")) else { return }
+        RecordingActions.saveMovie(entry.url) { [weak self] in self?.notice.show(String(localized: "保存しました")) }
     }
 
     /// GIF を作って保存する（1 本ずつ。作っている間は、下に進み具合を出す）
     func saveGIF(_ entries: [RecordingHistoryEntry]) {
-        guard let entry = startMakingGIF(entries, action: "GIF で保存") else { return }
+        guard let entry = startMakingGIF(entries, action: String(localized: "GIF で保存")) else { return }
         RecordingActions.saveGIF(
             entry.url,
             progress: gifProgress,
-            finished: { [weak self] in self?.finishMakingGIF(entry, message: "GIF を作りました") },
-            onSaved: { [weak self] in self?.notice.show("GIF を保存しました") }
+            finished: { [weak self] in self?.finishMakingGIF(entry, message: String(localized: "GIF を作りました")) },
+            onSaved: { [weak self] in self?.notice.show(String(localized: "GIF を保存しました")) }
         )
     }
 
@@ -157,24 +157,27 @@ final class RecordingHistoryViewModel: ObservableObject, HistoryListModel {
     /// 削除する（確かめてから。浮かせている録画の窓も閉じる。保存した MP4・GIF・上げた GIF は消えない）
     func remove(_ entries: [RecordingHistoryEntry]) {
         guard !entries.isEmpty else { return }
-        let count = entries.count == 1 ? "この録画" : "選んだ \(entries.count) 本の録画"
+        // 数で語順が変わる言語があるので、文ごと訳す
+        let message = entries.count == 1
+            ? String(localized: "この録画を削除しますか？")
+            : String(localized: "選んだ \(entries.count) 本の録画を削除しますか？")
         AppAlert.confirm(
-            "\(count)を削除しますか？",
-            detail: "元に戻せません。浮かせている録画は閉じます（保存した MP4・GIF と、上げた GIF は削除されません）。",
-            confirmTitle: entries.count == 1 ? "削除" : "\(entries.count) 本を削除",
+            message,
+            detail: String(localized: "元に戻せません。浮かせている録画は閉じます（保存した MP4・GIF と、上げた GIF は削除されません）。"),
+            confirmTitle: entries.count == 1 ? String(localized: "削除") : String(localized: "\(entries.count) 本を削除"),
             in: CaptureHistoryWindowController.shared.window
         ) { [weak self] in
             guard let self else { return }
             self.selection.remove(Set(entries.map(\.id)))
             self.store.remove(entries)
-            self.notice.show(entries.count == 1 ? "録画を削除しました" : "\(entries.count) 本の録画を削除しました")
+            self.notice.show(entries.count == 1 ? String(localized: "録画を削除しました") : String(localized: "\(entries.count) 本の録画を削除しました"))
         }
     }
 
     /// 1 本ずつの操作で、2 本以上を選んでいるときは知らせて nil（1 本なら、その 1 本）
     private func oneOf(_ entries: [RecordingHistoryEntry], action: String) -> RecordingHistoryEntry? {
         guard entries.count <= 1 else {
-            notice.show("「\(action)」は、1 本ずつ選んでください")
+            notice.show(String(localized: "「\(action)」は、1 本ずつ選んでください"))
             return nil
         }
         return entries.first

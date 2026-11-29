@@ -184,6 +184,6 @@ final class CaptureController {
             WelcomeWindowController.shared.show()
             return
         }
-        AppAlert.inform("キャプチャできませんでした", detail: error.localizedDescription)
+        AppAlert.inform(String(localized: "キャプチャできませんでした"), detail: error.localizedDescription)
     }
 }

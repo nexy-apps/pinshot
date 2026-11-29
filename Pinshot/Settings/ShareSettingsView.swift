@@ -62,11 +62,11 @@ struct ShareSettingsView: View {
                     settings.autoUploadCaptures = false
                     return
                 }
-                let label = settings.uploadDestination?.label ?? "上げる先"
+                let label = settings.uploadDestination?.label ?? String(localized: "上げる先")
                 AppAlert.confirm(
-                    "撮るたびに、\(label) に自動で上げますか？",
-                    detail: "撮った画像は、すぐ \(label) に送られ、リンクを知っている人なら誰でも見られるようになります。パスワードや個人情報が写っていないか気をつけてください。設定でいつでも止められます。",
-                    confirmTitle: "自動で上げる"
+                    String(localized: "撮るたびに、\(label) に自動で上げますか？"),
+                    detail: String(localized: "撮った画像は、すぐ \(label) に送られ、リンクを知っている人なら誰でも見られるようになります。パスワードや個人情報が写っていないか気をつけてください。設定でいつでも止められます。"),
+                    confirmTitle: String(localized: "自動で上げる")
                 ) {
                     settings.autoUploadCaptures = true
                 }
@@ -129,7 +129,7 @@ final class UploadAccountModel: ObservableObject {
     @Published private(set) var isSignedIn = false
     @Published private(set) var accountName: String?
     /// ログイン・ログアウトの途中なら、その知らせ
-    @Published private(set) var workingText: String?
+    @Published private(set) var workingText: LocalizedStringResource?
     private var destinationID: UploadDestinationID?
 
     /// 許可証を貼る保存先か（Gyazo）
@@ -137,10 +137,10 @@ final class UploadAccountModel: ObservableObject {
 
     var isWorking: Bool { workingText != nil }
 
-    var statusText: String {
+    var statusText: LocalizedStringResource {
         if let workingText { return workingText }
         guard isSignedIn else { return usesPastedToken ? "つながっていません" : "ログインしていません" }
-        return accountName.map { "\($0) でログイン中" } ?? "ログイン中"
+        return accountName.map { name -> LocalizedStringResource in "\(name) でログイン中" } ?? "ログイン中"
     }
 
     private var destination: UploadDestination? {
@@ -168,7 +168,7 @@ final class UploadAccountModel: ObservableObject {
             } catch UploadError.cancelled {
                 // やめたときは何も出さない
             } catch {
-                AppAlert.inform("\(destination.id.label) にログインできませんでした", detail: error.localizedDescription)
+                AppAlert.inform(String(localized: "\(destination.id.label) にログインできませんでした"), detail: error.localizedDescription)
             }
             refresh(for: destinationID)
             // ほかの画面（Gyazo の案内の窓など）にも知らせる
