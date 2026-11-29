@@ -1,12 +1,11 @@
-## この版の主な変更（0.2.5-beta.1 から）
+## この版の変更（0.2.6）
 
-<!-- 出すたびに、この版の変更に書き直す（make publish が、リリースの説明の先頭に入れる） -->
+<!-- 出すたびに、この版の変更に書き直す（make publish が、リリースの説明の先頭と、アプリの中の更新の画面に入れる） -->
+<!-- 書き方は Pin シリーズで共通（共通のノート「Pinシリーズの決まり」の 7 の節）：小見出しは「新しいこと → 変えたこと → 直したこと」のうちあるものだけ。各行は「**一言。** くわしい説明」。最後に **English:** で変更だけを短く。更新のしかた・「設定は残る」は書かない（release-notes.md にある） -->
 
-0.1.x・0.2.x を入れている場合は、アプリの中から更新できます（メニューバーのアイコン →「アップデートを確認…」。自動でも確かめます）。画面収録などの許可は、取り直さずにそのまま使えます。
+### 変えたこと
 
-### 変わったこと
+- **「不具合の報告・改善の依頼…」のフォームを、開くたびにいまの画面の真ん中に出すようにしました。** 画面を 2 枚以上つないでいるとき、前に使った別の画面に出ることがなくなります。すでに開いているときは、動かさずに前に出します
+- **フォームの大きさを覚えるようにしました。** 大きさを変えると、Pinshot を終えても、その大きさで開きます
 
-- 「不具合の報告・改善の依頼…」のフォームを、開くたびに、いまマウスのある画面の真ん中に出すようにしました。画面を 2 枚以上つないでいるとき、前に使った別の画面に出ることがなくなります。すでに開いているときは、動かさずに前に出します
-- フォームの大きさは覚えておき、アプリを終えても次に開いたときに同じ大きさで出します
-
-**English:** The bug report / feature request form (「不具合の報告・改善の依頼…」) now opens in the center of the screen where your mouse is, instead of on a display you used before. If it's already open, it's simply brought to the front. Its size is remembered, even after quitting the app. If you have 0.1.x or 0.2.x, you can update from the menu bar ("アップデートを確認…"); permissions such as Screen Recording are kept.
+**English:** The bug report / feature request form now opens centered on the screen where your mouse is (it no longer appears on a different display; if it's already open, it's simply brought to the front), and it remembers the size you set, even after quitting Pinshot.
