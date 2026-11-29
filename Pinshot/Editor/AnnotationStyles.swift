@@ -10,7 +10,7 @@ enum CornerStyle: Int, CaseIterable, Identifiable, Codable {
 
     var id: Int { rawValue }
 
-    var label: String {
+    var label: LocalizedStringResource {
         switch self {
         case .none: "なし"
         case .small: "小"
@@ -36,7 +36,7 @@ enum FillStyle: String, CaseIterable, Identifiable, Codable {
 
     var id: String { rawValue }
 
-    var label: String {
+    var label: LocalizedStringResource {
         switch self {
         case .none: "なし"
         case .translucent: "半透明"
@@ -82,7 +82,7 @@ enum ArrowHead: Int, CaseIterable, Identifiable, Codable {
 
     var id: Int { rawValue }
 
-    var label: String {
+    var label: LocalizedStringResource {
         switch self {
         case .small: "小"
         case .medium: "中"
@@ -109,7 +109,7 @@ enum ArrowHeadShape: String, CaseIterable, Identifiable, Codable {
 
     var id: String { rawValue }
 
-    var label: String {
+    var label: LocalizedStringResource {
         switch self {
         case .filled: "三角"
         case .open: "山形"
@@ -179,7 +179,7 @@ enum CounterSize: Int, CaseIterable, Identifiable, Codable {
 
     var id: Int { rawValue }
 
-    var label: String {
+    var label: LocalizedStringResource {
         switch self {
         case .small: "小"
         case .medium: "中"
@@ -211,7 +211,7 @@ enum CounterDesign: String, CaseIterable, Identifiable, Codable {
 
     var id: String { rawValue }
 
-    var label: String {
+    var label: LocalizedStringResource {
         switch self {
         case .filledCircle: "丸"
         case .outlineCircle: "白抜き"
@@ -237,6 +237,7 @@ enum CounterFormat: String, CaseIterable, Identifiable, Codable {
 
     var id: String { rawValue }
 
+    /// 記号だけなので訳さない
     var label: String {
         switch self {
         case .number: "1 2 3"
@@ -280,7 +281,7 @@ enum TextDecoration: String, CaseIterable, Identifiable, Codable {
 
     var id: String { rawValue }
 
-    var label: String {
+    var label: LocalizedStringResource {
         switch self {
         case .none: "なし"
         case .whiteOutline: "白い縁"
@@ -298,7 +299,7 @@ enum OutlineWeight: Int, CaseIterable, Identifiable, Codable {
 
     var id: Int { rawValue }
 
-    var label: String {
+    var label: LocalizedStringResource {
         switch self {
         case .thin: "小"
         case .medium: "中"
@@ -355,7 +356,7 @@ enum TextMarkKind: String, CaseIterable, Identifiable, Codable {
 
     var id: String { rawValue }
 
-    var label: String {
+    var label: LocalizedStringResource {
         switch self {
         case .highlight: "蛍光ペン"
         case .underline: "下線"
@@ -386,7 +387,7 @@ enum TextMarkPadding: String, CaseIterable, Identifiable, Codable {
 
     var id: String { rawValue }
 
-    var label: String {
+    var label: LocalizedStringResource {
         switch self {
         case .none: "なし"
         case .small: "小"
@@ -416,7 +417,7 @@ enum TextMarkLinePosition: Int, CaseIterable, Identifiable, Codable {
 
     var id: Int { rawValue }
 
-    var label: String {
+    var label: LocalizedStringResource {
         switch self {
         case .higher: "高め"
         case .high: "やや高め"

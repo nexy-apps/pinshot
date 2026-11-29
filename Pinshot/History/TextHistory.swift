@@ -19,7 +19,7 @@ final class TextHistory: ObservableObject {
     private static let maxImageSide: CGFloat = 1600
 
     /// 件数（例: 「12 件」。なければ「なし」）
-    var summaryText: String { TextHistoryRules.summaryText(count: entries.count) }
+    var summaryText: LocalizedStringResource { TextHistoryRules.summaryText(count: entries.count) }
 
     private init() {
         entries = loadIndex()

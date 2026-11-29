@@ -9,7 +9,7 @@ struct TextStylePreview: View {
     let fontSize: CGFloat
 
     /// 見本の文字（日本語と英数字の両方の見え方が分かるように）
-    private static let sample = "見本 Aa"
+    private static var sample: String { String(localized: "見本 Aa") }
     /// 見本の高さの上限（大きい文字は、縮めて収める）
     private static let maxHeight: CGFloat = 34
 
@@ -24,7 +24,7 @@ struct TextStylePreview: View {
             .background(checkerboard)
             .clipShape(RoundedRectangle(cornerRadius: 5))
             .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Color.primary.opacity(0.15)))
-            .hoverHint("次に入力する文字の見え方（\(Int(fontSize)) pt）")
+            .hoverHint(String(localized: "次に入力する文字の見え方（\(Int(fontSize)) pt）"))
     }
 
     /// 白い文字も黒い文字も見えるよう、薄い市松模様を敷く

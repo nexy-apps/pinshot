@@ -59,7 +59,7 @@ final class StylePresetStore: ObservableObject {
             presets = legacy.enumerated().compactMap { index, item in
                 guard let item else { return nil }
                 return StylePreset(
-                    name: "スタイル \(index + 1)",
+                    name: String(localized: "スタイル \(index + 1)"),
                     color: item.color,
                     opacity: item.opacity,
                     lineWidths: item.lineWidths,
@@ -80,8 +80,8 @@ final class StylePresetStore: ObservableObject {
     /// 新しく保存するときの名前の初期値（「スタイル 4」など、ほかと重ならない名前）
     var suggestedName: String {
         var number = presets.count + 1
-        while presets.contains(where: { $0.name == "スタイル \(number)" }) { number += 1 }
-        return "スタイル \(number)"
+        while presets.contains(where: { $0.name == String(localized: "スタイル \(number)") }) { number += 1 }
+        return String(localized: "スタイル \(number)")
     }
 
     func add(_ preset: StylePreset) {

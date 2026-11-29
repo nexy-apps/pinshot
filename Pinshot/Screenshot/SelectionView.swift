@@ -164,14 +164,14 @@ final class SelectionView: NSView {
         switch mode {
         case .record where selectionRect == nil:
             return hoveredWindow == nil
-                ? "クリックで画面全体を録画　\(Int(rect.width)) × \(Int(rect.height))"
-                : "クリックでこのウィンドウを録画　\(Int(rect.width)) × \(Int(rect.height))"
+                ? String(localized: "クリックで画面全体を録画　\(Int(rect.width)) × \(Int(rect.height))")
+                : String(localized: "クリックでこのウィンドウを録画　\(Int(rect.width)) × \(Int(rect.height))")
         case .region, .record:
             return "\(Int(rect.width)) × \(Int(rect.height))"
         case .window:
             return hoveredWindow?.info.displayName
         case .screen:
-            return "画面全体　\(Int(rect.width)) × \(Int(rect.height))"
+            return String(localized: "画面全体　\(Int(rect.width)) × \(Int(rect.height))")
         }
     }
 

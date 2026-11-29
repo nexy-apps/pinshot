@@ -13,7 +13,10 @@ Pinshot/
 │   ├── FeedbackReporter      「不具合の報告・改善の依頼…」のフォームを開く（フォームと送る処理は Pin シリーズ共通の部品 FeedbackKit）。付ける設定・使っている様子を集める。中継の URL は Info.plist の NexyFeedbackEndpoint（project.yml の PINSHOT_FEEDBACK_ENDPOINT。開発のビルドは手元の中継）
 │   ├── DockIcon              設定・履歴などのウィンドウ（と Sparkle の更新の画面）を開いている間だけ、Dock にアイコンを出す
 │   ├── AppInfo               記録（Logger の subsystem）と、版・ビルド番号の読み出し
-│   └── AppSupport・AppRelauncher  メインメニュー・アプリのアイコン・⌘Q の扱い、起動し直し
+│   ├── AppRelaunch           開き直す（言語を変えたとき・画面収録を許可したあと）。新しい Pinshot は、前の Pinshot が浮かせている画像を保存して終わるのを待ってから動き始める
+│   ├── InterfaceLanguage     画面の言語を起動したときに決める（自動なら、Mac のいちばん上の言語が日本語なら日本語、ほかは英語）
+│   ├── AppLanguage           画面の言語の設定（自動・日本語・English。アプリの設定の AppleLanguages に書く）と、画面に出す言語の決め方（テストあり）
+│   └── AppSupport            メインメニュー・アプリのアイコン・⌘Q の扱い
 ├── Screenshot/     画面の撮影（ScreenCaptureKit）と範囲の選択
 │   ├── CaptureController     撮る流れ（選ぶ → タイマー → 浮かせる）
 │   ├── ScreenCapturer・WindowList  画面・ウィンドウを撮る、画面に出ているウィンドウの一覧
@@ -82,13 +85,15 @@ Pinshot/
 │       ├── TextStylePreview  文字ツールのオプションの見本（書き込みと同じ描き方で、次に入力する文字の見え方を出す）
 │       ├── ViewControls      不透明度と拡大率（操作バーに出す。編集中もツールバーの上のバーとして同じ操作バーを出す）
 │       └── FontMenu・TextInputController・ColorPanelController  フォントのメニュー、数字や名前の入力欄、カラーパネル
+├── Localizable.xcstrings  画面の言葉の翻訳表（日本語が元で、英語の訳を書く。make l10n-check で抜けを確かめる）
+├── InfoPlist.xcstrings    Info.plist の画面に出る文の翻訳表（マイクの許可の説明）
 ├── Assets.xcassets/ アプリのアイコン（scripts/make-app-icon.swift で描いて書き出す）
 ├── Licenses/       アプリに同梱するライセンス（Sparkle.txt。make が、取り寄せた Sparkle の配布物から写す）
 ├── Settings/       設定の値（AppSettings・Shortcut・ExportDecoration）と画面
 │   ├── SettingsWindowController  設定のウィンドウ（タブ）
 │   ├── General・Pin・Export・History・Share・ShortcutSettingsView   タブごとの画面
 │   ├── GyazoSetupView        Gyazo につなぐまでの案内の窓（アプリの登録 → トークンを作る → 貼ってつなぐ）
-│   ├── SettingsComponents    設定の画面の共通の部品（枠・説明の文字・選択肢の Picker）
+│   ├── SettingsComponents    設定の画面の共通の部品（枠・説明の文字・選択肢の Picker。言葉は LocalizedStringResource で受け渡す）
 │   └── WelcomeView           使い方と許可の案内
 └── Support/        どこからも使う部品
     ├── OverlayPanel          枠のない、前面を奪わないパネルの土台
@@ -103,8 +108,8 @@ Pinshot/
     ├── ImageSaver            PNG と録画のファイルを設定に合わせて保存する（浮かせた画像・履歴・録画から使う）
     ├── AppFolders            アプリのデータを置くフォルダ（履歴・浮かせていた画像・録画・上げたもの。名前は Info.plist の PinshotDataFolderName で、開発のビルド・更新の試験用アプリは別のフォルダ）
     ├── StoredJSON            そのフォルダに置く一覧の JSON の読み書き（1 件ずつ読み、読めないものだけ飛ばす。そのときは元のファイルを別名で残し、上書きで失わない。テストあり）
-    ├── SaveLocation          保存したもの（画像・GIF・動画）を置く場所の決まり（保存先の中を種類ごと・月ごとに分ける。テストあり）
-    ├── FeedbackContext       不具合の報告・改善の依頼に自動で付ける情報の並べ方（いつも送る設定 → 使っている様子 → 初期値から変えた設定。テストあり）
+    ├── SaveLocation          保存したもの（画像・GIF・動画）を置く場所の決まり（保存先の中を種類ごと（Images・GIF・Videos）・月ごとに分ける。テストあり）
+    ├── FeedbackContext       不具合の報告・改善の依頼に自動で付ける情報の並べ方（いつも送る設定 → 使っている様子 → 初期値から変えた設定。中身は画面の言語によらず日本語。訳す前の日本語を引く LocalizedStringResource.japanese もここ。テストあり）
     └── ViewHelpers           前に出ていなくても押せるビュー・マウスの追跡・角の丸い枠（framedBox）・ドラッグで窓を動かす所（WindowDragArea）
 
 PinshotTests/       画面に関係ない処理のテスト（make test）
@@ -114,7 +119,8 @@ scripts/            ビルドと配る手順の道具（Makefile から使う）
 ├── install-release.sh       製品版を Releases から落として、SHA-256 と証明書を確かめてから入れる（make install-release）
 ├── vault.sh                 金庫を開けてコマンドを流し、必ず閉める（make dist・make publish）
 ├── signing-check.sh         配る版用の証明書が使えるか・アプリがその証明書で署名されたかを、指紋（SHA-1）で確かめる（make dist）
-├── make-appcast.sh          更新ファイル（zip）に署名して、版の一覧（appcast.xml）を作る（make publish・make update-test）
+├── make-appcast.sh          更新ファイル（zip）に署名して、版の一覧（appcast.xml）を作る。更新の説明は日本語と英語を出し分ける（make publish・make update-test）
+├── check-localizations.swift  画面の言葉の訳の抜けを、ビルドが書き出す一覧と翻訳表を比べて確かめる（make l10n-check）
 ├── publish-check.sh         公開の前に、Git の状態・タグと更新の鍵を確かめる（make publish）
 ├── update-test.sh           更新を手元で通しで試す準備をする（make update-test。update-test-key.swift は、その試験用の鍵を作る）
 ├── update-test-log.sh       更新の試験のあいだの macOS の記録を書き出す（make update-test-log）
@@ -181,7 +187,7 @@ Developer ID に登録しない前提で、[Sparkle](https://sparkle-project.org
 - **Dock**: 更新の画面は Sparkle のウィンドウで、開け閉めを自分では知れないので、確かめ始めてから確かめ終えるまで、名前付きの印で Dock に出しておく（`DockIcon.hold`・`release`）
 - **確認中の小窓の長さ**: 問い合わせはすぐ終わり、「アップデートを確認中…」の小窓が一瞬で閉じてちらついて見えるので、Sparkle の標準の画面（`SPUStandardUserDriver`）を `PacedUserDriver` で包み、小窓を少なくとも 0.5 秒は出してから結果の画面に渡す（そのため `SPUStandardUpdaterController` ではなく、`SPUUpdater` を自分で作る）
 - **画面の側との分け方**: Sparkle を読み込むのは `SparkleUpdater` だけ（不具合の報告のフォームの部品 FeedbackKit も同じく `FeedbackReporter` だけが読み込み、メニューには AppDelegate が処理を渡す）。メニューと設定は `AppUpdates`（状態）を通して使う。Sparkle なしでアプリのコードをビルドする `make readme-images` と、テストのため
-- **版の一覧**: `appcast.xml` は、組織 nexy-apps の GitHub Pages のリポジトリ（[nexy-apps.github.io](https://github.com/nexy-apps/nexy-apps.github.io)）の `pinshot/appcast.xml` に置き、アプリは `https://nexy-apps.github.io/pinshot/appcast.xml` から読む（`SUFeedURL`。配ったあとは変えない。のちに独自のドメインを付けても、GitHub Pages が同じ道筋のまま転送し、Sparkle は転送をたどる）。アプリのリポジトリには置かない。β 版は GitHub の「最新の版」に出ないので、Releases の latest は使えない。載せるのは、いちばん新しい版だけ。この版の変更（`scripts/release-changes.md`）を、Markdown のまま埋め込む
+- **版の一覧**: `appcast.xml` は、組織 nexy-apps の GitHub Pages のリポジトリ（[nexy-apps.github.io](https://github.com/nexy-apps/nexy-apps.github.io)）の `pinshot/appcast.xml` に置き、アプリは `https://nexy-apps.github.io/pinshot/appcast.xml` から読む（`SUFeedURL`。配ったあとは変えない。のちに独自のドメインを付けても、GitHub Pages が同じ道筋のまま転送し、Sparkle は転送をたどる）。アプリのリポジトリには置かない。β 版は GitHub の「最新の版」に出ないので、Releases の latest は使えない。載せるのは、いちばん新しい版だけ。この版の変更（`scripts/release-changes.md`）を、Markdown のまま埋め込む（「**English:**」の行から後ろは英語の説明にする。下の「画面の言葉」）
 - **版の比べ方**: Sparkle は `CFBundleVersion`（ビルド番号）で新旧を比べる。出すたびに必ず上げる
 - **記録**: 起動のたびに、版・画面収録とアクセシビリティの許可・「ログイン時に起動」を、macOS の記録に 1 行残す（`AppDelegate.logLaunch`。subsystem は `app.nexy.Pinshot`）。入れ替えのあとに許可が引き継がれたかを、あとから確かめられる
 - **試験用アプリ**: `make update-test` は、別の ID（`app.nexy.Pinshot.updatetest`）・別の名前・別のデータのフォルダ（Info.plist の `PinshotDataFolderName`。`AppFolders`）で作り、開発用の証明書で署名する。Gyazo の許可証のキーチェーンの名前は、アプリの ID から作るので（`KeychainTokenStore`。配る Pinshot では `app.nexy.Pinshot.upload`）、開発のビルド・試験用アプリでは自然に分かれる
@@ -195,3 +201,19 @@ Developer ID に登録しない前提で、[Sparkle](https://sparkle-project.org
 - 更新ファイルの署名の鍵（EdDSA）は Pin シリーズで共通の 1 本で、作者の金庫の中にある。失くすと更新を届けられなくなるので、控えを Mac の外に保管してある（決まりは共通のノート「Pinシリーズの決まり」）
 - テストは手元だけで流す（GitHub Actions では流さない）。`make setup` で git hooks（`.githooks/pre-push`）を有効にすると、push の前に `make test` が流れ、失敗したら push を止める
 - リリースの前に、`make update-test` で、更新しても許可が引き継がれることを確かめる（docs/TESTING.md）
+
+### 画面の言葉（日本語と英語）
+
+決まりは Pin シリーズで共通（共通のノート「Pinシリーズの決まり」の 16 の節）。
+
+- 日本語が元の言語で、英語の訳を String Catalog（`Pinshot/Localizable.xcstrings`）に書く。キーは日本語の文そのもの。Info.plist の画面に出る文（マイクの許可の説明 `NSMicrophoneUsageDescription`）は `Pinshot/InfoPlist.xcstrings` で訳す
+- 画面の言語は、起動したときに Pinshot が決める（`InterfaceLanguage`。`main` の最初）。初めは「自動」で、Mac のいちばん上の言語が日本語なら日本語、ほかは英語。macOS に任せると、「ドイツ語、日本語」のように対応していない言語の次に日本語を置いた人も日本語になるので、決めた言語を、起動したときだけ効く設定（引数のドメイン。`UserDefaults.setVolatileDomain`。保存はしない）に入れる。起動の引数で `-AppleLanguages` を渡したとき（英語の画面を確かめるときなど）は、それを使う
+- 設定の「一般」→「言語」で、自動・日本語・English を選べる（`AppLanguage`）。選んだ言語は、アプリの設定の `AppleLanguages` に書く（自動なら消す）。macOS のシステム設定でアプリごとに選んだ言語と同じ置き場所なので、どちらで変えても食い違わない。macOS は起動したときに言語を決めるので、選んだ言語がいまの言語と違えば「開き直す」ボタンを出す。開き直すときは、新しい Pinshot を開いてからいまの Pinshot を終了し（終了するときに浮かせている画像を保存する）、新しい Pinshot は前の Pinshot が終わるのを待ってから動き始める（`AppRelaunch`。保存し終える前の画像を読まない・ショートカットやメニューバーのアイコンが 2 つ同時に動かないように。待っている間に終わるときは保存しない）。画面収録を許可したあとの「Pinshot を再起動」も同じ仕組みで開き直す
+- SwiftUI に文字をそのまま書いたところは自動で訳の対象になる。自前の部品（`SettingTitle`・`SettingsNote`・`OptionPicker`・履歴の部品・ツールバーの部品など）と選択肢の名前（`label`）は `LocalizedStringResource` で受け渡す。AppKit（メニュー・ポップアップの説明・ウィンドウの題名・ダイアログ・通知）と、`String` を返すところは `String(localized:)` で書く。訳の対象として書き出されるのは、リテラルを直接書いたときだけ
+- 「3 枚」などの件数は、翻訳表の複数形の書き分けで英語の 1 image / 2 images を分ける（数が 2 つある「%lld 文字・%lld 行」は、置き換え（substitutions）で分ける）。語順が変わる文は、つなぎ合わせずに文ごと訳す
+- テストで流すファイル（`project.yml` の PinshotTests の sources）にも画面の言葉があるが、テストのバンドルには翻訳表を入れないので、テストでは画面の言葉がいつも日本語（翻訳表のキー）で返る。日本語の文を確かめるテストは、これを前提にしている（`InterfaceTextTests`）
+- アプリが付けて保存する名前は、画面の言語によらず決まった名前にする（2026-11-30 に作者と決めた）。保存先を種類ごとに分けるときのフォルダは `Images`・`GIF`・`Videos`、録画のファイル名は「Pinshot Recording 日付 時刻」（前の版の「画像」「動画」のフォルダ・「Pinshot 録画 …」のファイルは、そのまま残る）。画像のファイル名「Pinshot 日付 時刻」と、上げるときのファイル名は前から言語によらない
+- 不具合・改善の依頼の報告に付ける設定の一覧は、画面の言語によらず日本語のまま送る（作者が読むため）。選択肢の名前や件数は、`LocalizedStringResource.japanese`（日本語を指定して引く。翻訳表の元の言語なので、引数を埋めたキーの日本語が返る）を使う。言語を変えたときは「一般：言語」を送る。記録（Logger）も日本語のまま。Gyazo に渡す値・受け取る文も訳さない
+- フォームの部品（FeedbackKit 0.1.5）は、アプリがいま使っている言語で出る。部品に翻訳表のバンドルが入ったので、署名の証明書をコマンドラインで渡すときは `CODE_SIGN_STYLE=Manual` も渡す（Makefile の `DEV_SIGN_FLAGS`・update-test.sh。Pinshelf と同じ）。渡さないと、部品のバンドルが自動の署名のまま「requires a development team」で止まる
+- Xcode の画面でビルドすると、翻訳表に新しい言葉が自動で足されるが、`make build`（xcodebuild）では足されない。言葉を足したり変えたりしたら `make l10n-check` を流し、出てきた言葉を英語の訳と一緒に翻訳表に書き足す
+- 更新の画面の説明は、`scripts/release-changes.md` の「**English:**」の行から後ろを英語の説明として、版の一覧に `xml:lang="ja"`・`xml:lang="en"` の 2 つの説明を載せる（`make-appcast.sh`）。Sparkle が使う人の言語に合うほうを選ぶ

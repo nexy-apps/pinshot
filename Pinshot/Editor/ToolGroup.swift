@@ -29,7 +29,7 @@ enum ToolGroup: String, CaseIterable, Identifiable {
         }
     }
 
-    var label: String {
+    var label: LocalizedStringResource {
         switch self {
         case .select: "選択"
         case .shape: "図形"

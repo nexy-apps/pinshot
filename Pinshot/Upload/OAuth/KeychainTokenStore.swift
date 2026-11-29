@@ -53,7 +53,7 @@ enum KeychainTokenStore {
 
         var errorDescription: String? {
             let message = SecCopyErrorMessageString(status, nil) as String? ?? "\(status)"
-            return "キーチェーンに保存できませんでした（\(message)）"
+            return String(localized: "キーチェーンに保存できませんでした（\(message)）")
         }
     }
 }

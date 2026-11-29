@@ -30,7 +30,7 @@ extension PinCanvasView {
         field.allowsEditingTextAttributes = true
         field.font = inputFont(size: textFontSize)
         field.textColor = color.nsColor
-        field.placeholderString = "文字を入力"
+        field.placeholderString = String(localized: "文字を入力")
         // shift + return で改行できるよう、複数行にする。
         // 枠は文字に合わせて横に伸ばし、画像の右端に届いたら折り返して下に伸ばす（resizeTextField）
         field.usesSingleLineMode = false
@@ -136,7 +136,7 @@ extension PinCanvasView {
         let lineHeight = NSLayoutManager().defaultLineHeight(for: typingFont)
         // 空のときは、案内の文字が入る幅にする
         let minWidth = content.length == 0
-            ? ("文字を入力" as NSString).size(withAttributes: [.font: typingFont]).width
+            ? (String(localized: "文字を入力") as NSString).size(withAttributes: [.font: typingFont]).width
             : 20
         let padX = TextFieldInsets.horizontal
         let padY = TextFieldInsets.vertical

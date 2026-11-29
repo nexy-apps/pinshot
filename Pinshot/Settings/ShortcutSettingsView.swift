@@ -42,7 +42,11 @@ struct ShortcutSettingsView: View {
             LabeledContent {
                 ShortcutRecorder(settings: settings, model: recorder, action: action)
             } label: {
-                Label(action.label, systemImage: action.symbolName)
+                Label {
+                    Text(action.label)
+                } icon: {
+                    Image(systemName: action.symbolName)
+                }
             }
         }
     }
@@ -62,7 +66,7 @@ struct ShortcutRecorder: View {
                 Button {
                     model.toggle(action)
                 } label: {
-                    Text(isRecording ? "キーを押してください…" : (settings.shortcut(for: action)?.displayString ?? "なし"))
+                    buttonText
                         .foregroundStyle(settings.shortcut(for: action) == nil && !isRecording ? .secondary : .primary)
                         .frame(minWidth: 130)
                 }
@@ -92,13 +96,20 @@ struct ShortcutRecorder: View {
         }
         .onDisappear { model.stop() }
     }
+
+    /// 記録のボタンの文字（記録中は案内、割り当てていれば ⇧⌘2 などのキーの記号、なければ「なし」）
+    private var buttonText: Text {
+        if isRecording { return Text("キーを押してください…") }
+        if let shortcut = settings.shortcut(for: action) { return Text(verbatim: shortcut.displayString) }
+        return Text("なし")
+    }
 }
 
 /// ショートカットの記録（操作ごと）
 @MainActor
 final class ShortcutRecorderModel: ObservableObject {
     /// 記録の案内や、ほかの操作から外したことを知らせる文（どの操作の行に出すか）
-    @Published private(set) var message: (action: ShortcutAction, text: String)?
+    @Published private(set) var message: (action: ShortcutAction, text: LocalizedStringResource)?
     /// 設定のウィンドウ。記録するのは、このウィンドウで押したキーだけ（ほかのウィンドウのキーは横取りしない）
     weak var window: NSWindow?
     private let settings: AppSettings

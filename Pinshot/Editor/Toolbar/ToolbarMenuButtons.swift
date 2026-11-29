@@ -3,7 +3,7 @@ import SwiftUI
 /// アイコンの枠と ▾ の枠を並べたボタン。アイコンを押すと primaryAction（なければメニュー）、▾ でメニュー。
 /// アイコンは固定の幅の枠の真ん中に置くので、アイコンが変わっても ▾ の位置は変わらない
 private struct SplitMenuButton<Icon: View>: View {
-    let hint: String
+    let hint: LocalizedStringResource
     var isSelected = false
     var primaryAction: (@MainActor () -> Void)?
     let menu: @MainActor () -> [MenuEntry]
@@ -40,7 +40,7 @@ private struct SplitMenuButton<Icon: View>: View {
             RoundedRectangle(cornerRadius: ToolbarMetrics.cellCorner)
                 .fill(isSelected ? ToolbarMetrics.selectedFill : .clear)
         )
-        .hoverHint(hint)
+        .hoverHint(String(localized: hint))
         .hoverRole()
     }
 }
@@ -53,19 +53,25 @@ struct ToolGroupButton: View {
     private var current: Tool { state.lastToolInGroup[group] ?? group.tools[0] }
     private var isSelected: Bool { group.tools.contains(state.tool) }
 
+    /// 組のツールの名前とキーを「・」でつないだ一覧（つなぎ方も訳す）
+    private var toolList: String {
+        let names = group.tools.map { String(localized: $0.labelWithShortcut) }
+        return names.dropFirst().reduce(names.first ?? "") { String(localized: "\($0)・\($1)") }
+    }
+
     var body: some View {
         if group.tools.count == 1 {
             ToolButton(state: state, tool: group.tools[0])
         } else {
             SplitMenuButton(
-                hint: "\(group.label)：押すと「\(current.labelWithShortcut)」、▾ で \(group.tools.map(\.labelWithShortcut).joined(separator: "・")) から選ぶ",
+                hint: "\(group.label)：押すと「\(current.labelWithShortcut)」、▾ で \(toolList) から選ぶ",
                 isSelected: isSelected,
                 primaryAction: { state.tool = current },
                 menu: {
                     group.tools.map { tool in
                         .item(
-                            title: tool.labelWithShortcut,
-                            image: NSImage(systemSymbolName: tool.symbolName, accessibilityDescription: tool.label),
+                            title: String(localized: tool.labelWithShortcut),
+                            image: NSImage(systemSymbolName: tool.symbolName, accessibilityDescription: String(localized: tool.label)),
                             isChecked: state.tool == tool
                         ) { state.tool = tool }
                     }
@@ -93,7 +99,7 @@ struct ColorMenuButton: View {
                     }
                 }
                 entries.append(.separator)
-                entries.append(.item(title: "オリジナルの色…") { ColorPanelController.shared.open(for: state) })
+                entries.append(.item(title: String(localized: "オリジナルの色…")) { ColorPanelController.shared.open(for: state) })
                 return entries
             }
         ) {
@@ -160,11 +166,11 @@ struct PresetMenuButton: View {
             }
         }
         if presets.isEmpty {
-            entries.append(.disabled(title: "保存したスタイルはありません"))
+            entries.append(.disabled(title: String(localized: "保存したスタイルはありません")))
         }
         entries.append(.separator)
-        entries.append(.item(title: "いまのスタイルを保存…") {
-            TextInputController.shared.show(initial: store.suggestedName, width: 220, placeholder: "スタイルの名前") { text in
+        entries.append(.item(title: String(localized: "いまのスタイルを保存…")) {
+            TextInputController.shared.show(initial: store.suggestedName, width: 220, placeholder: String(localized: "スタイルの名前")) { text in
                 let name = text.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !name.isEmpty else { return false }
                 store.add(state.makePreset(name: name))
@@ -172,9 +178,9 @@ struct PresetMenuButton: View {
             }
         })
         if !presets.isEmpty {
-            entries.append(.submenu(title: "名前を変える", entries: presets.map { preset in
+            entries.append(.submenu(title: String(localized: "名前を変える"), entries: presets.map { preset in
                 .item(title: preset.name) {
-                    TextInputController.shared.show(initial: preset.name, width: 220, placeholder: "スタイルの名前") { text in
+                    TextInputController.shared.show(initial: preset.name, width: 220, placeholder: String(localized: "スタイルの名前")) { text in
                         let name = text.trimmingCharacters(in: .whitespacesAndNewlines)
                         guard !name.isEmpty else { return false }
                         store.rename(preset.id, to: name)
@@ -182,10 +188,10 @@ struct PresetMenuButton: View {
                     }
                 }
             }))
-            entries.append(.submenu(title: "いまのスタイルで上書き", entries: presets.map { preset in
+            entries.append(.submenu(title: String(localized: "いまのスタイルで上書き"), entries: presets.map { preset in
                 .item(title: preset.name) { store.overwrite(preset.id, with: state.makePreset(name: preset.name)) }
             }))
-            entries.append(.submenu(title: "削除", entries: presets.map { preset in
+            entries.append(.submenu(title: String(localized: "削除"), entries: presets.map { preset in
                 .item(title: preset.name) { store.remove(preset.id) }
             }))
         }

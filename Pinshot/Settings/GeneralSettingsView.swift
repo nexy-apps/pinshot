@@ -1,15 +1,36 @@
 import ServiceManagement
 import SwiftUI
 
-/// 一般（見た目・キャプチャ・許可・起動・このアプリについて（版とアップデート））
+/// 一般（言語・見た目・キャプチャ・許可・起動・このアプリについて（版とアップデート））
 struct GeneralSettingsView: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var loginItem: LoginItemModel
     @ObservedObject var permission: PermissionModel
     @ObservedObject var updates: AppUpdates
+    @State private var language = InterfaceLanguage.setting.value
 
     var body: some View {
         SettingsPane {
+            Section("言語") {
+                OptionPicker(
+                    "言語",
+                    info: "Pinshot の画面の言語です。「自動」なら、Mac の言語（システム設定の「一般」→「言語と地域」のいちばん上の言語）が日本語のときは日本語、それ以外のときは English で出ます。",
+                    selection: $language
+                )
+                // macOS は起動したときに言語を決めるので、開き直すまでは変わらない
+                if Self.needsRelaunch(for: language) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Label("Pinshot を開き直すと、選んだ言語になります。", systemImage: "arrow.clockwise.circle.fill")
+                            .font(.callout)
+                        Spacer()
+                        Button("開き直す") { AppRelaunch.relaunch() }
+                            .hoverRole()
+                    }
+                }
+            }
+            .onChange(of: language) { _, newValue in
+                InterfaceLanguage.setting.value = newValue
+            }
             Section("表示") {
                 OptionPicker("見た目", info: "ツールバー・メニュー・設定などの色です。「システム」なら、Mac のライト / ダークの設定に合わせます。", selection: $settings.appearance)
                 .pickerStyle(.segmented)
@@ -50,7 +71,7 @@ struct GeneralSettingsView: View {
                     HStack {
                         SettingsNote("システム設定で Pinshot をオンにしたら、Pinshot を再起動してください。")
                         Spacer()
-                        Button("Pinshot を再起動") { AppRelauncher.relaunch() }
+                        Button("Pinshot を再起動") { AppRelaunch.relaunch() }
                             .controlSize(.small)
                             .hoverRole()
                     }
@@ -108,8 +129,13 @@ struct GeneralSettingsView: View {
         .onAppear { updates.refresh() }
     }
 
+    /// 選んだ言語が、いま出ている言語と違うか（違えば、開き直すと切り替わる）
+    private static func needsRelaunch(for language: AppLanguage) -> Bool {
+        InterfaceLanguage.next(for: language) != InterfaceLanguage.current
+    }
+
     /// 最後に確かめた日時の説明
-    private static func lastCheckNote(_ date: Date?) -> String {
+    private static func lastCheckNote(_ date: Date?) -> LocalizedStringResource {
         guard let date else { return "新しい版は、まだ確かめていません。" }
         return "新しい版を最後に確かめた日時：\(date.formatted(date: .abbreviated, time: .shortened))"
     }
@@ -117,8 +143,8 @@ struct GeneralSettingsView: View {
 
 /// 許可の 1 行（許可済みならチェック、まだならボタン）
 private struct PermissionRow: View {
-    let title: String
-    let detail: String
+    let title: LocalizedStringResource
+    let detail: LocalizedStringResource
     let isGranted: Bool
     let request: () -> Void
 
@@ -127,7 +153,7 @@ private struct PermissionRow: View {
             SettingTitle(title, info: detail)
             Spacer()
             if isGranted {
-                Label(PermissionText.status(true), systemImage: "checkmark.circle.fill")
+                Label(String(localized: PermissionText.status(true)), systemImage: "checkmark.circle.fill")
                     .foregroundStyle(.green)
             } else {
                 Button("許可する…", action: request)
@@ -155,7 +181,7 @@ final class LoginItemModel: ObservableObject {
             }
             errorMessage = nil
         } catch {
-            errorMessage = "設定できませんでした: \(error.localizedDescription)"
+            errorMessage = String(localized: "設定できませんでした: \(error.localizedDescription)")
         }
         isEnabled = Self.isEnabledNow
     }

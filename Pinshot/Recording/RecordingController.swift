@@ -96,17 +96,17 @@ final class RecordingController {
         guard audio.capturesMicrophone else { return audio }
         let problem: (message: String, detail: String)
         if !MicrophoneCapture.isAvailable {
-            problem = ("マイクが見つかりません", "マイクの音を入れるには、マイクをつないでから録画し直してください。")
+            problem = (String(localized: "マイクが見つかりません"), String(localized: "マイクの音を入れるには、マイクをつないでから録画し直してください。"))
         } else if await MicrophonePermission.requestIfNeeded() {
             return audio
         } else {
-            problem = ("マイクを使う許可がありません", "マイクの音を入れるには、システム設定の「プライバシーとセキュリティ」→「マイク」で Pinshot をオンにしてください。")
+            problem = (String(localized: "マイクを使う許可がありません"), String(localized: "マイクの音を入れるには、システム設定の「プライバシーとセキュリティ」→「マイク」で Pinshot をオンにしてください。"))
         }
         // 聞いている間に止めた・やめたとき
         guard isActive, !isStopping else { return nil }
         let without = audio.withoutMicrophone
-        var choices = [without == .none ? "音なしで録画する" : "\(without.label)だけで録画する"]
-        if MicrophoneCapture.isAvailable { choices.append("システム設定を開く") }
+        var choices = [without == .none ? String(localized: "音なしで録画する") : String(localized: "\(String(localized: without.label))だけで録画する")]
+        if MicrophoneCapture.isAvailable { choices.append(String(localized: "システム設定を開く")) }
         return await withCheckedContinuation { continuation in
             AppAlert.choose(problem.message, detail: problem.detail, choices: choices, onCancel: {
                 continuation.resume(returning: nil)
@@ -135,7 +135,7 @@ final class RecordingController {
                 RecordingStore.shared.didAdd()
                 RecordingPlayer.show(url: url, pointSize: rect.size, around: rect, on: screen, copiesToClipboard: AppSettings.shared.copyAfterCapture)
             } catch {
-                AppAlert.inform("録画を保存できませんでした", detail: error.localizedDescription)
+                AppAlert.inform(String(localized: "録画を保存できませんでした"), detail: error.localizedDescription)
             }
         }
     }
@@ -158,7 +158,7 @@ final class RecordingController {
         if ScreenPermission.isPermissionError(error) {
             WelcomeWindowController.shared.show()
         } else {
-            AppAlert.inform("録画できませんでした", detail: error.localizedDescription)
+            AppAlert.inform(String(localized: "録画できませんでした"), detail: error.localizedDescription)
         }
     }
 
@@ -244,7 +244,7 @@ struct RecordingPanelView: View {
                 .frame(width: 10, height: 10)
                 .opacity(model.isReady ? 1 : 0.4)
             VStack(alignment: .leading, spacing: 1) {
-                Text(model.isReady ? RecordingRules.elapsedText(model.elapsed) : "準備しています…")
+                Text(model.isReady ? RecordingRules.elapsedText(model.elapsed) : String(localized: "準備しています…"))
                     .font(.system(size: 13, weight: .semibold).monospacedDigit())
                 // 上限の 1 分前から、残りの時間を出す
                 if model.isReady, remaining <= 60 {
@@ -259,7 +259,7 @@ struct RecordingPanelView: View {
                 Image(systemName: model.audio.symbolName)
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(.secondary)
-                    .hoverHint("録画の音：\(model.audio.label)", keepOut: { RecordingController.shared.hintKeepOutRect })
+                    .hoverHint(String(localized: "録画の音：\(String(localized: model.audio.label))"), keepOut: { RecordingController.shared.hintKeepOutRect })
             }
             Button(action: model.stop) {
                 Label("停止", systemImage: "stop.fill")
@@ -271,11 +271,11 @@ struct RecordingPanelView: View {
                     .contentShape(Capsule())
             }
             .buttonStyle(.plain)
-            .hoverHint("録画を止めて、浮かせて再生する（メニューバー・ショートカットでも止められる）", keepOut: { RecordingController.shared.hintKeepOutRect })
+            .hoverHint(String(localized: "録画を止めて、浮かせて再生する（メニューバー・ショートカットでも止められる）"), keepOut: { RecordingController.shared.hintKeepOutRect })
             .hoverRole()
             Button("やめる", action: model.cancel)
                 .controlSize(.small)
-                .hoverHint("録画を止めて、捨てる", keepOut: { RecordingController.shared.hintKeepOutRect })
+                .hoverHint(String(localized: "録画を止めて、捨てる"), keepOut: { RecordingController.shared.hintKeepOutRect })
                 .hoverRole()
         }
         .padding(.horizontal, 12)

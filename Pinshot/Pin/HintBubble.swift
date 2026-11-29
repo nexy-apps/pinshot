@@ -21,7 +21,8 @@ final class HintBubble {
         background.layer?.backgroundColor = NSColor.black.withAlphaComponent(0.85).cgColor
         label.font = .systemFont(ofSize: 11)
         label.textColor = .white
-        label.maximumNumberOfLines = 3
+        // 英語の説明は日本語より長くなるので、4 行まで出す
+        label.maximumNumberOfLines = 4
         background.addSubview(label)
         panel.contentView = background
     }
@@ -130,7 +131,15 @@ final class HoverHints {
 
 extension View {
     /// マウスを乗せている間、説明のポップアップを出す（Pinshot が前面にないときも出る）。
-    /// keepOut を渡すと、その四角に重ならない所にだけ出す（録画の操作パネルの説明を、録画に写さないため）
+    /// keepOut を渡すと、その四角に重ならない所にだけ出す（録画の操作パネルの説明を、録画に写さないため）。
+    /// 文字列リテラルを渡すと、こちら（LocalizedStringResource）が選ばれ、訳の対象になる（.help と同じ）。
+    /// ただし keepOut の閉じかっこを渡すと String の方が選ばれてしまうので、そのときは String(localized:) で渡す
+    func hoverHint(_ text: LocalizedStringResource, keepOut: (@MainActor () -> NSRect?)? = nil) -> some View {
+        hoverHint(String(localized: text), keepOut: keepOut)
+    }
+
+    /// String の変数を渡すとき（訳した文字・訳さない文字をそのまま出す）
+    @_disfavoredOverload
     func hoverHint(_ text: String, keepOut: (@MainActor () -> NSRect?)? = nil) -> some View {
         self
             .onHover { hovering in

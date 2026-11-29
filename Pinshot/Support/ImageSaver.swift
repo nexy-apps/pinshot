@@ -34,7 +34,7 @@ enum ImageSaver {
                 if (try? file.data.write(to: url)) != nil { saved += 1 }
             }
             if saved < files.count {
-                AppAlert.inform("\(files.count - saved) 枚を保存できませんでした")
+                AppAlert.inform(String(localized: "\(files.count - saved) 枚を保存できませんでした"))
             }
             if saved > 0 { onSaved?(saved) }
         }
@@ -46,8 +46,8 @@ enum ImageSaver {
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
         panel.canCreateDirectories = true
-        panel.prompt = "ここに保存"
-        panel.message = "\(files.count) 枚の画像を保存するフォルダを選んでください"
+        panel.prompt = String(localized: "ここに保存")
+        panel.message = String(localized: "\(files.count) 枚の画像を保存するフォルダを選んでください")
         panel.directoryURL = preparedFolder(for: .image)
         panel.level = .modalPanel
         NSApp.activate()

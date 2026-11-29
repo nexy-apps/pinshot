@@ -78,8 +78,8 @@ enum GIFExporter {
 
         var errorDescription: String? {
             switch self {
-            case .noVideo: "録画を読めませんでした"
-            case .cannotWrite: "GIF を書けませんでした"
+            case .noVideo: String(localized: "録画を読めませんでした")
+            case .cannotWrite: String(localized: "GIF を書けませんでした")
             }
         }
     }

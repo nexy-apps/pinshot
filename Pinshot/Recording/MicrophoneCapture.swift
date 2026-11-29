@@ -9,8 +9,8 @@ final class MicrophoneCapture: NSObject, AVCaptureAudioDataOutputSampleBufferDel
 
         var errorDescription: String? {
             switch self {
-            case .noDevice: "マイクが見つかりませんでした"
-            case .cannotUse: "マイクを使えませんでした"
+            case .noDevice: String(localized: "マイクが見つかりませんでした")
+            case .cannotUse: String(localized: "マイクを使えませんでした")
             }
         }
     }

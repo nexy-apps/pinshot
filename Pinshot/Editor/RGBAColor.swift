@@ -44,13 +44,13 @@ struct RGBAColor: Codable, Hashable {
 
     var name: String {
         switch self {
-        case .red: "赤"
-        case .yellow: "黄"
-        case .green: "緑"
-        case .blue: "青"
-        case .black: "黒"
-        case .white: "白"
-        default: String(format: "オリジナル #%02X%02X%02X", Int(r * 255), Int(g * 255), Int(b * 255))
+        case .red: String(localized: "赤")
+        case .yellow: String(localized: "黄")
+        case .green: String(localized: "緑")
+        case .blue: String(localized: "青")
+        case .black: String(localized: "黒")
+        case .white: String(localized: "白")
+        default: String(localized: "オリジナル #\(String(format: "%02X%02X%02X", Int(r * 255), Int(g * 255), Int(b * 255)))")
         }
     }
 }

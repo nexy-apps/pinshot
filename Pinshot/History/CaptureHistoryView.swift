@@ -33,7 +33,7 @@ struct CaptureHistoryView: View {
     }
 
     private var content: some View {
-        HistoryDayGroupedList(groups: groups, layout: layout, unit: "枚") { entry, compact in
+        HistoryDayGroupedList(groups: groups, layout: layout, unit: .image) { entry, compact in
             CaptureHistoryCell(entry: entry, model: model, compact: compact)
         } row: { entry in
             CaptureHistoryRow(entry: entry, model: model)
@@ -58,8 +58,8 @@ struct CaptureHistoryView: View {
         let selected = model.selectedEntries
         return HistoryFooter(
             selectedCount: selected.count,
-            unit: "枚",
-            summary: history.entries.isEmpty ? nil : history.summaryText,
+            unit: .image,
+            summary: history.entries.isEmpty ? nil : String(localized: history.summaryText),
             hint: "ダブルクリックで浮かせる・⌘ / shift + クリックで複数選ぶ・ドラッグでほかのアプリへ",
             removeAll: CaptureHistoryWindowController.confirmRemoveAll,
             clearSelection: model.clearSelection
@@ -103,7 +103,7 @@ private struct HistoryContextMenu: View {
 
     var body: some View {
         let targets = model.targets(for: entry)
-        let suffix = targets.count > 1 ? "（\(targets.count) 枚）" : ""
+        let suffix = targets.count > 1 ? String(localized: "（\(targets.count) 枚）") : ""
         Button("浮かせる\(suffix)") { model.pin(targets) }
         if targets.count == 1 {
             Button("コピー") { model.copy(entry) }

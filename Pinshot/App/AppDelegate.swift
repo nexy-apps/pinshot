@@ -22,8 +22,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var cancellables = Set<AnyCancellable>()
 
     private static let didShowWelcomeKey = "app.didShowWelcome"
+    /// メニューバーのアイコンなどを動かし始めたか（開き直したときは、前の Pinshot を待ってから動き始める）
+    private var isStarted = false
 
     static func main() {
+        // 画面の言葉を読む前に、画面の言語を決める
+        InterfaceLanguage.apply()
         let app = NSApplication.shared
         let delegate = AppDelegate()
         app.delegate = delegate
@@ -43,6 +47,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         AppSupport.installMainMenu()
         AppSupport.allowCursorChangesInBackground()
+        // 言語を変えて開き直したときは、前の Pinshot が浮かせている画像を保存して終わるのを待ってから動き始める
+        Task { @MainActor in
+            await AppRelaunch.waitForPreviousInstance()
+            self.start()
+        }
+    }
+
+    /// メニューバーのアイコン・ショートカット・浮かせていた画像の復元・更新の仕組みを動かし始める
+    private func start() {
+        isStarted = true
         OpenMenus.startObserving()
         if FeedbackReporter.endpoint != nil {
             statusMenu.onReportFeedback = FeedbackReporter.show
@@ -99,8 +113,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func logLaunch() {
         let version = Bundle.main.shortVersion ?? "?"
         let build = Bundle.main.buildNumber ?? "?"
-        let screen = PermissionText.status(ScreenPermission.isGranted)
-        let accessibility = PermissionText.status(AccessibilityPermission.isGranted)
+        let screen = PermissionText.status(ScreenPermission.isGranted).japanese
+        let accessibility = PermissionText.status(AccessibilityPermission.isGranted).japanese
         let loginItem = FeedbackContext.onOff(LoginItemModel.isEnabledNow)
         Self.logger.notice("起動しました: 版 \(version, privacy: .public)（ビルド \(build, privacy: .public)）、画面収録: \(screen, privacy: .public)、アクセシビリティ: \(accessibility, privacy: .public)、ログイン時に起動: \(loginItem, privacy: .public)")
     }
@@ -116,6 +130,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// 終了するとき（再起動・ログアウトも）、浮かせている画像を書き終えるまで待って保存する
     func applicationWillTerminate(_ notification: Notification) {
+        // 動き始める前（前の Pinshot を待っている間）に終わるときは、保存しない（読み込む前の空の状態で上書きしないように）
+        guard isStarted else { return }
         PinManager.shared.saveSession(wait: true)
     }
 

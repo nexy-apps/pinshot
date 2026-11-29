@@ -35,7 +35,7 @@ struct ViewControls: View {
         }
         .foregroundStyle(.white)
         .padding(.leading, 4)
-        .hoverHint("画像の不透明度（⌘ か ⌥ を押しながらスクロールしても変えられる）")
+        .hoverHint(String(localized: "画像の不透明度（⌘ か ⌥ を押しながらスクロールしても変えられる）"))
         .hoverRole()
     }
 
@@ -43,7 +43,7 @@ struct ViewControls: View {
     private var zoomControl: some View {
         Button {
             PopupMenu.popUp(
-                [.item(title: "実寸に戻す（100%）") { setZoom(1) }, .separator]
+                [.item(title: String(localized: "実寸に戻す（100%）")) { setZoom(1) }, .separator]
                     + Self.zoomPresets.map { value in
                         .item(title: value.percentText, isChecked: abs(appearance.zoom - value) < 0.005) { setZoom(value) }
                     }
@@ -64,7 +64,7 @@ struct ViewControls: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .hoverHint("表示の拡大率（押すと一覧。画像の上でスクロール・ピンチ、端のドラッグでも変えられる）")
+        .hoverHint(String(localized: "表示の拡大率（押すと一覧。画像の上でスクロール・ピンチ、端のドラッグでも変えられる）"))
         .hoverRole()
     }
 }

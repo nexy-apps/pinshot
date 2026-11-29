@@ -132,7 +132,7 @@ build_app() {
   local plist="$1"
   shift
   if ! xcodebuild -project Pinshot.xcodeproj -scheme Pinshot -sdk macosx -configuration Release \
-    -derivedDataPath "${WORK}/DerivedData" CODE_SIGN_IDENTITY="${SIGN_IDENTITY}" ARCHS="$(uname -m)" \
+    -derivedDataPath "${WORK}/DerivedData" CODE_SIGN_IDENTITY="${SIGN_IDENTITY}" CODE_SIGN_STYLE=Manual ARCHS="$(uname -m)" \
     PRODUCT_BUNDLE_IDENTIFIER="${TEST_ID}" INFOPLIST_FILE="${plist}" "$@" build >"${WORK}/build.log" 2>&1; then
     tail -30 "${WORK}/build.log"
     echo "ビルドできませんでした（記録: ${WORK}/build.log）" >&2

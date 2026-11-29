@@ -62,8 +62,8 @@ struct EditorToolbar: View {
             move: { actions.move() },
             endMove: { actions.endMove() },
             moveHelp: state.isDetached
-                ? "ドラッグでツールバーを移動（切り離し中）"
-                : "ドラッグで画像を移動（space か ⌘ を押しながら画像をドラッグしても動く）"
+                ? String(localized: "ドラッグでツールバーを移動（切り離し中）")
+                : String(localized: "ドラッグで画像を移動（space か ⌘ を押しながら画像をドラッグしても動く）")
         )
     }
 
@@ -135,9 +135,9 @@ struct EditorToolbar: View {
     private var layoutMenu: some View {
         ToolbarIconButton(symbol: "slider.horizontal.3", hint: "ツールバーの表示（切り離し・説明）") {
             PopupMenu.popUp([
-                .item(title: "画像から切り離す（好きな場所に置ける）", isChecked: state.isDetached) { state.isDetached.toggle() },
+                .item(title: String(localized: "画像から切り離す（好きな場所に置ける）"), isChecked: state.isDetached) { state.isDetached.toggle() },
                 .separator,
-                .item(title: "ボタンに乗せたら説明を出す", isChecked: state.showsHints) { state.showsHints.toggle() },
+                .item(title: String(localized: "ボタンに乗せたら説明を出す"), isChecked: state.showsHints) { state.showsHints.toggle() },
             ])
         }
     }
@@ -179,7 +179,7 @@ struct EditorToolbar: View {
     /// 何の設定かの見出し（背景・入力中の文字・選んだ書き込み・いまのツール）
     private var optionsHeader: some View {
         let symbol: String
-        let title: String
+        let title: LocalizedStringResource
         if state.showsBackdropOptions {
             symbol = "photo.artframe"
             title = "背景の設定"

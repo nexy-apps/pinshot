@@ -304,7 +304,7 @@ extension EditorToolbar {
                         HStack(spacing: 3) {
                             Capsule()
                                 .frame(width: 10, height: max(1, min(width * (tool == .highlight ? 0.2 : 0.6), 7)))
-                            Text("\(Int(width))")
+                            Text(verbatim: "\(Int(width))")
                                 .monospacedDigit()
                         }
                     }
@@ -340,13 +340,13 @@ extension EditorToolbar {
             .padding(.horizontal, 8)
             .frame(height: ToolbarMetrics.segmentHeight + 4)
             .background(RoundedRectangle(cornerRadius: ToolbarMetrics.groupCorner).fill(ToolbarMetrics.groupFill))
-            .hoverHint("書き込みの不透明度（選んでいる書き込みにも反映。画像そのものの不透明度は、画像の下のバーで変える）")
+            .hoverHint(String(localized: "書き込みの不透明度（選んでいる書き込みにも反映。画像そのものの不透明度は、画像の下のバーで変える）"))
             .hoverRole()
         }
     }
 
     /// フォント（いまのフォントの名前 ▾。押すと、Mac に入っているフォントの一覧を開く）
-    private func fontFamilyControl(current: String?, hint: String, onSelect: @escaping @MainActor (String?) -> Void) -> some View {
+    private func fontFamilyControl(current: String?, hint: LocalizedStringResource, onSelect: @escaping @MainActor (String?) -> Void) -> some View {
         SegmentedGroup {
             SegmentButton(hint: hint, isSelected: false) {
                 FontMenu.popUp(current: current, onSelect: onSelect)

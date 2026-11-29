@@ -352,7 +352,7 @@ extension PinCanvasView {
         guard let old = document.crop(to: draft) else { return }
         controller?.cropDidChange(from: old, to: cropRect)
         historyChanged()
-        showHUD("トリミングしました（⌘Z で戻す）")
+        showHUD(String(localized: "トリミングしました（⌘Z で戻す）"))
     }
 
     override func scrollWheel(with event: NSEvent) {

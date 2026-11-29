@@ -23,7 +23,7 @@ struct CaptureModeBar: View {
                     if mode == .record { separator }
                     BarButton(
                         symbol: mode.symbolName,
-                        title: mode.label,
+                        title: Text(mode.label),
                         isSelected: options.mode == mode,
                         exitCursor: exitCursor
                     ) {
@@ -40,7 +40,7 @@ struct CaptureModeBar: View {
                 // メニューは全画面の膜の下に隠れてしまうので、押すたびに切り替える
                 BarButton(
                     symbol: "timer",
-                    title: options.timer == 0 ? "タイマーなし" : "\(options.timer) 秒後",
+                    title: options.timer == 0 ? Text("タイマーなし") : Text("\(options.timer) 秒後"),
                     isSelected: options.timer > 0,
                     exitCursor: exitCursor
                 ) {
@@ -49,7 +49,7 @@ struct CaptureModeBar: View {
                 }
                 .help("押すたびに なし → 3 秒 → 5 秒 → 10 秒")
 
-                BarButton(symbol: "xmark", title: "キャンセル", isSelected: false, exitCursor: exitCursor, action: cancel)
+                BarButton(symbol: "xmark", title: Text("キャンセル"), isSelected: false, exitCursor: exitCursor, action: cancel)
             }
 
             // 案内の文は、ボタンの段の幅に収める（モードによって文の長さが違っても、バーの幅が変わらないように。
@@ -84,7 +84,7 @@ struct CaptureModeBar: View {
     private var audioButton: some View {
         BarButton(
             symbol: settings.recordingAudio.symbolName,
-            title: settings.recordingAudio.shortLabel,
+            title: Text(settings.recordingAudio.shortLabel),
             isSelected: audioPicker.isOpen || (options.mode == .record && settings.recordingAudio != .none),
             isEnabled: options.mode == .record,
             exitCursor: exitCursor
@@ -101,8 +101,8 @@ struct CaptureModeBar: View {
     /// 下の案内（space で切り替えられないとき（録画）は、space の案内を出さない）
     private var hintText: String {
         options.togglesWithSpace
-            ? "\(options.hint)　・　space で範囲 ⇄ ウィンドウ　・　esc でキャンセル"
-            : "\(options.hint)　・　esc でキャンセル"
+            ? String(localized: "\(options.hint)　・　space で範囲 ⇄ ウィンドウ　・　esc でキャンセル")
+            : String(localized: "\(options.hint)　・　esc でキャンセル")
     }
 
     /// まとまりの間の縦の線
@@ -195,7 +195,7 @@ struct RecordingAudioMenu: View {
 
 private struct BarButton: View {
     let symbol: String
-    let title: String
+    let title: Text
     let isSelected: Bool
     /// 押せないときは薄くする
     var isEnabled = true
@@ -207,7 +207,7 @@ private struct BarButton: View {
             VStack(spacing: 4) {
                 Image(systemName: symbol)
                     .font(.system(size: 17, weight: .medium))
-                Text(title)
+                title
                     .font(.system(size: 11, weight: .medium))
                     // ボタンの幅に入りきらないときは、省略せずに少し小さくする
                     .lineLimit(1)

@@ -136,7 +136,7 @@ private struct RecognizedTextPopoverView: View {
                 Label("読み取った文字", systemImage: "text.viewfinder")
                     .font(.headline)
                 // 多いときは、スクロールで続きがあることも出す
-                Text(TextHistoryRules.countText(model.text) + (model.needsScroll ? "・スクロールで続き" : ""))
+                Text(model.needsScroll ? String(localized: "\(TextHistoryRules.countText(model.text))・スクロールで続き") : TextHistoryRules.countText(model.text))
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -152,7 +152,7 @@ private struct RecognizedTextPopoverView: View {
             }
             // 背景は透けない色にする（吹き出しは半透明なので、そのままだと後ろの画像が透けて読みにくい）
             EditableText(text: $model.text, extraMenuItems: [
-                EditableTextMenuItem(title: "全文をコピー", symbol: "doc.on.doc") { model.copy() },
+                EditableTextMenuItem(title: String(localized: "全文をコピー"), symbol: "doc.on.doc") { model.copy() },
             ])
                 .padding(RecognizedTextPopoverModel.editorPadding)
                 .frame(height: model.editorHeight)
@@ -191,11 +191,11 @@ private struct RecognizedTextPopoverView: View {
     /// ボタンの名前（直したら「更新してコピー」。押した直後は、したことを出す）
     private var copyTitle: String {
         switch model.feedback {
-        case .updated: return "更新しました"
-        case .copied: return "コピーしました"
+        case .updated: return String(localized: "更新しました")
+        case .copied: return String(localized: "コピーしました")
         case .none:
-            guard model.isEdited else { return "コピー" }
-            return model.hasHistoryEntry ? "更新してコピー" : "直してコピー"
+            guard model.isEdited else { return String(localized: "コピー") }
+            return model.hasHistoryEntry ? String(localized: "更新してコピー") : String(localized: "直してコピー")
         }
     }
 
@@ -210,14 +210,14 @@ private struct RecognizedTextPopoverView: View {
         let history = model.hasHistoryEntry
         if model.isEdited {
             EditStatusLine(
-                text: history ? "直しています。「更新してコピー」で、履歴とクリップボードを直した文字にします" : "直しています。「直してコピー」で、直した文字をクリップボードに入れます",
+                text: history ? String(localized: "直しています。「更新してコピー」で、履歴とクリップボードを直した文字にします") : String(localized: "直しています。「直してコピー」で、直した文字をクリップボードに入れます"),
                 symbol: "pencil.circle.fill",
                 tint: .orange
             )
         } else if model.wasUpdated {
-            EditStatusLine(text: history ? "履歴とクリップボードを、直した文字に更新しました" : "直した文字をクリップボードに入れました", symbol: "checkmark.circle.fill", tint: .green)
+            EditStatusLine(text: history ? String(localized: "履歴とクリップボードを、直した文字に更新しました") : String(localized: "直した文字をクリップボードに入れました"), symbol: "checkmark.circle.fill", tint: .green)
         } else {
-            EditStatusLine(text: history ? "クリップボードにコピーしました。直すと、履歴も更新できます" : "クリップボードにコピーしました。直してからコピーし直せます", symbol: "checkmark.circle.fill", tint: .green)
+            EditStatusLine(text: history ? String(localized: "クリップボードにコピーしました。直すと、履歴も更新できます") : String(localized: "クリップボードにコピーしました。直してからコピーし直せます"), symbol: "checkmark.circle.fill", tint: .green)
         }
     }
 }

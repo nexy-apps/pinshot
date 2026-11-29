@@ -27,7 +27,7 @@ enum TextHistoryLayout: String, HistoryLayoutOption {
 
     var id: String { rawValue }
 
-    var label: String {
+    var label: LocalizedStringResource {
         switch self {
         case .detailed: "詳しく"
         case .standard: "標準"
@@ -75,11 +75,11 @@ enum TextHistoryRules {
     /// 文字数と行数（例: 「120 文字・4 行」。1 行なら文字数だけ）
     static func countText(_ text: String) -> String {
         let lines = text.split(whereSeparator: \.isNewline).count
-        return lines > 1 ? "\(text.count) 文字・\(lines) 行" : "\(text.count) 文字"
+        return lines > 1 ? String(localized: "\(text.count) 文字・\(lines) 行") : String(localized: "\(text.count) 文字")
     }
 
-    /// 件数（例: 「12 件」。なければ「なし」）
-    static func summaryText(count: Int) -> String {
+    /// 件数（例: 「12 件」。なければ「なし」）。設定の画面と不具合の報告（.japanese）で使う
+    static func summaryText(count: Int) -> LocalizedStringResource {
         count == 0 ? "なし" : "\(count) 件"
     }
 

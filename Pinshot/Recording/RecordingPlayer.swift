@@ -183,7 +183,7 @@ final class RecordingPlayerModel: ObservableObject {
     /// 動画（MP4）を、ファイルとしてクリップボードに入れる（Finder・チャットなどに貼り付けられる）
     func copy() {
         RecordingActions.copyFiles([url])
-        show("動画（MP4）をコピーしました")
+        show(String(localized: "動画（MP4）をコピーしました"))
     }
 
     /// GIF を作って、クリップボードに入れる（GIF の画像としても、ファイルとしても貼り付けられる。同じ録画の GIF は作り直さない）
@@ -196,13 +196,13 @@ final class RecordingPlayerModel: ObservableObject {
             progress: { [weak self] value in self?.show(RecordingRules.gifMakingText(progress: value), sticky: true) },
             done: { [weak self] copied in
                 self?.isCopyingGIF = false
-                self?.show(copied ? "GIF をコピーしました" : "GIF をコピーできませんでした")
+                self?.show(copied ? String(localized: "GIF をコピーしました") : String(localized: "GIF をコピーできませんでした"))
             }
         )
     }
 
     func saveMovie() {
-        RecordingActions.saveMovie(url) { [weak self] in self?.show("保存しました") }
+        RecordingActions.saveMovie(url) { [weak self] in self?.show(String(localized: "保存しました")) }
     }
 
     /// GIF を作って保存する（作っている間は、進み具合を出す）
@@ -218,9 +218,9 @@ final class RecordingPlayerModel: ObservableObject {
             },
             finished: { [weak self] in
                 self?.gifProgress = nil
-                self?.show("GIF を作りました（保存先を選んでください）")
+                self?.show(String(localized: "GIF を作りました（保存先を選んでください）"))
             },
-            onSaved: { [weak self] in self?.show("GIF を保存しました") }
+            onSaved: { [weak self] in self?.show(String(localized: "GIF を保存しました")) }
         )
     }
 
@@ -249,38 +249,38 @@ final class RecordingPlayerModel: ObservableObject {
     func makeContextMenu() -> NSMenu {
         let symbol = MenuEntry.symbol
         let audioEntry: MenuEntry = hasAudio
-            ? .item(title: isMuted ? "音を出す" : "音を消す", image: symbol(isMuted ? "speaker.wave.2" : "speaker.slash")) { [weak self] in self?.toggleMute() }
-            : .disabled(title: "この録画には音が入っていません")
+            ? .item(title: isMuted ? String(localized: "音を出す") : String(localized: "音を消す"), image: symbol(isMuted ? "speaker.wave.2" : "speaker.slash")) { [weak self] in self?.toggleMute() }
+            : .disabled(title: String(localized: "この録画には音が入っていません"))
         let label = UploadDestinations.currentLabel
         // 上げてあれば、作り直さずに前のリンクをコピーする（UploadCenter.shareGIF）ので、そう書く
         let uploaded = UploadHistory.shared.latestEntryForCurrentDestination(forSource: url.lastPathComponent) != nil
-        let uploadTitle = uploaded ? "前に \(label) に上げた GIF のリンクをコピー" : "GIF にして \(label) に上げ、リンクをコピー"
+        let uploadTitle = uploaded ? String(localized: "前に \(label) に上げた GIF のリンクをコピー") : String(localized: "GIF にして \(label) に上げ、リンクをコピー")
         return PopupMenu.makeMenu([
-            .item(title: isPlaying ? "一時停止" : "再生", image: symbol(isPlaying ? "pause" : "play")) { [weak self] in self?.togglePlay() },
+            .item(title: isPlaying ? String(localized: "一時停止") : String(localized: "再生"), image: symbol(isPlaying ? "pause" : "play")) { [weak self] in self?.togglePlay() },
             audioEntry,
             .separator,
             // 録画そのものをクリップボードに入れる（MP4・GIF）と、上げて作る共有リンクを、見出しで分ける
-            .header("クリップボードにコピー"),
-            .item(title: "動画（MP4）をコピー", image: symbol("film")) { [weak self] in self?.copy() },
+            .header(String(localized: "クリップボードにコピー")),
+            .item(title: String(localized: "動画（MP4）をコピー"), image: symbol("film")) { [weak self] in self?.copy() },
             isCopyingGIF
-                ? .disabled(title: "GIF をコピー（作っています）")
-                : .item(title: "GIF をコピー", image: symbol("photo.on.rectangle")) { [weak self] in self?.copyGIF() },
+                ? .disabled(title: String(localized: "GIF をコピー（作っています）"))
+                : .item(title: String(localized: "GIF をコピー"), image: symbol("photo.on.rectangle")) { [weak self] in self?.copyGIF() },
             .separator,
-            .header("共有リンク（\(label)）"),
+            .header(String(localized: "共有リンク（\(label)）")),
             isUploading
-                ? .disabled(title: "\(uploadTitle)（上げています）")
+                ? .disabled(title: String(localized: "\(uploadTitle)（上げています）"))
                 : .item(title: uploadTitle, image: symbol("link")) { [weak self] in self?.uploadGIF() },
             .separator,
-            .header("保存"),
-            .item(title: "MP4 で保存…", image: symbol("square.and.arrow.down")) { [weak self] in self?.saveMovie() },
+            .header(String(localized: "保存")),
+            .item(title: String(localized: "MP4 で保存…"), image: symbol("square.and.arrow.down")) { [weak self] in self?.saveMovie() },
             gifProgress == nil
-                ? .item(title: "GIF で保存…", image: symbol("photo.on.rectangle")) { [weak self] in self?.saveGIF() }
-                : .disabled(title: "GIF で保存…（作っています）"),
-            .item(title: "Finder で表示", image: symbol("folder")) { [weak self] in self?.revealInFinder() },
+                ? .item(title: String(localized: "GIF で保存…"), image: symbol("photo.on.rectangle")) { [weak self] in self?.saveGIF() }
+                : .disabled(title: String(localized: "GIF で保存…（作っています）")),
+            .item(title: String(localized: "Finder で表示"), image: symbol("folder")) { [weak self] in self?.revealInFinder() },
             .separator,
-            .item(title: "履歴…", image: symbol("clock.arrow.circlepath")) { [weak self] in self?.openHistory() },
+            .item(title: String(localized: "履歴…"), image: symbol("clock.arrow.circlepath")) { [weak self] in self?.openHistory() },
             .separator,
-            .item(title: "閉じる", image: symbol("xmark")) { [weak self] in self?.close() },
+            .item(title: String(localized: "閉じる"), image: symbol("xmark")) { [weak self] in self?.close() },
         ] + AccessibilityPermission.menuCaptureHint)
     }
 
@@ -369,7 +369,7 @@ private struct RecordingPlayerView: View {
                 help: model.isPlaying ? "一時停止" : "再生（最後まで行ったら、頭に戻ってくり返す）",
                 action: model.togglePlay
             )
-            Text("\(RecordingRules.elapsedText(model.currentTime)) / \(RecordingRules.elapsedText(model.duration))")
+            Text(verbatim: "\(RecordingRules.elapsedText(model.currentTime)) / \(RecordingRules.elapsedText(model.duration))")
                 .font(.system(size: 10, weight: .medium).monospacedDigit())
                 .foregroundStyle(.white)
                 .lineLimit(1)
@@ -434,8 +434,8 @@ private struct RecordingPlayerView: View {
     /// GIF は作るのに時間がかかるので、作っている間は「…」にして押せなくする（進み具合は、動画の上の知らせに出す）
     private func formatPair(
         symbol: String,
-        mp4: (help: String, action: () -> Void),
-        gif: (help: String, action: () -> Void),
+        mp4: (help: LocalizedStringResource, action: () -> Void),
+        gif: (help: LocalizedStringResource, action: () -> Void),
         gifBusy: Bool
     ) -> some View {
         HStack(spacing: 0) {
@@ -452,7 +452,7 @@ private struct RecordingPlayerView: View {
         .barOutline()
     }
 
-    private func formatSegment(_ title: String, help: String, action: @escaping () -> Void) -> some View {
+    private func formatSegment(_ title: String, help: LocalizedStringResource, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
                 .barLabel()
@@ -466,7 +466,7 @@ private struct RecordingPlayerView: View {
 
     /// 上げる先（Gyazo）に GIF を上げて、共有リンクをコピー（コピー・保存と同じ枠だけの台に、リンクの印と上げる先の名前）
     private var linkButton: some View {
-        let label = UploadDestinations.current?.id.label ?? "リンク"
+        let label = UploadDestinations.current?.id.label ?? String(localized: "リンク")
         return Button(action: model.uploadGIF) {
             Label(label, systemImage: "link")
                 .labelStyle(.titleAndIcon)
@@ -514,7 +514,7 @@ private struct RecordingCloseButton: NSViewRepresentable {
 
     func makeNSView(context: Context) -> PinCloseButton {
         let button = PinCloseButton(frame: NSRect(x: 0, y: 0, width: 20, height: 20))
-        button.hint = "閉じる（録画は ~/Library/Application Support/Pinshot/Recordings に残る）"
+        button.hint = String(localized: "閉じる（録画は ~/Library/Application Support/Pinshot/Recordings に残る）")
         button.onClick = action
         return button
     }

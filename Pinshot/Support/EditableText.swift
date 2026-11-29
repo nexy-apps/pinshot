@@ -104,10 +104,10 @@ private final class MenuTextView: NSTextView {
     override func menu(for event: NSEvent) -> NSMenu? {
         let menu = NSMenu()
         // 標準の項目は、文字の欄に送る（選んでいなければ「切り取り」「コピー」は押せない。NSTextView が決める）
-        menu.addItem(editItem("切り取り", action: #selector(cut(_:)), key: "x"))
-        menu.addItem(editItem("コピー", action: #selector(copy(_:)), key: "c"))
-        menu.addItem(editItem("ペースト", action: #selector(pasteAsPlainText(_:)), key: "v"))
-        menu.addItem(editItem("すべてを選択", action: #selector(selectAll(_:)), key: "a"))
+        menu.addItem(editItem(String(localized: "切り取り"), action: #selector(cut(_:)), key: "x"))
+        menu.addItem(editItem(String(localized: "コピー"), action: #selector(copy(_:)), key: "c"))
+        menu.addItem(editItem(String(localized: "ペースト"), action: #selector(pasteAsPlainText(_:)), key: "v"))
+        menu.addItem(editItem(String(localized: "すべてを選択"), action: #selector(selectAll(_:)), key: "a"))
         shownExtraItems = extraMenuItems
         if !shownExtraItems.isEmpty {
             menu.addItem(.separator())

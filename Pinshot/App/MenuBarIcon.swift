@@ -10,7 +10,7 @@ enum MenuBarIcon {
     /// ふだんのアイコン
     static let normal = make(accessibilityDescription: "Pinshot", withUpdateBadge: false)
     /// 新しい版があるときのアイコン
-    static let withUpdateBadge = make(accessibilityDescription: "Pinshot（新しいバージョンがあります）", withUpdateBadge: true)
+    static let withUpdateBadge = make(accessibilityDescription: String(localized: "Pinshot（新しいバージョンがあります）"),withUpdateBadge: true)
 
     /// 画像の大きさ（Pin シリーズの印と同じ 18pt。カメラの絵は、この真ん中に元の大きさのまま置く）
     private static let size = NSSize(width: 18, height: 18)

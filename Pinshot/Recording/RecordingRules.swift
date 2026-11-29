@@ -25,9 +25,10 @@ enum RecordingRules {
         return String(format: "%d:%02d", total / 60, total % 60)
     }
 
-    /// 録画のファイル名（例: 「Pinshot 録画 2026-11-20 15.40.12.mp4」）
+    /// 録画のファイル名（例: 「Pinshot Recording 2026-11-20 15.40.12.mp4」）。画面の言語によらず英語にする
+    /// （保存先の種類のフォルダの名前と同じ扱い。前の版の「Pinshot 録画 …」のファイルは、名前を変えずにそのまま一覧に出る）
     static func fileName(for date: Date, extension ext: String) -> String {
-        SaveLocation.fileName(prefix: "Pinshot 録画", date: date, extension: ext)
+        SaveLocation.fileName(prefix: "Pinshot Recording", date: date, extension: ext)
     }
 
     /// GIF の 1 秒あたりのコマの数。長い録画は、コマが maxFrames を超えないよう下げる（最低 2）
@@ -71,8 +72,8 @@ enum RecordingRules {
         }
     }
 
-    /// 本数と容量（例: 「12 本・340 MB」。なければ「なし」）
-    static func summaryText(count: Int, bytes: Int64) -> String {
+    /// 本数と容量（例: 「12 本・340 MB」。なければ「なし」）。不具合の報告には .japanese で日本語にして入れる
+    static func summaryText(count: Int, bytes: Int64) -> LocalizedStringResource {
         count == 0 ? "なし" : "\(count) 本・\(ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file))"
     }
 
@@ -83,8 +84,8 @@ enum RecordingRules {
 
     /// GIF を作っている間の知らせ（例: 「GIF を作っています…（42%）」。進み具合が分からなければ「GIF を作っています…」）
     static func gifMakingText(progress: Double? = nil) -> String {
-        guard let progress else { return "GIF を作っています…" }
-        return "GIF を作っています…（\(Int((min(max(progress, 0), 1) * 100).rounded(.down)))%）"
+        guard let progress else { return String(localized: "GIF を作っています…") }
+        return String(localized: "GIF を作っています…（\(Int((min(max(progress, 0), 1) * 100).rounded(.down)))%）")
     }
 
     /// フォルダの中の録画から、一覧の 1 本ずつを作る（新しい順）。ID はファイル名ごとに ids に覚え、数え直しても変えない
@@ -116,8 +117,8 @@ enum RecordingAudio: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    /// 名前（選択肢・メニューバー・知らせに出す）
-    var label: String {
+    /// 名前（選択肢・メニューバー・知らせに出す）。不具合の報告には .japanese で日本語にして入れる
+    var label: LocalizedStringResource {
         switch self {
         case .none: "音なし"
         case .system: "Mac の音"
@@ -127,7 +128,7 @@ enum RecordingAudio: String, CaseIterable, Identifiable {
     }
 
     /// 範囲を選ぶ画面の下のバーのボタン・メニューバーの「録画の音（…）」に出す短い名前（ボタンの幅に収める）
-    var shortLabel: String {
+    var shortLabel: LocalizedStringResource {
         switch self {
         case .none: "音なし"
         case .system: "Mac の音"
@@ -137,7 +138,7 @@ enum RecordingAudio: String, CaseIterable, Identifiable {
     }
 
     /// 選択肢の名前の下に出す説明（何の音が入るか）
-    var detail: String {
+    var detail: LocalizedStringResource {
         switch self {
         case .none: "映像だけを録画する"
         case .system: "アプリや動画など、Mac から出る音"
@@ -206,7 +207,7 @@ enum RecordingSizeLimit: Int, CaseIterable, Identifiable {
     case twenty = 20
 
     var id: Int { rawValue }
-    var label: String { "\(rawValue) GB まで" }
+    var label: LocalizedStringResource { "\(rawValue) GB まで" }
     var bytes: Int64 { Int64(rawValue) * 1_000_000_000 }
 }
 
@@ -218,5 +219,5 @@ enum RecordingLimit: Int, CaseIterable, Identifiable {
     case hundred = 100
 
     var id: Int { rawValue }
-    var label: String { "\(rawValue) 本" }
+    var label: LocalizedStringResource { "\(rawValue) 本" }
 }

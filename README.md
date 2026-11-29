@@ -21,7 +21,12 @@
 > [!NOTE]
 > **いまは β 版です。** 思わぬ不具合があるかもしれません。見つけたら、メニューバーのアイコン →「不具合の報告・改善の依頼…」から教えてください（GitHub のアカウントは要りません）。操作や設定の保存形式は、正式版までに変わることがあります。
 
-> **English:** Pinshot is a macOS menu bar app that captures part of your screen and keeps it floating above other windows. You can annotate the floating image with arrows, text, numbered markers, mosaic, and more, then copy or save it. The UI is currently in Japanese.
+> **English:** Pinshot is a macOS menu bar app that captures part of your screen and keeps it floating above other windows. You can annotate the floating image with arrows, text, numbered markers, pixelation, and more, then copy or save it. It can also record your screen.
+>
+> - **Languages:** English and Japanese. By default, Pinshot uses Japanese if your Mac's primary language is Japanese, and English otherwise. You can also choose a language in Settings > General > Language (Pinshot reopens to switch).
+> - **Download:** Get `Pinshot-<version>.dmg` from [Releases](https://github.com/nexy-apps/pinshot/releases) and drag Pinshot to Applications. Requires macOS 14 or later (Intel and Apple silicon).
+> - **First launch:** Pinshot is not notarized, so macOS blocks it the first time: click "Done", then go to System Settings > Privacy & Security and click "Open Anyway". When you first capture, allow Screen Recording for Pinshot and reopen it. After that, Pinshot updates itself from the menu bar ("Check for Updates…").
+> - **Feedback:** Choose "Report a Bug or Request a Feature…" from the menu bar icon (no GitHub account needed). Reports are posted to [Issues](https://github.com/nexy-apps/pinshot/issues), which are public.
 
 ## 使い方
 
@@ -57,6 +62,7 @@
 - **共有リンク**：浮かせた画像を Gyazo に上げて、リンクをクリップボードに入れます（ページの URL・画像の URL・Markdown から選べます）。Slack・Discord・GitHub などに貼ると、その場で画像が出ます。撮ったら自動で上げることもできます（初期設定はオフ）。録画は GIF にして上げられます
 - **履歴**：撮った画像と読み取った文字を、日付ごとに一覧で見られます。画像はもう一度浮かせたり、コピー・保存したり、文字はもう一度コピーしたりできます（残す期間と数は設定で選べます）。上げたもの（共有リンク）も一覧で見て、リンクのコピーや削除ができます
 - **複数のディスプレイ**にも対応しています
+- **日本語と英語**：初めは「自動」で、Mac のいちばん上の言語が日本語なら日本語、ほかは English で出ます。設定の「一般」→「言語」で、日本語か English を選ぶこともできます（開き直すと切り替わります）
 - **アップデート**：新しい版を 1 時間に 1 回確かめ、メニューバーのアイコンの印（右下の下向きの矢印）とメニューで知らせます（画面には割り込みません）。メニューから、そのまま更新できます。更新しても、画面収録などの許可は取り直さずに使えます
 
 くわしい操作は [docs/USAGE.md](docs/USAGE.md) を見てください。
@@ -152,6 +158,7 @@ make uninstall
 | `make run` | 開発用（Debug。速くビルドできる）にビルドし、動いている Pinshot Dev を終了して、`/Applications/Pinshot Dev.app` に置き換えて起動する（コードを直しては試すときに） |
 | `make build` | 開発用にビルドするだけ |
 | `make test` | テストを動かす（アプリは起動しない） |
+| `make l10n-check` | 画面の言葉の訳の抜けを確かめる（開発用にビルドしてから、翻訳表と比べる。言葉を足したり変えたりしたら流す） |
 | `make install` | 配る版と同じ設定でビルドし、`make run` と同じ `/Applications/Pinshot Dev.app` に入れる（起動はしない。配る版に近い形で動きを確かめるときに。配る版の Pinshot とは別のアプリとして並ぶ） |
 | `make install-release` | 製品版（GitHub の Releases に置いた本物）を落として、`/Applications/Pinshot.app` に入れる（金庫は要らない。`gh` を使う）。何も付けなければいちばん新しいリリース（β 版も含む）、`TAG=v0.1.1-beta.1` を付ければその版（前の版から、アプリの中で更新できるかを試すとき）。入れる前に SHA-256 と製品版の証明書を確かめ、動いている製品版は終了し、前の版はゴミ箱に入れる |
 | `make uninstall` | `/Applications/Pinshot Dev.app` を削除する（`make run`・`make install` のどちらで入れたものも。設定・データ・許可は残る） |
@@ -201,6 +208,7 @@ macOS は、アプリが同じものかを「アプリの ID ＋ 署名の証明
 - コードの構成と設計のメモ：[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - テスト：`make test`（書き込みのデータ・元に戻す・書き出し・録画の決まりなど、画面に関係ない処理）
 - 手で確かめること（アップデートを通しで試す手順など）：[docs/TESTING.md](docs/TESTING.md)
+- 画面の言葉：日本語を元にして、英語の訳を [Pinshot/Localizable.xcstrings](Pinshot/Localizable.xcstrings) に書きます（Info.plist の画面に出る文は [Pinshot/InfoPlist.xcstrings](Pinshot/InfoPlist.xcstrings)）。言葉を足したり変えたりしたら `make l10n-check` で訳の抜けを確かめます。英語の画面は、Xcode のスキームの App Language を English にするか、`-AppleLanguages "(en)"` を付けて起動すると見られます
 
 不具合の報告や改善の依頼は、アプリのメニューバーのアイコン →「不具合の報告・改善の依頼…」から送れます（GitHub のアカウントは要りません）。送った内容は [Issues](https://github.com/nexy-apps/pinshot/issues) に届き、返事や経過もそこに書きます。GitHub のアカウントがあれば、Issues に直接書いてもかまいません。
 

@@ -24,7 +24,8 @@ enum ShortcutAction: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var label: String {
+    /// 操作の名前（メニュー・設定に出す。不具合の報告では `.japanese` で日本語にする）
+    var label: LocalizedStringResource {
         switch self {
         case .captureRegion: "範囲をキャプチャ"
         case .captureWindow: "ウィンドウをキャプチャ"

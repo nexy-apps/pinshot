@@ -30,7 +30,7 @@ final class WelcomeWindowController: NSObject, NSWindowDelegate {
                 backing: .buffered,
                 defer: false
             )
-            window.title = "使い方と許可"
+            window.title = String(localized: "使い方と許可")
             window.titlebarAppearsTransparent = true
             window.titleVisibility = .hidden
             window.isMovableByWindowBackground = true
@@ -94,7 +94,7 @@ struct WelcomeView: View {
 
     private var permissions: some View {
         VStack(alignment: .leading, spacing: 10) {
-            sectionTitle("許可", trailing: permission.granted ? "準備ができています" : "画面収録の許可が必要です")
+            sectionTitle("許可", trailing: permissionSummary)
             PermissionCard(
                 symbol: "rectangle.dashed.badge.record",
                 title: "画面収録",
@@ -108,7 +108,7 @@ struct WelcomeView: View {
                         Text("システム設定で Pinshot をオンにしたら、Pinshot を再起動してください。")
                             .font(.callout)
                         HStack(spacing: 8) {
-                            Button("Pinshot を再起動") { AppRelauncher.relaunch() }
+                            Button("Pinshot を再起動") { AppRelaunch.relaunch() }
                                 .buttonStyle(.borderedProminent)
                                 .hoverRole()
                             Button("システム設定を開く") { ScreenPermission.openSettings() }
@@ -148,6 +148,11 @@ struct WelcomeView: View {
         }
     }
 
+    /// 許可の見出しの右に出す、いまの状態
+    private var permissionSummary: LocalizedStringResource {
+        permission.granted ? "準備ができています" : "画面収録の許可が必要です"
+    }
+
     // MARK: - 使い方
 
     private var usage: some View {
@@ -156,7 +161,7 @@ struct WelcomeView: View {
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 14, alignment: .top), GridItem(.flexible(), spacing: 14, alignment: .top)], alignment: .leading, spacing: 14) {
                 UsageTile(
                     symbol: "camera.viewfinder",
-                    title: settings.shortcut(for: .captureRegion).map { "\($0.displayString) で撮る" } ?? "メニューバーから撮る",
+                    title: settings.shortcut(for: .captureRegion).map { shortcut -> LocalizedStringResource in "\(shortcut.displayString) で撮る" } ?? "メニューバーから撮る",
                     detail: "範囲・ウィンドウ・画面全体。撮った画像はその場に浮かびます。"
                 )
                 UsageTile(
@@ -196,7 +201,7 @@ struct WelcomeView: View {
         }
     }
 
-    private func sectionTitle(_ title: String, trailing: String?) -> some View {
+    private func sectionTitle(_ title: LocalizedStringResource, trailing: LocalizedStringResource?) -> some View {
         HStack(alignment: .firstTextBaseline) {
             Text(title)
                 .font(.headline)
@@ -215,7 +220,7 @@ private struct PermissionCard<Extra: View>: View {
     enum Badge {
         case granted, required, optional
 
-        var text: String {
+        var text: LocalizedStringResource {
             switch self {
             case .granted: "許可済み"
             case .required: "必要"
@@ -241,10 +246,10 @@ private struct PermissionCard<Extra: View>: View {
     }
 
     let symbol: String
-    let title: String
+    let title: LocalizedStringResource
     let badge: Badge
-    let detail: String
-    let actionTitle: String?
+    let detail: LocalizedStringResource
+    let actionTitle: LocalizedStringResource?
     let action: () -> Void
     @ViewBuilder var extra: Extra
 
@@ -258,9 +263,13 @@ private struct PermissionCard<Extra: View>: View {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 8) {
                         Text(title).font(.headline)
-                        Label(badge.text, systemImage: badge.symbol)
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(badge.color)
+                        Label {
+                            Text(badge.text)
+                        } icon: {
+                            Image(systemName: badge.symbol)
+                        }
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(badge.color)
                     }
                     Text(detail)
                         .font(.callout)
@@ -269,7 +278,7 @@ private struct PermissionCard<Extra: View>: View {
                 }
                 Spacer(minLength: 8)
                 if let actionTitle {
-                    Button(actionTitle, action: action)
+                    Button(action: action) { Text(actionTitle) }
                         .buttonStyle(.borderedProminent)
                         .tint(badge == .required ? .accentColor : .gray)
                         .hoverRole()
@@ -290,8 +299,8 @@ private struct PermissionCard<Extra: View>: View {
 /// 使い方の 1 項目
 private struct UsageTile: View {
     let symbol: String
-    let title: String
-    let detail: String
+    let title: LocalizedStringResource
+    let detail: LocalizedStringResource
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {

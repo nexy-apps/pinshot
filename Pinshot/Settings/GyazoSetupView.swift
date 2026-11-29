@@ -23,7 +23,7 @@ final class GyazoSetupWindowController {
             hosting.sizingOptions = [.preferredContentSize]
             let window = NSWindow(contentViewController: hosting)
             window.styleMask = [.titled, .closable]
-            window.title = "Gyazo につなぐ"
+            window.title = String(localized: "Gyazo につなぐ")
             window.isReleasedWhenClosed = false
             window.center()
             self.window = window
@@ -45,7 +45,7 @@ final class GyazoSetupModel: ObservableObject {
     /// つながったアカウントの名前（つながったら、名前が分からなくても空文字）
     @Published private(set) var connectedName: String?
     /// 確かめて使えなかったときの知らせ
-    @Published private(set) var errorText: String?
+    @Published private(set) var errorText: LocalizedStringResource?
     /// 直前にコピーしたことを知らせる（「コピーしました」）
     @Published private(set) var copiedValue: String?
 
@@ -197,10 +197,14 @@ struct GyazoSetupView: View {
                             .onSubmit { model.connect() }
                     }
                     if let error = model.errorText {
-                        Label(error, systemImage: "exclamationmark.triangle.fill")
-                            .font(.caption)
-                            .foregroundStyle(.orange)
-                            .fixedSize(horizontal: false, vertical: true)
+                        Label {
+                            Text(error)
+                        } icon: {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                        }
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
                     }
                     HStack {
                         if model.isChecking {
@@ -237,9 +241,9 @@ struct GyazoSetupView: View {
     }
 
     /// 番号付きの手順
-    private func step<Content: View>(_ number: Int, _ title: String, @ViewBuilder content: () -> Content) -> some View {
+    private func step<Content: View>(_ number: Int, _ title: LocalizedStringResource, @ViewBuilder content: () -> Content) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Text("\(number)")
+            Text(verbatim: "\(number)")
                 .font(.system(size: 13, weight: .bold))
                 .foregroundStyle(.white)
                 .frame(width: 24, height: 24)
@@ -252,7 +256,7 @@ struct GyazoSetupView: View {
     }
 
     /// 登録の欄に貼る値と、コピーのボタン
-    private func valueRow(_ label: String, _ value: String, note: String? = nil) -> some View {
+    private func valueRow(_ label: LocalizedStringResource, _ value: String, note: LocalizedStringResource? = nil) -> some View {
         HStack(spacing: 8) {
             Text(label)
                 .foregroundStyle(.secondary)
@@ -267,15 +271,19 @@ struct GyazoSetupView: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
         .background(RoundedRectangle(cornerRadius: 6).fill(Color.primary.opacity(0.05)))
-        .help(note ?? "")
+        .help(note.map { Text($0) } ?? Text(verbatim: ""))
     }
 
     /// つながったとき
     private func connected(_ name: String) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            Label(name.isEmpty ? "Gyazo につながりました" : "\(name) の Gyazo につながりました", systemImage: "checkmark.circle.fill")
-                .font(.title3.bold())
-                .foregroundStyle(.green)
+            Label {
+                name.isEmpty ? Text("Gyazo につながりました") : Text("\(name) の Gyazo につながりました")
+            } icon: {
+                Image(systemName: "checkmark.circle.fill")
+            }
+            .font(.title3.bold())
+            .foregroundStyle(.green)
             Text("浮かせた画像で ⌘U（か右クリックの「アップロードしてリンクをコピー」）を押すと、Gyazo に上げてリンクをコピーします。")
                 .fixedSize(horizontal: false, vertical: true)
             HStack {

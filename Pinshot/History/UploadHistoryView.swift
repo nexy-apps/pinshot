@@ -40,7 +40,7 @@ struct UploadHistoryView: View {
     }
 
     private var content: some View {
-        HistoryDayGroupedList(groups: groups, layout: layout, unit: "件") { entry, compact in
+        HistoryDayGroupedList(groups: groups, layout: layout, unit: .item) { entry, compact in
             UploadHistoryCell(entry: entry, model: model, compact: compact)
         } row: { entry in
             UploadHistoryRow(entry: entry, model: model)
@@ -53,8 +53,8 @@ struct UploadHistoryView: View {
         let selected = model.selectedEntries
         return HistoryFooter(
             selectedCount: selected.count,
-            unit: "件",
-            summary: "\(history.entries.count) 件",
+            unit: .item,
+            summary: HistoryCountUnit.item.countText(history.entries.count),
             hint: "クリックで選ぶ（⌘・shift で複数）・ダブルクリックでブラウザで開く",
             removeAll: { model.remove(history.entries) },
             clearSelection: { model.clearSelection() }
@@ -62,7 +62,7 @@ struct UploadHistoryView: View {
             HistoryFooterButton(title: "コピー", symbol: "doc.on.doc") {
                 model.copyLinks(selected, format: settings.shareLinkFormat)
             }
-            .help("\(settings.shareLinkFormat.label)をコピー（2 件以上は 1 行に 1 つずつ）")
+            .help("\(String(localized: settings.shareLinkFormat.label))をコピー（2 件以上は 1 行に 1 つずつ）")
             HistoryFooterButton(title: "ブラウザで開く", symbol: "safari") { model.openInBrowser(selected) }
             // 手元に元のファイル（録画から作って上げた GIF の、元の録画）が残っているときだけ。ほかの一覧と同じく、削除の手前
             if model.hasLocalFile(selected) {
@@ -163,7 +163,7 @@ private struct UploadKindBadge: View {
 
     var body: some View {
         HistoryBadge(onImage: onImage) { Text(kind.badgeLabel) }
-            .help(kind == .gif ? "GIF（録画から作って上げたもの）" : kind.label)
+            .help(Text(kind == .gif ? "GIF（録画から作って上げたもの）" : kind.label))
     }
 }
 
@@ -176,7 +176,7 @@ private struct UploadItemButtons: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            HistoryHoverButton(symbol: "doc.on.doc", help: "\(settings.shareLinkFormat.label)をコピー（形は設定の「共有」で変えられる）", onImage: onImage) {
+            HistoryHoverButton(symbol: "doc.on.doc", help: "\(String(localized: settings.shareLinkFormat.label))をコピー（形は設定の「共有」で変えられる）", onImage: onImage) {
                 model.copyLinks(model.targets(for: entry), format: settings.shareLinkFormat)
             }
             HistoryHoverButton(symbol: "safari", help: "ブラウザで開く", onImage: onImage) { model.openInBrowser(model.targets(for: entry)) }
@@ -203,9 +203,9 @@ private struct UploadItemInteractions: ViewModifier {
     /// 右クリック（選んでいれば、選んでいるものすべてに）
     @ViewBuilder
     private func menuItems(_ targets: [UploadHistoryEntry]) -> some View {
-        let suffix = targets.count > 1 ? "（\(targets.count) 件）" : ""
+        let suffix = targets.count > 1 ? String(localized: "（\(targets.count) 件）") : ""
         ForEach(ShareLinkFormat.allCases) { format in
-            Button("\(format.label)をコピー\(suffix)") { model.copyLinks(targets, format: format) }
+            Button("\(String(localized: format.label))をコピー\(suffix)") { model.copyLinks(targets, format: format) }
                 .disabled(format != .page && targets.allSatisfy { $0.link.directURL == nil })
         }
         Divider()

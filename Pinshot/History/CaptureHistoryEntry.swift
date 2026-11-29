@@ -27,7 +27,7 @@ struct CaptureHistoryEntry: Codable, HistoryItem, Equatable {
 
 /// 一覧の表示方法の選択肢（画像の履歴・文字の履歴。上の帯と設定で同じ切り替えを出す）
 protocol HistoryLayoutOption: CaseIterable, Identifiable, Hashable where AllCases: RandomAccessCollection {
-    var label: String { get }
+    var label: LocalizedStringResource { get }
     var symbolName: String { get }
 }
 
@@ -42,7 +42,7 @@ enum HistoryLayout: String, HistoryLayoutOption {
 
     var id: String { rawValue }
 
-    var label: String {
+    var label: LocalizedStringResource {
         switch self {
         case .largeGrid: "大きいサムネイル"
         case .smallGrid: "小さいサムネイル"
@@ -68,7 +68,7 @@ enum HistoryPeriod: Int, CaseIterable, Identifiable {
 
     var id: Int { rawValue }
 
-    var label: String {
+    var label: LocalizedStringResource {
         switch self {
         case .day: "1 日"
         case .week: "1 週間"
@@ -91,7 +91,7 @@ enum HistoryLimit: Int, CaseIterable, Identifiable {
     case thousand = 1000
 
     var id: Int { rawValue }
-    var label: String { "\(rawValue) 件" }
+    var label: LocalizedStringResource { "\(rawValue) 件" }
 }
 
 /// 履歴の決まり（画面やファイルに関係ない部分。テストで確かめる）
@@ -152,8 +152,8 @@ enum CaptureHistoryRules {
         ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
     }
 
-    /// 枚数と容量（例: 「12 枚・3.4 MB」。なければ「なし」）
-    static func summaryText(count: Int, bytes: Int) -> String {
+    /// 枚数と容量（例: 「12 枚・3.4 MB」。なければ「なし」）。設定の画面と不具合の報告（.japanese）で使う
+    static func summaryText(count: Int, bytes: Int) -> LocalizedStringResource {
         count == 0 ? "なし" : "\(count) 枚・\(byteText(bytes))"
     }
 
@@ -165,30 +165,36 @@ enum CaptureHistoryRules {
 
     /// メニューなどに出す短い名前（例: 「今日 14:32・1280×720」）
     static func shortTitle(_ entry: CaptureHistoryEntry, now: Date = Date(), calendar: Calendar = .current) -> String {
-        "\(dateTimeText(entry.date, now: now, calendar: calendar))・\(sizeText(entry))"
+        String(localized: "\(dateTimeText(entry.date, now: now, calendar: calendar))・\(sizeText(entry))")
     }
 
-    /// 日付の見出し（今日・昨日・それより前は日付）
+    /// 日付の見出し（今日・昨日・それより前は日付。日付の書き方は画面の言語に合わせる。例: 「3月2日(月)」「Mon, Mar 2」）
     static func dayTitle(_ day: Date, now: Date = Date(), calendar: Calendar = .current) -> String {
-        if calendar.isDate(day, inSameDayAs: now) { return "今日" }
+        if calendar.isDate(day, inSameDayAs: now) { return String(localized: "今日") }
         if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(day, inSameDayAs: yesterday) {
-            return "昨日"
+            return String(localized: "昨日")
         }
-        let format = calendar.isDate(day, equalTo: now, toGranularity: .year) ? "M月d日（E）" : "yyyy年M月d日（E）"
-        return formatter(format, calendar: calendar).string(from: day)
+        let template = calendar.isDate(day, equalTo: now, toGranularity: .year) ? "MMMdE" : "yMMMdE"
+        return formatter(template, calendar: calendar, localized: true).string(from: day)
     }
 
     /// 日時の書き方（一覧を描くたびに作り直さないよう、書き方と暦ごとに覚えておく）
     private static var formatters: [String: DateFormatter] = [:]
 
-    private static func formatter(_ format: String, calendar: Calendar) -> DateFormatter {
-        let key = "\(format)|\(calendar.identifier)|\(calendar.timeZone.identifier)"
+    /// localized が true なら、format を書き方の型（template）として、画面の言語に合う書き方にする。
+    /// false なら format の書き方のまま（時刻の「H:mm」など）
+    private static func formatter(_ format: String, calendar: Calendar, localized: Bool = false) -> DateFormatter {
+        let key = "\(format)|\(localized)|\(calendar.identifier)|\(calendar.timeZone.identifier)"
         if let cached = formatters[key] { return cached }
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "ja_JP")
+        formatter.locale = localized ? .current : Locale(identifier: "en_US_POSIX")
         formatter.calendar = calendar
         formatter.timeZone = calendar.timeZone
-        formatter.dateFormat = format
+        if localized {
+            formatter.setLocalizedDateFormatFromTemplate(format)
+        } else {
+            formatter.dateFormat = format
+        }
         formatters[key] = formatter
         return formatter
     }

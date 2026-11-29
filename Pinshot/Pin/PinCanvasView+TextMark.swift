@@ -20,7 +20,7 @@ extension PinCanvasView {
             self.isFindingTextMarkLines = false
             self.textMarkLines = lines
             if lines.isEmpty, self.state.isEditing, self.state.tool == .textMark {
-                self.showHUD("文字が見つかりませんでした（まっすぐ引きます）")
+                self.showHUD(String(localized: "文字が見つかりませんでした（まっすぐ引きます）"))
             }
             // 調べている間にドラッグを始めていたら、文字に合わせ直す
             self.updateTextMarkDraft()
@@ -29,7 +29,7 @@ extension PinCanvasView {
 
     func beginTextMark(at point: CGPoint) {
         prepareTextMarkLines()
-        if isFindingTextMarkLines { showHUD("文字の場所を調べています…") }
+        if isFindingTextMarkLines { showHUD(String(localized: "文字の場所を調べています…")) }
         selectedID = nil
         dragStart = point
         textMarkDragEnd = point
@@ -72,7 +72,7 @@ extension PinCanvasView {
         document.endChange(keep: true)
         historyChanged()
         needsDisplay = true
-        showHUD("線の位置：\(position.label)（すべての文字マーカー）")
+        showHUD(String(localized: "線の位置：\(String(localized: position.label))（すべての文字マーカー）"))
     }
 
     /// 文字のない所でまっすぐ引くときの高さ（画像の文字の行の高さの真ん中。文字がなければ 18）

@@ -40,7 +40,7 @@ final class CaptureHistoryViewModel: ObservableObject, HistoryListModel {
     }
 
     func copy(_ entry: CaptureHistoryEntry) {
-        if history.copy(entry) { show("コピーしました") }
+        if history.copy(entry) { show(String(localized: "コピーしました")) }
     }
 
     /// 撮ったときの画像を上げて、共有リンクをコピーする（上げる先は設定の「共有」）
@@ -54,7 +54,7 @@ final class CaptureHistoryViewModel: ObservableObject, HistoryListModel {
     /// 画像の文字を読み取ってコピーする
     func copyText(_ entry: CaptureHistoryEntry) {
         guard let image = history.loadImage(for: entry) else { return NSSound.beep() }
-        show("文字を読み取っています…")
+        show(String(localized: "文字を読み取っています…"))
         Task { @MainActor [weak self] in
             let result = await TextRecognizer.copyText(in: image, pointSize: entry.pointSize)
             self?.show(TextRecognizer.resultMessage(copiedCount: result.text.count))
@@ -69,9 +69,9 @@ final class CaptureHistoryViewModel: ObservableObject, HistoryListModel {
         }
         guard !files.isEmpty else { return NSSound.beep() }
         if files.count == 1 {
-            ImageSaver.save(files[0].data, suggestedName: files[0].name) { [weak self] in self?.show("保存しました") }
+            ImageSaver.save(files[0].data, suggestedName: files[0].name) { [weak self] in self?.show(String(localized: "保存しました")) }
         } else {
-            ImageSaver.saveAll(files) { [weak self] count in self?.show("\(count) 枚を保存しました") }
+            ImageSaver.saveAll(files) { [weak self] count in self?.show(String(localized: "\(count) 枚を保存しました")) }
         }
     }
 
@@ -84,9 +84,9 @@ final class CaptureHistoryViewModel: ObservableObject, HistoryListModel {
         guard !entries.isEmpty else { return }
         guard entries.count > 1 else { return removeNow(entries) }
         AppAlert.confirm(
-            "選んだ \(entries.count) 枚を履歴から削除しますか？",
-            detail: "元に戻せません（浮かせている画像は削除されません）。",
-            confirmTitle: "\(entries.count) 枚を削除",
+            String(localized: "選んだ \(entries.count) 枚を履歴から削除しますか？"),
+            detail: String(localized: "元に戻せません（浮かせている画像は削除されません）。"),
+            confirmTitle: String(localized: "\(entries.count) 枚を削除"),
             in: CaptureHistoryWindowController.shared.window
         ) { [weak self] in
             self?.removeNow(entries)
@@ -97,7 +97,7 @@ final class CaptureHistoryViewModel: ObservableObject, HistoryListModel {
         let ids = Set(entries.map(\.id))
         selection.remove(ids)
         history.remove(ids: ids)
-        show(entries.count == 1 ? "履歴から削除しました" : "\(entries.count) 枚を履歴から削除しました")
+        show(entries.count == 1 ? String(localized: "履歴から削除しました") : String(localized: "\(entries.count) 枚を履歴から削除しました"))
     }
 
     private func show(_ text: String) {

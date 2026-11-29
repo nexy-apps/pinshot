@@ -37,7 +37,7 @@ final class UploadHistoryViewModel: ObservableObject, HistoryListModel {
     func copyLinks(_ entries: [UploadHistoryEntry], format: ShareLinkFormat) {
         guard !entries.isEmpty else { return }
         history.copyLinks(of: entries, format: format)
-        notice.show(entries.count == 1 ? "コピーしました" : "\(entries.count) 件のリンクをコピーしました")
+        notice.show(entries.count == 1 ? String(localized: "コピーしました") : String(localized: "\(entries.count) 件のリンクをコピーしました"))
     }
 
     /// 手元に残っている元のファイル（録画を GIF にして上げたものの、元の録画。まだ残っていれば）。
@@ -55,7 +55,7 @@ final class UploadHistoryViewModel: ObservableObject, HistoryListModel {
     func revealInFinder(_ entries: [UploadHistoryEntry]) {
         let urls = entries.compactMap(localFile(for:))
         guard !urls.isEmpty else {
-            notice.show("Finder で見せられるファイルがありません（画像は、手元に元のファイルを残していません）")
+            notice.show(String(localized: "Finder で見せられるファイルがありません（画像は、手元に元のファイルを残していません）"))
             return
         }
         NSWorkspace.shared.activateFileViewerSelecting(urls)
@@ -71,15 +71,18 @@ final class UploadHistoryViewModel: ObservableObject, HistoryListModel {
         guard !entries.isEmpty else { return }
         let labels = Array(Set(entries.map(\.destination.label))).sorted().joined(separator: "・")
         let deletable = entries.filter { UploadDestinations.destination(for: $0.destination)?.capabilities.canDelete ?? false }
-        let count = entries.count == 1 ? "このリンク" : "\(entries.count) 件のリンク"
 
         // ほかのダイアログと同じ見た目にする（AppAlert。最初の選択肢が青い決定ボタン、キャンセルは esc）
         let detail = deletable.isEmpty
-            ? "この一覧から外します（\(labels) の画像は、そのまま残ります）。"
-            : "「\(labels) からも削除」を選ぶと、\(labels) の画像も消え、リンクを開いても見られなくなります。元に戻せません。\n「一覧から外すだけ」なら、\(labels) の画像は残ります。"
-        let choices = deletable.isEmpty ? ["一覧から外す"] : ["\(labels) からも削除", "一覧から外すだけ"]
+            ? String(localized: "この一覧から外します（\(labels) の画像は、そのまま残ります）。")
+            : String(localized: "「\(labels) からも削除」を選ぶと、\(labels) の画像も消え、リンクを開いても見られなくなります。元に戻せません。\n「一覧から外すだけ」なら、\(labels) の画像は残ります。")
+        let choices = deletable.isEmpty ? [String(localized: "一覧から外す")] : [String(localized: "\(labels) からも削除"), String(localized: "一覧から外すだけ")]
+        // 数で語順が変わる言語があるので、文ごと訳す
+        let message = entries.count == 1
+            ? String(localized: "このリンクを削除しますか？")
+            : String(localized: "\(entries.count) 件のリンクを削除しますか？")
         AppAlert.choose(
-            "\(count)を削除しますか？",
+            message,
             detail: detail,
             choices: choices,
             in: CaptureHistoryWindowController.shared.window
@@ -90,16 +93,16 @@ final class UploadHistoryViewModel: ObservableObject, HistoryListModel {
     }
 
     private func removeNow(_ entries: [UploadHistoryEntry], fromDestination: Bool, labels: String) {
-        if fromDestination { notice.show("\(labels) から削除しています…") }
+        if fromDestination { notice.show(String(localized: "\(labels) から削除しています…")) }
         Task {
             do {
                 try await history.remove(entries, fromDestination: fromDestination)
                 selection.remove(Set(entries.map(\.id)))
-                notice.show(fromDestination ? "\(labels) からも削除しました" : "一覧から外しました")
+                notice.show(fromDestination ? String(localized: "\(labels) からも削除しました") : String(localized: "一覧から外しました"))
             } catch {
                 // 消せたものは一覧から外れ、消せなかったものは残る
                 selection.remove(Set(entries.map(\.id)).subtracting(history.entries.map(\.id)))
-                AppAlert.inform("\(labels) から削除できなかったものがあります", detail: error.localizedDescription)
+                AppAlert.inform(String(localized: "\(labels) から削除できなかったものがあります"), detail: error.localizedDescription)
             }
         }
     }

@@ -44,42 +44,42 @@ final class StatusMenuController: NSObject, NSMenuDelegate, NSMenuItemValidation
         menu.delegate = self
 
         // 画面収録の許可がないときだけ、いちばん上で知らせる（メニューを開くたびに確かめる）
-        permissionNotice = addNotice("画面収録の許可が必要です…", symbol: "exclamationmark.triangle.fill",
+        permissionNotice = addNotice(String(localized: "画面収録の許可が必要です…"), symbol: "exclamationmark.triangle.fill",
                                      color: .systemOrange, action: #selector(openWelcome), to: menu)
         // 自動で見つけた新しい版も、上で知らせる（選ぶと、更新の画面が出る。名前の版は、メニューを開くたびに入れる）
-        updateNotice = addNotice("新しいバージョンがあります…", symbol: "arrow.down.circle.fill",
+        updateNotice = addNotice(String(localized: "新しいバージョンがあります…"), symbol: "arrow.down.circle.fill",
                                  color: .controlAccentColor, action: #selector(checkForUpdates), to: menu)
 
         // キャプチャ
-        menu.addItem(.sectionHeader(title: "キャプチャ"))
+        menu.addItem(.sectionHeader(title: String(localized: "キャプチャ")))
         for action in ShortcutAction.captureActions where action != .captureTimer {
             addActionItem(action, to: menu)
         }
 
         // タイマー付き（5 秒のものは、ショートカットを割り当てられる）
-        menu.addItem(makeTimerItem("タイマーでキャプチャ", action: #selector(captureWithTimer(_:)), shortcutAction: .captureTimer))
+        menu.addItem(makeTimerItem(String(localized: "タイマーでキャプチャ"), action: #selector(captureWithTimer(_:)), shortcutAction: .captureTimer))
         // 開いているウィンドウの一覧から選ぶ（メニューを開くたびに作り直す）
-        let (windowListItem, windowList) = makeWindowListItem("ウィンドウを選んでキャプチャ")
+        let (windowListItem, windowList) = makeWindowListItem(String(localized: "ウィンドウを選んでキャプチャ"))
         menu.addItem(windowListItem)
         windowListMenu = windowList
 
         // 録画（キャプチャとは分け、キャプチャと同じ並びにする。録画中は「範囲を録画」が「録画を止める」になる）
         menu.addItem(.separator())
-        menu.addItem(.sectionHeader(title: "録画"))
+        menu.addItem(.sectionHeader(title: String(localized: "録画")))
         for action in ShortcutAction.recordActions where action != .recordTimer {
             addActionItem(action, to: menu)
         }
-        menu.addItem(makeTimerItem("タイマーで録画", action: #selector(recordWithTimer(_:)), shortcutAction: .recordTimer))
-        let (recordWindowListItem, recordWindowList) = makeWindowListItem("ウィンドウを選んで録画")
+        menu.addItem(makeTimerItem(String(localized: "タイマーで録画"), action: #selector(recordWithTimer(_:)), shortcutAction: .recordTimer))
+        let (recordWindowListItem, recordWindowList) = makeWindowListItem(String(localized: "ウィンドウを選んで録画"))
         menu.addItem(recordWindowListItem)
         recordWindowListMenu = recordWindowList
         // 録画に入れる音（範囲を選ぶ画面の下のバーと同じ設定。選んだものは次の録画でも使う）
-        let audioItem = makeItem("録画の音", symbol: "speaker.wave.2", action: nil)
+        let audioItem = makeItem(String(localized: "録画の音"), symbol: "speaker.wave.2", action: nil)
         let audioMenu = NSMenu()
         for audio in RecordingAudio.allCases {
-            let item = makeItem(audio.label, symbol: audio.symbolName, action: #selector(chooseRecordingAudio(_:)))
+            let item = makeItem(String(localized: audio.label), symbol: audio.symbolName, action: #selector(chooseRecordingAudio(_:)))
             item.representedObject = audio.rawValue
-            item.toolTip = audio.detail
+            item.toolTip = String(localized: audio.detail)
             audioMenu.addItem(item)
         }
         audioItem.submenu = audioMenu
@@ -92,7 +92,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate, NSMenuItemValidation
         for action in ShortcutAction.historyActions {
             addActionItem(action, to: menu)
         }
-        let textItem = makeItem("読み取った文字", symbol: "text.viewfinder", action: nil)
+        let textItem = makeItem(String(localized: "読み取った文字"), symbol: "text.viewfinder", action: nil)
         let textMenu = NSMenu()
         textMenu.delegate = self
         textItem.submenu = textMenu
@@ -102,7 +102,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate, NSMenuItemValidation
 
         // 浮かせた画像
         menu.addItem(.separator())
-        let pinsHeader = NSMenuItem.sectionHeader(title: "浮かせた画像")
+        let pinsHeader = NSMenuItem.sectionHeader(title: String(localized: "浮かせた画像"))
         menu.addItem(pinsHeader)
         pinsHeaderItem = pinsHeader
         for action in ShortcutAction.pinActions {
@@ -111,20 +111,20 @@ final class StatusMenuController: NSObject, NSMenuDelegate, NSMenuItemValidation
 
         // アプリ
         menu.addItem(.separator())
-        let settingsItem = makeItem("設定…", symbol: "gearshape", action: #selector(openSettings))
+        let settingsItem = makeItem(String(localized: "設定…"), symbol: "gearshape", action: #selector(openSettings))
         settingsItem.keyEquivalent = ","
         menu.addItem(settingsItem)
-        menu.addItem(makeItem("使い方と許可…", symbol: "questionmark.circle", action: #selector(openWelcome)))
+        menu.addItem(makeItem(String(localized: "使い方と許可…"), symbol: "questionmark.circle", action: #selector(openWelcome)))
         // 更新の機能を使えるビルドだけ出す（公開鍵の入っていないビルドでは隠す。メニューを開くたびに確かめる）
-        let checkItem = makeItem("アップデートを確認…", symbol: "arrow.down.circle", action: #selector(checkForUpdates))
+        let checkItem = makeItem(String(localized: "アップデートを確認…"), symbol: "arrow.down.circle", action: #selector(checkForUpdates))
         menu.addItem(checkItem)
         checkForUpdatesItem = checkItem
         if onReportFeedback != nil {
-            menu.addItem(makeItem("不具合の報告・改善の依頼…", symbol: "exclamationmark.bubble", action: #selector(reportFeedback)))
+            menu.addItem(makeItem(String(localized: "不具合の報告・改善の依頼…"), symbol: "exclamationmark.bubble", action: #selector(reportFeedback)))
         }
 
         menu.addItem(.separator())
-        menu.addItem(NSMenuItem(title: "Pinshot を終了", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        menu.addItem(NSMenuItem(title: String(localized: "Pinshot を終了"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
 
         item.menu = menu
         statusItem = item
@@ -135,11 +135,11 @@ final class StatusMenuController: NSObject, NSMenuDelegate, NSMenuItemValidation
     }
 
     private func addActionItem(_ action: ShortcutAction, to menu: NSMenu) {
-        let item = makeItem(action.label, symbol: action.symbolName, action: #selector(performActionItem(_:)))
+        let item = makeItem(String(localized: action.label), symbol: action.symbolName, action: #selector(performActionItem(_:)))
         item.representedObject = action.rawValue
         menu.addItem(item)
         actionItems[action] = item
-        actionTitles[action] = action.label
+        actionTitles[action] = String(localized: action.label)
     }
 
     /// 「タイマーで〜」の項目（中に 3・5・10 秒後。5 秒後は shortcutAction のショートカットを出す）
@@ -147,7 +147,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate, NSMenuItemValidation
         let timerItem = makeItem(title, symbol: "timer", action: nil)
         let timerMenu = NSMenu()
         for seconds in CaptureOptions.timerChoices where seconds > 0 {
-            let item = NSMenuItem(title: "\(seconds) 秒後", action: action, keyEquivalent: "")
+            let item = NSMenuItem(title: String(localized: "\(seconds) 秒後"), action: action, keyEquivalent: "")
             item.target = self
             item.tag = seconds
             timerMenu.addItem(item)
@@ -210,15 +210,15 @@ final class StatusMenuController: NSObject, NSMenuDelegate, NSMenuItemValidation
         let button = statusItem?.button
         let pendingVersion = AppUpdates.shared.pendingVersion
         if isRecording {
-            button?.image = NSImage(systemSymbolName: "record.circle.fill", accessibilityDescription: "Pinshot（録画中）")?
+            button?.image = NSImage(systemSymbolName: "record.circle.fill", accessibilityDescription: String(localized: "Pinshot（録画中）"))?
                 .withSymbolConfiguration(.init(paletteColors: [.systemRed]))
-            button?.toolTip = "Pinshot（録画中。押して「録画を止める」）"
+            button?.toolTip = String(localized: "Pinshot（録画中。押して「録画を止める」）")
         } else if isUploading {
-            button?.image = NSImage(systemSymbolName: "icloud.and.arrow.up", accessibilityDescription: "Pinshot（アップロード中）")
-            button?.toolTip = "Pinshot（アップロード中）"
+            button?.image = NSImage(systemSymbolName: "icloud.and.arrow.up", accessibilityDescription: String(localized: "Pinshot（アップロード中）"))
+            button?.toolTip = String(localized: "Pinshot（アップロード中）")
         } else {
             button?.image = pendingVersion == nil ? MenuBarIcon.normal : MenuBarIcon.withUpdateBadge
-            button?.toolTip = pendingVersion.map { "Pinshot（新しいバージョン \($0) があります）" } ?? "Pinshot"
+            button?.toolTip = pendingVersion.map { String(localized: "Pinshot（新しいバージョン \($0) があります）") } ?? "Pinshot"
         }
     }
 
@@ -228,16 +228,16 @@ final class StatusMenuController: NSObject, NSMenuDelegate, NSMenuItemValidation
         let updates = AppUpdates.shared
         updateNotice?.isShown = updates.pendingVersion != nil
         if let version = updates.pendingVersion {
-            updateNotice?.item.title = "新しいバージョン \(version) があります…"
+            updateNotice?.item.title = String(localized: "新しいバージョン \(version) があります…")
         }
         checkForUpdatesItem?.isHidden = !updates.isAvailable
 
         let pins = PinManager.shared
-        pinsHeaderItem?.title = pins.pinCount > 0 ? "浮かせた画像（\(pins.pinCount) 枚）" : "浮かせた画像"
+        pinsHeaderItem?.title = pins.pinCount > 0 ? String(localized: "浮かせた画像（\(pins.pinCount) 枚）") : String(localized: "浮かせた画像")
         let textCount = TextHistory.shared.entries.count
-        textHistoryItem?.title = textCount > 0 ? "読み取った文字（\(textCount) 件）" : "読み取った文字"
+        textHistoryItem?.title = textCount > 0 ? String(localized: "読み取った文字（\(textCount) 件）") : String(localized: "読み取った文字")
         let audio = AppSettings.shared.recordingAudio
-        recordingAudioItem?.title = "録画の音（\(audio.shortLabel)）"
+        recordingAudioItem?.title = String(localized: "録画の音（\(String(localized: audio.shortLabel))）")
         recordingAudioItem?.image = NSImage(systemSymbolName: audio.symbolName, accessibilityDescription: nil)
     }
 
@@ -264,9 +264,9 @@ final class StatusMenuController: NSObject, NSMenuDelegate, NSMenuItemValidation
         menu.removeAllItems()
         let history = TextHistory.shared
         if history.entries.isEmpty {
-            menu.addItem(.disabled(title: AppSettings.shared.textHistoryEnabled ? "まだ読み取った文字はありません" : "読み取った文字を残さない設定になっています"))
+            menu.addItem(.disabled(title: AppSettings.shared.textHistoryEnabled ? String(localized: "まだ読み取った文字はありません") : String(localized: "読み取った文字を残さない設定になっています")))
         } else {
-            menu.addItem(.sectionHeader(title: "押すとコピー"))
+            menu.addItem(.sectionHeader(title: String(localized: "押すとコピー")))
         }
         for entry in history.entries.prefix(recentTextCount) {
             let item = NSMenuItem(title: TextHistoryRules.preview(entry.text), action: #selector(copyTextHistoryItem(_:)), keyEquivalent: "")
@@ -276,7 +276,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate, NSMenuItemValidation
             menu.addItem(item)
         }
         menu.addItem(.separator())
-        menu.addItem(makeItem("文字の履歴を開く…", symbol: "list.bullet.rectangle", action: #selector(openTextHistory)))
+        menu.addItem(makeItem(String(localized: "文字の履歴を開く…"), symbol: "list.bullet.rectangle", action: #selector(openTextHistory)))
     }
 
     /// 「ウィンドウを選んでキャプチャ」「ウィンドウを選んで録画」の一覧を、いま開いているウィンドウで作り直す（押すと action）
@@ -284,7 +284,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate, NSMenuItemValidation
         menu.removeAllItems()
         let windows = WindowList.visibleWindows()
         if windows.isEmpty {
-            menu.addItem(.disabled(title: "撮れるウィンドウがありません"))
+            menu.addItem(.disabled(title: String(localized: "撮れるウィンドウがありません")))
             return
         }
         for info in windows {
@@ -406,10 +406,10 @@ final class StatusMenuController: NSObject, NSMenuDelegate, NSMenuItemValidation
         let title: String
         if action == .recordScreen {
             // 録画中は「録画を止める」にする
-            title = isRecording ? "録画を止める" : action.label
+            title = isRecording ? String(localized: "録画を止める") : String(localized: action.label)
             item.image = NSImage(systemSymbolName: isRecording ? "stop.circle" : action.symbolName, accessibilityDescription: nil)
         } else {
-            title = actionTitles[action] ?? action.label
+            title = actionTitles[action] ?? String(localized: action.label)
         }
         let state = shortcutStates[action]
         if let shortcut = state?.shortcut, state?.registered == true {
@@ -418,7 +418,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate, NSMenuItemValidation
             item.keyEquivalentModifierMask = shortcut.menuModifierMask
         } else if let shortcut = state?.shortcut {
             // ほかのアプリが同じショートカットを使っていると登録できない
-            item.title = "\(title)（\(shortcut.displayString) は使用中）"
+            item.title = String(localized: "\(title)（\(shortcut.displayString) は使用中）")
             item.keyEquivalent = ""
         } else {
             item.title = title

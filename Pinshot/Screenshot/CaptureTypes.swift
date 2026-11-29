@@ -10,7 +10,7 @@ enum CaptureMode: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var label: String {
+    var label: LocalizedStringResource {
         switch self {
         case .region: "範囲"
         case .window: "ウィンドウ"
@@ -31,10 +31,10 @@ enum CaptureMode: String, CaseIterable, Identifiable {
     /// 範囲選択の画面に出す案内
     var hint: String {
         switch self {
-        case .region: "ドラッグで範囲を選択"
-        case .window: "撮りたいウィンドウをクリック"
-        case .screen: "撮りたい画面をクリック"
-        case .record: "ドラッグで範囲、クリックでウィンドウ・画面全体を録画"
+        case .region: String(localized: "ドラッグで範囲を選択")
+        case .window: String(localized: "撮りたいウィンドウをクリック")
+        case .screen: String(localized: "撮りたい画面をクリック")
+        case .record: String(localized: "ドラッグで範囲、クリックでウィンドウ・画面全体を録画")
         }
     }
 
@@ -57,7 +57,7 @@ final class CaptureOptions: ObservableObject {
     var selectsRegion: Bool { mode.selectsRegion && !recordsWindowOnly }
 
     /// 範囲選択の画面に出す案内
-    var hint: String { recordsWindowOnly ? "録画したいウィンドウをクリック" : mode.hint }
+    var hint: String { recordsWindowOnly ? String(localized: "録画したいウィンドウをクリック") : mode.hint }
 
     static let timerChoices = [0, 3, 5, 10]
     /// ショートカット（「タイマーでキャプチャ」）で撮るときの秒数

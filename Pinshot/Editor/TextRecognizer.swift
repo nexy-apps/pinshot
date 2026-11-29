@@ -20,7 +20,7 @@ enum TextRecognizer {
 
     /// 読み取った結果を知らせる文（「✓ 文字をコピーしました（12 文字）」など）
     static func resultMessage(copiedCount: Int) -> String {
-        copiedCount > 0 ? "✓ 文字をコピーしました（\(copiedCount) 文字）" : "文字が見つかりませんでした"
+        copiedCount > 0 ? String(localized: "✓ 文字をコピーしました（\(copiedCount) 文字）") : String(localized: "文字が見つかりませんでした")
     }
 
     /// 読み取る（その場で。Vision が使えないときはエラー）

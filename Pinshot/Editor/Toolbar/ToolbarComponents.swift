@@ -178,7 +178,7 @@ struct ToolbarDivider: View {
 
 /// オプションの 1 まとまり（見出しと選択肢）
 struct OptionSection<Content: View>: View {
-    let label: String
+    let label: LocalizedStringResource
     @ViewBuilder var content: Content
 
     var body: some View {
@@ -210,7 +210,7 @@ struct SegmentedGroup<Content: View>: View {
 
 /// セグメントの 1 つ（選んでいるものだけ色を付ける）
 struct SegmentButton<Label: View>: View {
-    let hint: String
+    let hint: LocalizedStringResource
     let isSelected: Bool
     let action: @MainActor () -> Void
     @ViewBuilder var label: Label
@@ -232,7 +232,7 @@ struct SegmentButton<Label: View>: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .hoverHint(hint)
+        .hoverHint(String(localized: hint))
         .hoverRole()
     }
 }
@@ -241,20 +241,34 @@ extension SegmentButton where Label == SegmentTextLabel {
     /// 文字（とアイコン）のセグメント
     init(
         symbol: String? = nil,
-        text: String,
-        hint: String,
+        text: LocalizedStringResource,
+        hint: LocalizedStringResource,
         isSelected: Bool,
         action: @escaping @MainActor () -> Void
     ) {
         self.init(hint: hint, isSelected: isSelected, action: action) {
-            SegmentTextLabel(symbol: symbol, text: text)
+            SegmentTextLabel(symbol: symbol, text: Text(text))
+        }
+    }
+
+    /// 文字を訳さずにそのまま出すセグメント（記号だけの選択肢や、ほかのファイルの String の名前）
+    @_disfavoredOverload
+    init(
+        symbol: String? = nil,
+        text: String,
+        hint: LocalizedStringResource,
+        isSelected: Bool,
+        action: @escaping @MainActor () -> Void
+    ) {
+        self.init(hint: hint, isSelected: isSelected, action: action) {
+            SegmentTextLabel(symbol: symbol, text: Text(verbatim: text))
         }
     }
 }
 
 struct SegmentTextLabel: View {
     let symbol: String?
-    let text: String
+    let text: Text
 
     var body: some View {
         HStack(spacing: 3) {
@@ -262,7 +276,7 @@ struct SegmentTextLabel: View {
                 Image(systemName: symbol)
                     .font(.system(size: 10, weight: .medium))
             }
-            Text(text)
+            text
                 .lineLimit(1)
                 .fixedSize()
         }
@@ -289,7 +303,7 @@ private struct ToolbarCell<Content: View>: View {
 
 struct ToolbarIconButton: View {
     let symbol: String
-    let hint: String
+    let hint: LocalizedStringResource
     var isSelected = false
     var isEnabled = true
     let action: @MainActor () -> Void
@@ -307,7 +321,7 @@ struct ToolbarIconButton: View {
         .buttonStyle(.plain)
         .disabled(!isEnabled)
         .opacity(isEnabled ? 1 : 0.35)
-        .hoverHint(hint)
+        .hoverHint(String(localized: hint))
         .hoverRole(isEnabled ? .pressable : .inactive)
     }
 }
