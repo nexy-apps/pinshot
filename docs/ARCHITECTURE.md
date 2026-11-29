@@ -109,7 +109,8 @@ Pinshot/
     ├── AppFolders            アプリのデータを置くフォルダ（履歴・浮かせていた画像・録画・上げたもの。名前は Info.plist の PinshotDataFolderName で、開発のビルド・更新の試験用アプリは別のフォルダ）
     ├── StoredJSON            そのフォルダに置く一覧の JSON の読み書き（1 件ずつ読み、読めないものだけ飛ばす。そのときは元のファイルを別名で残し、上書きで失わない。テストあり）
     ├── SaveLocation          保存したもの（画像・GIF・動画）を置く場所の決まり（保存先の中を種類ごと（Images・GIF・Videos）・月ごとに分ける。テストあり）
-    ├── FeedbackContext       不具合の報告・改善の依頼に自動で付ける情報の並べ方（いつも送る設定 → 使っている様子 → 初期値から変えた設定。中身は画面の言語によらず日本語。訳す前の日本語を引く LocalizedStringResource.japanese もここ。テストあり）
+    ├── FeedbackContext       不具合の報告・改善の依頼に自動で付ける情報の並べ方（いつも送る設定 → 使っている様子 → 初期値から変えた設定。中身は画面の言語によらず日本語。テストあり）
+    ├── Localization          画面の言葉を、決めた言語で引く（報告用の日本語 LocalizedStringResource.japanese・「開き直す」の案内を選んだ言語で出す localized(in:)）
     └── ViewHelpers           前に出ていなくても押せるビュー・マウスの追跡・角の丸い枠（framedBox）・ドラッグで窓を動かす所（WindowDragArea）
 
 PinshotTests/       画面に関係ない処理のテスト（make test）
@@ -208,12 +209,12 @@ Developer ID に登録しない前提で、[Sparkle](https://sparkle-project.org
 
 - 日本語が元の言語で、英語の訳を String Catalog（`Pinshot/Localizable.xcstrings`）に書く。キーは日本語の文そのもの。Info.plist の画面に出る文（マイクの許可の説明 `NSMicrophoneUsageDescription`）は `Pinshot/InfoPlist.xcstrings` で訳す
 - 画面の言語は、起動したときに Pinshot が決める（`InterfaceLanguage`。`main` の最初）。初めは「自動」で、Mac のいちばん上の言語が日本語なら日本語、ほかは英語。macOS に任せると、「ドイツ語、日本語」のように対応していない言語の次に日本語を置いた人も日本語になるので、決めた言語を、起動したときだけ効く設定（引数のドメイン。`UserDefaults.setVolatileDomain`。保存はしない）に入れる。起動の引数で `-AppleLanguages` を渡したとき（英語の画面を確かめるときなど）は、それを使う
-- 設定の「一般」→「言語」で、自動・日本語・English を選べる（`AppLanguage`）。選んだ言語は、アプリの設定の `AppleLanguages` に書く（自動なら消す）。macOS のシステム設定でアプリごとに選んだ言語と同じ置き場所なので、どちらで変えても食い違わない。macOS は起動したときに言語を決めるので、選んだ言語がいまの言語と違えば「開き直す」ボタンを出す（案内とボタンは、選んだ言語で出す。いまの画面の言語が読めない人が、自分の言語を選んだときにも読めるように。`locale` を決めて引く）。開き直すときは、新しい Pinshot を開いてからいまの Pinshot を終了し（終了するときに浮かせている画像を保存する）、新しい Pinshot は前の Pinshot が終わるのを待ってから動き始める（`AppRelaunch`。保存し終える前の画像を読まない・ショートカットやメニューバーのアイコンが 2 つ同時に動かないように。待っている間に終わるときは保存しない）。画面収録を許可したあとの「Pinshot を再起動」も同じ仕組みで開き直す
-- SwiftUI に文字をそのまま書いたところは自動で訳の対象になる。自前の部品（`SettingTitle`・`SettingsNote`・`OptionPicker`・履歴の部品・ツールバーの部品など）と選択肢の名前（`label`）は `LocalizedStringResource` で受け渡す。AppKit（メニュー・ポップアップの説明・ウィンドウの題名・ダイアログ・通知）と、`String` を返すところは `String(localized:)` で書く。訳の対象として書き出されるのは、リテラルを直接書いたときだけ
+- 設定の「一般」→「言語」で、自動・日本語・English を選べる（`AppLanguage`）。選んだ言語は、アプリの設定の `AppleLanguages` に書く（自動なら消す）。macOS のシステム設定でアプリごとに選んだ言語と同じ置き場所なので、どちらで変えても食い違わない。macOS は起動したときに言語を決めるので、選んだ言語がいまの言語と違えば「開き直す」ボタンを出す（案内とボタンは、選んだ言語で出す。いまの画面の言語が読めない人が、自分の言語を選んだときにも読めるように。`locale` を決めて引く `localized(in:)`。`Localization`）。開き直すときは、新しい Pinshot を開いてからいまの Pinshot を終了し（終了するときに浮かせている画像を保存する）、新しい Pinshot は前の Pinshot が終わるのを待ってから動き始める（`AppRelaunch`。保存し終える前の画像を読まない・ショートカットやメニューバーのアイコンが 2 つ同時に動かないように。待っている間に終わるときは保存しない）。画面収録を許可したあとの「Pinshot を再起動」も同じ仕組みで開き直す
+- SwiftUI に文字をそのまま書いたところは自動で訳の対象になる。自前の部品（`SettingTitle`・`SettingsNote`・`OptionPicker`・履歴の部品・ツールバーの部品など）と選択肢の名前（`label`）は `LocalizedStringResource` で受け渡す。AppKit（メニュー・ポップアップの説明・ウィンドウの題名・ダイアログ・通知）と、`String` を返すところは `String(localized:)` で書く。訳の対象として書き出されるのは、リテラルを直接書いたときだけ。訳さずにそのまま出す文字（訳したあとの `String`・記号）を受ける部品は、`hoverHint(verbatim:)`・`SegmentButton(verbatim:)` のように別の名前にする（同じ名前で `String` と `LocalizedStringResource` を重ねると、引数によっては `String` の方が選ばれ、リテラルが訳されないまま気づけないため）
 - 「3 枚」などの件数は、翻訳表の複数形の書き分けで英語の 1 image / 2 images を分ける（数が 2 つある「%lld 文字・%lld 行」は、置き換え（substitutions）で分ける）。語順が変わる文は、つなぎ合わせずに文ごと訳す
 - テストで流すファイル（`project.yml` の PinshotTests の sources）にも画面の言葉があるが、テストのバンドルには翻訳表を入れないので、テストでは画面の言葉がいつも日本語（翻訳表のキー）で返る。日本語の文を確かめるテストは、これを前提にしている（`InterfaceTextTests`）
 - アプリが付けて保存する名前は、画面の言語によらず決まった名前にする（2026-11-30 に作者と決めた）。保存先を種類ごとに分けるときのフォルダは `Images`・`GIF`・`Videos`、録画のファイル名は「Pinshot Recording 日付 時刻」（前の版の「画像」「動画」のフォルダ・「Pinshot 録画 …」のファイルは、そのまま残る）。画像のファイル名「Pinshot 日付 時刻」と、上げるときのファイル名は前から言語によらない
-- 不具合・改善の依頼の報告に付ける設定の一覧は、画面の言語によらず日本語のまま送る（作者が読むため）。選択肢の名前や件数は、`LocalizedStringResource.japanese`（日本語を指定して引く。翻訳表の元の言語なので、引数を埋めたキーの日本語が返る）を使う。言語を変えたときは「一般：言語」を送る。記録（Logger）も日本語のまま。Gyazo に渡す値・受け取る文も訳さない
+- 不具合・改善の依頼の報告に付ける設定の一覧は、画面の言語によらず日本語のまま送る（作者が読むため）。選択肢の名前や件数は、`LocalizedStringResource.japanese`（`Localization`。日本語を指定して引く。翻訳表の元の言語なので、引数を埋めたキーの日本語が返る）を使う。言語を変えたときは「一般：言語」を送る。記録（Logger）も日本語のまま。Gyazo に渡す値・受け取る文も訳さない
 - フォームの部品（FeedbackKit 0.1.5）は、アプリがいま使っている言語で出る。部品に翻訳表のバンドルが入ったので、署名の証明書をコマンドラインで渡すときは `CODE_SIGN_STYLE=Manual` も渡す（Makefile の `DEV_SIGN_FLAGS`・update-test.sh。Pinshelf と同じ）。渡さないと、部品のバンドルが自動の署名のまま「requires a development team」で止まる
 - Xcode の画面でビルドすると、翻訳表に新しい言葉が自動で足されるが、`make build`（xcodebuild）では足されない。言葉を足したり変えたりしたら `make l10n-check` を流し、出てきた言葉を英語の訳と一緒に翻訳表に書き足す
 - 更新の画面の説明は、`scripts/release-changes.md` の「**English:**」の行から後ろを英語の説明として、版の一覧に `xml:lang="ja"`・`xml:lang="en"` の 2 つの説明を載せる（`make-appcast.sh`）。Sparkle が使う人の言語に合うほうを選ぶ

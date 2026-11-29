@@ -180,6 +180,7 @@ targets:
       - path: Pinshot/App/AppInfo.swift
       - path: Pinshot/App/AppLanguage.swift
       - path: Pinshot/Support/FeedbackContext.swift
+      - path: Pinshot/Support/Localization.swift
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES

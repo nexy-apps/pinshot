@@ -25,7 +25,7 @@ struct QuickActionBar: View {
     /// ✙ のドラッグで動かす
     var move: () -> Void
     var endMove: () -> Void
-    var moveHelp = String(localized: "ドラッグで画像を移動")
+    var moveHelp: LocalizedStringResource = "ドラッグで画像を移動"
 
     private static let editHelp: LocalizedStringResource = "編集する（ダブルクリック・⌘E でも入れる）"
 

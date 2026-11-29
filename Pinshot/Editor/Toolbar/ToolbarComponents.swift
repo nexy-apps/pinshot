@@ -232,7 +232,7 @@ struct SegmentButton<Label: View>: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .hoverHint(String(localized: hint))
+        .hoverHint(hint)
         .hoverRole()
     }
 }
@@ -251,11 +251,10 @@ extension SegmentButton where Label == SegmentTextLabel {
         }
     }
 
-    /// 文字を訳さずにそのまま出すセグメント（記号だけの選択肢や、ほかのファイルの String の名前）
-    @_disfavoredOverload
+    /// 文字を訳さずにそのまま出すセグメント（記号だけの選択肢や、訳したあとの String の名前）
     init(
         symbol: String? = nil,
-        text: String,
+        verbatim text: String,
         hint: LocalizedStringResource,
         isSelected: Bool,
         action: @escaping @MainActor () -> Void
@@ -321,7 +320,7 @@ struct ToolbarIconButton: View {
         .buttonStyle(.plain)
         .disabled(!isEnabled)
         .opacity(isEnabled ? 1 : 0.35)
-        .hoverHint(String(localized: hint))
+        .hoverHint(hint)
         .hoverRole(isEnabled ? .pressable : .inactive)
     }
 }

@@ -23,13 +23,13 @@ struct GeneralSettingsView: View {
                     let next = InterfaceLanguage.next(for: language)
                     HStack(alignment: .firstTextBaseline) {
                         Label {
-                            Text(verbatim: Self.text("Pinshot を開き直すと、選んだ言語になります。", in: next))
+                            Text(verbatim: LocalizedStringResource("Pinshot を開き直すと、選んだ言語になります。").localized(in: next))
                         } icon: {
                             Image(systemName: "arrow.clockwise.circle.fill")
                         }
                         .font(.callout)
                         Spacer()
-                        Button(Self.text("開き直す", in: next)) { AppRelaunch.relaunch() }
+                        Button(LocalizedStringResource("開き直す").localized(in: next)) { AppRelaunch.relaunch() }
                             .hoverRole()
                     }
                 }
@@ -133,13 +133,6 @@ struct GeneralSettingsView: View {
         }
         // 最後に確かめた日時などを、開いたときに聞き直す
         .onAppear { updates.refresh() }
-    }
-
-    /// 言葉を、決めた言語（「ja」か「en」）で引く（いまの画面の言語によらない）
-    private static func text(_ resource: LocalizedStringResource, in language: String) -> String {
-        var resource = resource
-        resource.locale = Locale(identifier: language)
-        return String(localized: resource)
     }
 
     /// 選んだ言語が、いま出ている言語と違うか（違えば、開き直すと切り替わる）
