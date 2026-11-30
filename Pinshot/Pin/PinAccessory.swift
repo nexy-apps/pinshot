@@ -13,7 +13,7 @@ final class PinAccessory {
         case topLeftOutside
     }
 
-    private let panel: OverlayPanel
+    private let panel: PinAccessoryPanel
     private let container: HoverTrackingView
     private weak var parent: NSWindow?
     private let placement: Placement
@@ -40,7 +40,7 @@ final class PinAccessory {
         content.frame = container.bounds
         content.autoresizingMask = [.width, .height]
         container.addSubview(content)
-        panel = OverlayPanel(contentRect: container.frame, level: parent.level, hasShadow: false)
+        panel = PinAccessoryPanel(contentRect: container.frame, level: parent.level, hasShadow: false)
         panel.animationBehavior = .none
         panel.ignoresMouseEvents = passesClicks
         panel.contentView = container
@@ -59,11 +59,15 @@ final class PinAccessory {
         hideTask = nil
         guard let parent else { return }
         place(around: anchor ?? parent.frame)
-        panel.level = parent.level
+        if panel.level != parent.level { panel.level = parent.level }
         if panel.parent == nil {
             parent.addChildWindow(panel, ordered: .above)
         }
-        panel.orderFront(nil)
+        // 出ていないときだけ、画像のすぐ上に置く。orderFront は使わない（子ウィンドウを前に出すと、親の画像ごと前に出てしまい、
+        // マウスを乗せただけで後ろの画像が前に来るため。重なりの順番は、押したときだけ変える）
+        if !panel.isVisible {
+            panel.order(.above, relativeTo: parent.windowNumber)
+        }
     }
 
     /// 出すか隠すかを決める。hideDelay があれば少し待ってから隠す（画像から部品へマウスを動かす間に消えないように）
