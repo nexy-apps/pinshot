@@ -1,5 +1,16 @@
 import AppKit
 
+/// 画像の外に出す部品（閉じるボタン・操作バーなど）を載せるウィンドウ。画像のウィンドウの子ウィンドウにする
+final class PinAccessoryPanel: OverlayPanel {
+    /// 部品を押したら、親の画像のウィンドウごと前に出す（画像を押したときと同じ）
+    override func sendEvent(_ event: NSEvent) {
+        if event.isPress {
+            parent?.orderFrontRegardless()
+        }
+        super.sendEvent(event)
+    }
+}
+
 /// 部品（閉じるボタン・操作バー・お知らせ・書き込みのバー）を、画像の外に出すウィンドウ（閉じるボタンと操作バーはいつも、ほかは画像が小さくて中に入らないとき）。
 /// 画像のウィンドウの子ウィンドウにして、画像と一緒に動かす。置き場所は部品ごとに決まっていて、画面の端では反対側に回す
 @MainActor
