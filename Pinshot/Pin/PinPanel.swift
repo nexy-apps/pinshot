@@ -15,24 +15,20 @@ final class PinPanel: OverlayPanel {
 
     /// 画像を押したら、その画像を前に出す（重なりの順番は、マウスを乗せたときやキーになったときではなく、押したときだけ変える）
     override func sendEvent(_ event: NSEvent) {
-        if Self.pressEvents.contains(event.type) {
+        if event.isPress {
             orderFrontRegardless()
         }
         super.sendEvent(event)
     }
-
-    /// 前に出すきっかけにする、押す操作
-    static let pressEvents: Set<NSEvent.EventType> = [.leftMouseDown, .rightMouseDown, .otherMouseDown]
 }
 
-/// 画像の外に出す部品（閉じるボタン・操作バーなど）を載せるウィンドウ。画像のウィンドウの子ウィンドウにする
-final class PinAccessoryPanel: OverlayPanel {
-    /// 部品を押したら、親の画像のウィンドウごと前に出す（画像を押したときと同じ）
-    override func sendEvent(_ event: NSEvent) {
-        if PinPanel.pressEvents.contains(event.type) {
-            parent?.orderFrontRegardless()
+extension NSEvent {
+    /// マウスのボタンを押した（左・右・ほかのボタン）。浮かせた画像を前に出すきっかけにする
+    var isPress: Bool {
+        switch type {
+        case .leftMouseDown, .rightMouseDown, .otherMouseDown: true
+        default: false
         }
-        super.sendEvent(event)
     }
 }
 
