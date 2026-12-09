@@ -1,10 +1,16 @@
-## この版の変更（0.3.3）
+## この版の変更（0.3.4）
 
 <!-- 出すたびに、この版の変更に書き直す（make publish が、リリースの説明の先頭と、アプリの中の更新の画面に入れる） -->
 <!-- 書き方は Pin シリーズで共通（共通のノート「Pinシリーズの決まり」の 7 の節）：小見出しは「新しいこと → 変えたこと → 直したこと」のうちあるものだけ。各行は「**一言。** くわしい説明」。最後に **English:** で変更だけを短く（この行から後ろは、英語の人のアプリの更新の画面にも出る）。更新のしかた・「設定は残る」は書かない（release-notes.md にある） -->
 
+### 変えたこと
+
+- **画面の言葉・英語訳・操作の整合を整えました。** 複数選択したときのボタン表示やメニュー・設定画面の表記ゆれを整え、ショートカット一覧やメニューに特殊キー（Space・矢印・ファンクションキーなど）も表示されるようにしました
+- **アプリ全体の内部設計を整理し、安定性と処理効率を改善しました。** 書き込みがない画像の書き出しや画像エフェクトの無駄な処理を減らし、状態の管理や並行処理の安全性を高めました
+
 ### 直したこと
 
-- **画像を 2 枚以上浮かせているとき、マウスを乗せただけで後ろの画像が前に出てこないようにしました。** 重なりの順番は、画像を押したときだけ変わります。後ろの画像の閉じるボタンや操作バーを押したときも、その画像が前に出ます
+- **文字サイズの手入力や編集操作での不具合を直しました。** 無効な文字（`nan` など）を入れたときの不具合や、`24 pt` のような入力が拒否される問題を修正しました。書き込みの選択時や文字マーカーの行位置変更で意図せずスタイルが変わってしまう不具合も直しています
+- **録画・履歴・文字読み取り・アップロードまわりの競合や細かな不備を直しました。** 文字読み取りの連続実行、複数枚の画像ドラッグ、GIF 作成や履歴の保存・削除、カラーパネルや設定画面の操作で起きやすかった不整合を解消しました
 
-**English:** When you have two or more pinned images, hovering over one no longer brings it to the front. The stacking order now changes only when you click an image (or its close button or action bar).
+**English:** Fixed edge-case crashes and inconsistencies in font size input, selection/text-marker styling, OCR, recording/GIF handling, history management, and settings UI. Also refined English/Japanese UI wording, special-key shortcut labels, export performance, and internal concurrency safety.
