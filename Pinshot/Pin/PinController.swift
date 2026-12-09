@@ -1,6 +1,5 @@
 import AppKit
 import Combine
-import SwiftUI
 
 /// 浮かせた画像 1 枚ぶんの操作（拡大縮小・透明度・編集モード・コピー・保存）
 @MainActor
@@ -18,10 +17,16 @@ final class PinController: NSObject, NSWindowDelegate {
     /// 編集ツールバー（編集モードの間だけ出す）
     private let toolbar: PinToolbarController
     private(set) var zoom: CGFloat = 1 {
-        // 操作バー・ツールバーの拡大率の表示に知らせる
-        didSet { appearance.zoom = Double(zoom) }
+        // 操作バー・ツールバーの拡大率の表示と背景ビューの倍率を同期する
+        didSet {
+            appearance.zoom = Double(zoom)
+            backdrop.zoom = zoom
+        }
     }
     private var cancellables = Set<AnyCancellable>()
+    /// 実行中の文字読み取り（新しく始めたとき・閉じるときに前のものを止める）
+    var textRecognitionTask: Task<Void, Never>?
+    var textRecognitionGeneration = 0
 
     /// この画像だけ最前面の設定を変えているとき（nil なら設定に従う）
     private var onTopOverride: Bool?
@@ -49,11 +54,20 @@ final class PinController: NSObject, NSWindowDelegate {
     let id: UUID
 
     /// restoring: 閉じた画像・終了前の画像を戻すときの状態（書き込み・トリミング・背景・最前面の設定を引き継ぐ）
-    init(id: UUID = UUID(), image: CGImage, imageSize: CGSize, frame: NSRect, zoom: CGFloat = 1, restoring: SavedPin? = nil) {
+    init(
+        id: UUID = UUID(),
+        image: CGImage,
+        imageSize: CGSize,
+        frame: NSRect,
+        zoom: CGFloat = 1,
+        opacity: CGFloat? = nil,
+        restoring: SavedPin? = nil
+    ) {
         self.id = id
         let state = EditorState()
         self.state = state
-        self.appearance = PinAppearance(opacity: AppSettings.shared.defaultOpacity, zoom: Double(zoom))
+        let initialOpacity = min(max(opacity ?? AppSettings.shared.defaultOpacity, 0.1), 1)
+        self.appearance = PinAppearance(opacity: initialOpacity, zoom: Double(zoom))
         let panel = PinPanel(contentRect: frame)
         self.panel = panel
         self.canvas = PinCanvasView(image: image, imageSize: imageSize, state: state)
@@ -79,10 +93,23 @@ final class PinController: NSObject, NSWindowDelegate {
         panel.delegate = self
         // 背景を付ける設定なら、画像の位置はそのままで、まわりに余白を広げる
         applyBackdrop()
-        panel.alphaValue = AppSettings.shared.defaultOpacity
+        panel.alphaValue = initialOpacity
         applyLevel()
 
         observeChanges()
+    }
+
+    /// 閉じた画像・保存されたセッションから復元する
+    convenience init(restoring saved: SavedPin, image: CGImage) {
+        self.init(
+            id: saved.id,
+            image: image,
+            imageSize: saved.imageSize,
+            frame: saved.frame,
+            zoom: saved.zoom,
+            opacity: saved.opacity,
+            restoring: saved
+        )
     }
 
     /// 編集の状態・設定が変わったら、画像とツールバーに反映する
@@ -93,21 +120,9 @@ final class PinController: NSObject, NSWindowDelegate {
             .sink { [weak self] _ in self?.canvas.toolDidChange() }
             .store(in: &cancellables)
         // 色・太さ・各ツールのオプションを変えたら、入力中の文字・選んでいる書き込みに、変えた項目だけを反映する
-        Publishers.MergeMany([
-            state.$color.dropFirst().map { _ in StyleAspects.color }.eraseToAnyPublisher(),
-            state.$opacity.dropFirst().map { _ in StyleAspects.opacity }.eraseToAnyPublisher(),
-            state.$lineWidths.dropFirst().map { _ in StyleAspects.lineWidth }.eraseToAnyPublisher(),
-            state.$rectangleStyle.dropFirst().map { _ in StyleAspects.rectangle }.eraseToAnyPublisher(),
-            state.$ellipseStyle.dropFirst().map { _ in StyleAspects.ellipse }.eraseToAnyPublisher(),
-            state.$arrowStyle.dropFirst().map { _ in StyleAspects.arrow }.eraseToAnyPublisher(),
-            state.$counterSize.dropFirst().map { _ in StyleAspects.counter }.eraseToAnyPublisher(),
-            state.$counterStyle.dropFirst().map { _ in StyleAspects.counter }.eraseToAnyPublisher(),
-            state.$textStyle.dropFirst().map { _ in StyleAspects.text }.eraseToAnyPublisher(),
-            state.$textMarkStyle.dropFirst().map { _ in StyleAspects.textMark }.eraseToAnyPublisher(),
-        ])
-        .receive(on: DispatchQueue.main)
-        .sink { [weak self] aspects in self?.canvas.applyStyleToSelection(aspects: aspects) }
-        .store(in: &cancellables)
+        state.styleChange
+            .sink { [weak self] aspects in self?.canvas.applyStyleToSelection(aspects: aspects) }
+            .store(in: &cancellables)
 
         // ツールや選択が変わったら、前の説明は消す（消えたボタンの説明が残らないように）。
         // 2 行目も、背景のオプションからツールのオプションに戻す
@@ -125,16 +140,26 @@ final class PinController: NSObject, NSWindowDelegate {
         }
         .store(in: &cancellables)
         // 文字の大きさは、入力中の文字にもすぐ反映する
-        state.$fontSize
-            .dropFirst()
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in self?.canvas.fontSizeDidChange() }
+        state.fontSizeChange
+            .sink { [weak self] in self?.canvas.fontSizeDidChange() }
             .store(in: &cancellables)
-        // ツールバーの大きさが変わったら（オプションの行が増えた・減ったなど）並べ直す
-        state.objectWillChange
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in self?.toolbar.fitSize() }
-            .store(in: &cancellables)
+        // ツールバーの大きさが変わる項目（オプション行の出入り・幅の変化）だけを見張って並べ直す
+        Publishers.MergeMany([
+            state.$tool.dropFirst().map { _ in () }.eraseToAnyPublisher(),
+            state.$selectionTool.dropFirst().map { _ in () }.eraseToAnyPublisher(),
+            state.$isEditingText.dropFirst().map { _ in () }.eraseToAnyPublisher(),
+            state.$showsBackdropOptions.dropFirst().map { _ in () }.eraseToAnyPublisher(),
+            state.$backdropDecoration.dropFirst().map(\.isEnabled).removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
+            state.$arrowStyle.dropFirst().map(\.hasHeads).removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
+            state.$textMarkStyle.dropFirst().map(\.kind).removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
+            state.$textStyle.dropFirst().removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
+            state.$counterStyle.dropFirst().removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
+            state.$fontSize.dropFirst().removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
+            state.$nextCounterNumber.dropFirst().removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
+        ])
+        .receive(on: DispatchQueue.main)
+        .sink { [weak self] _ in self?.toolbar.fitSize() }
+        .store(in: &cancellables)
         // ツールバーを切り離す・画像に付ける
         state.$isDetached
             .dropFirst()
@@ -142,23 +167,38 @@ final class PinController: NSObject, NSWindowDelegate {
             .sink { [weak self] _ in self?.toolbar.applyAttachment() }
             .store(in: &cancellables)
 
-        // 設定（× ボタンの出し方・影）を変えたら、浮かせている画像にもすぐ反映する
-        AppSettings.shared.objectWillChange
+        // この画像に関わる設定（× ボタン・操作バー・影・最前面・背景初期値）が変わったときだけ反映する
+        let appSettings = AppSettings.shared
+        Publishers.Merge3(
+            appSettings.$closeButtonMode.dropFirst().map { _ in () },
+            appSettings.$showsQuickActions.dropFirst().map { _ in () },
+            appSettings.$annotationShadow.dropFirst().map { _ in () }
+        )
+        .receive(on: DispatchQueue.main)
+        .sink { [weak self] _ in self?.canvas.updateChrome() }
+        .store(in: &cancellables)
+
+        appSettings.$alwaysOnTop
+            .dropFirst()
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in
-                self?.canvas.updateChrome()
-                self?.applyLevel()
-                self?.state.followBackdropSettings(AppSettings.shared.exportDecoration)
-            }
+            .sink { [weak self] _ in self?.applyLevel() }
+            .store(in: &cancellables)
+
+        appSettings.$exportDecoration
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] decoration in self?.state.followBackdropSettings(decoration) }
             .store(in: &cancellables)
 
         // 背景の有無・見た目が変わったら反映する（ツールバー・右クリック・設定のどれから変えても）
-        state.$backdropShown.combineLatest(state.$backdropDecoration)
+        state.$backdropDecoration
             .dropFirst()
+            .removeDuplicates()
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.applyBackdrop() }
             .store(in: &cancellables)
-        state.$backdropShown
+        state.$backdropDecoration
+            .map(\.isEnabled)
             .dropFirst()
             .removeDuplicates()
             .receive(on: DispatchQueue.main)
@@ -190,7 +230,6 @@ final class PinController: NSObject, NSWindowDelegate {
         let newPadding = showsBackdrop ? decoration.padding.points : 0
         let contentFrame = contentScreenFrame
         backdrop.decoration = showsBackdrop ? decoration : nil
-        backdrop.zoom = zoom
         guard abs(newPadding - appliedPadding) > 0.01 else {
             backdrop.needsLayout = true
             return
@@ -198,7 +237,7 @@ final class PinController: NSObject, NSWindowDelegate {
         appliedPadding = newPadding
         panel.setFrame(contentFrame.insetBy(dx: -newPadding * zoom, dy: -newPadding * zoom), display: true)
         backdrop.needsLayout = true
-        toolbar.layout()
+        relayoutAttachedParts()
     }
 
     func setBackdropShown(_ shown: Bool) {
@@ -235,6 +274,8 @@ final class PinController: NSObject, NSWindowDelegate {
     }
 
     func close() {
+        textRecognitionTask?.cancel()
+        textRecognitionTask = nil
         canvas.commitPendingText()
         canvas.textResultPopover?.close()
         toolbar.hide()
@@ -285,6 +326,7 @@ final class PinController: NSObject, NSWindowDelegate {
     func setEditing(_ editing: Bool) {
         guard state.isEditing != editing else { return }
         if !editing {
+            canvas.cancelInteraction()
             canvas.commitPendingText()
         }
         state.isEditing = editing
@@ -306,25 +348,32 @@ final class PinController: NSObject, NSWindowDelegate {
         CaptureHistoryWindowController.shared.show()
     }
 
-    private func makeToolbarActions() -> ToolbarActions {
-        ToolbarActions(
-            undo: { [weak self] in self?.canvas.undo() },
-            redo: { [weak self] in self?.canvas.redo() },
+    /// よく使う操作（操作バー・ツールバー共通）
+    func makeQuickActions() -> PinQuickActions {
+        PinQuickActions(
+            setOpacity: { [weak self] value in self?.setOpacity(CGFloat(value)) },
+            setZoom: { [weak self] value in self?.setZoom(CGFloat(value)) },
             copy: { [weak self] in self?.copyToPasteboard() },
             save: { [weak self] in self?.save() },
             copyText: { [weak self] in self?.copyRecognizedText() },
             copyLink: { [weak self] in self?.uploadAndCopyLink() },
-            done: { [weak self] in self?.setEditing(false) },
-            setOpacity: { [weak self] value in self?.setOpacity(CGFloat(value)) },
-            setZoom: { [weak self] value in self?.setZoom(CGFloat(value)) },
-            openHistory: { [weak self] in self?.openHistory() },
             more: { [weak self] in self?.showMoreMenu() },
-            setTextMarkLinePosition: { [weak self] position in
-                self?.state.textMarkStyle.linePosition = position
-                self?.canvas.unifyTextMarkLinePosition(position)
-            },
+            openHistory: { [weak self] in self?.openHistory() },
             move: { [weak self] in self?.moveWithHandle() },
             endMove: { [weak self] in self?.endMoveWithHandle() }
+        )
+    }
+
+    private func makeToolbarActions() -> ToolbarActions {
+        ToolbarActions(
+            quick: makeQuickActions(),
+            undo: { [weak self] in self?.canvas.undo() },
+            redo: { [weak self] in self?.canvas.redo() },
+            done: { [weak self] in self?.setEditing(false) },
+            setTextMarkLinePosition: { [weak self] position in
+                self?.state.setTextMarkLinePosition(position)
+                self?.canvas.unifyTextMarkLinePosition(position)
+            }
         )
     }
 
@@ -334,6 +383,15 @@ final class PinController: NSObject, NSWindowDelegate {
     }
 
     // MARK: - 移動
+
+    /// ドラッグでウィンドウを動かし、終了後に付随部品の位置とカーソルを戻す
+    func dragWindow(with event: NSEvent) {
+        HoverRole.movable.draggingCursor.set()
+        panel.performDrag(with: event)
+        windowDidFinishMoving()
+        canvas.updateCursor()
+        backdrop.updateCursorIfOutsideContent()
+    }
 
     /// 操作バーの ✙ のドラッグで動かす（編集中でツールバーを切り離しているときはツールバーだけ、そのほかは画像ごと）
     func moveWithHandle() {
@@ -349,7 +407,7 @@ final class PinController: NSObject, NSWindowDelegate {
     func moveBy(dx: CGFloat, dy: CGFloat) {
         let origin = panel.frame.origin
         panel.setFrameOrigin(NSPoint(x: origin.x + dx, y: origin.y + dy))
-        toolbar.layout()
+        relayoutAttachedParts()
     }
 
     /// 画面から外れていたら、見える画面の中に戻す（ディスプレイを外したときなど）
@@ -364,14 +422,13 @@ final class PinController: NSObject, NSWindowDelegate {
         let fit = min(1, target.width * 0.9 / frame.width, target.height * 0.9 / frame.height)
         if fit < 1 {
             zoom *= fit
-            backdrop.zoom = zoom
         }
         let size = NSSize(width: frame.width * fit, height: frame.height * fit)
         panel.setFrame(
             NSRect(x: target.midX - size.width / 2, y: target.midY - size.height / 2, width: size.width, height: size.height),
             display: true
         )
-        toolbar.layout()
+        relayoutAttachedParts()
     }
 
     // MARK: - 拡大縮小・トリミング・透明度
@@ -423,9 +480,8 @@ final class PinController: NSObject, NSWindowDelegate {
         let newSize = CGSize(width: size.width * newZoom, height: size.height * newZoom)
         let origin = NSPoint(x: anchor.x - fx * newSize.width, y: anchor.y - fy * newSize.height)
         zoom = newZoom
-        backdrop.zoom = newZoom
         panel.setFrame(NSRect(origin: origin, size: newSize), display: true)
-        toolbar.layout()
+        relayoutAttachedParts()
         canvas.showHUD(newZoom.percentText)
     }
 
@@ -436,7 +492,7 @@ final class PinController: NSObject, NSWindowDelegate {
         let top = frame.maxY - (new.minY - old.minY) * zoom
         let size = NSSize(width: (new.width + appliedPadding * 2) * zoom, height: (new.height + appliedPadding * 2) * zoom)
         panel.setFrame(NSRect(x: x, y: top - size.height, width: size.width, height: size.height), display: true)
-        toolbar.layout()
+        relayoutAttachedParts()
     }
 
     /// showsHUD: 「不透明度 80%」を出す（戻すときなど、出さないこともある）

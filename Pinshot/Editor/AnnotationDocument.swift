@@ -13,8 +13,8 @@ struct AnnotationDocument {
     private(set) var cropRect: CGRect
 
     private var history = EditHistory()
-    /// 色・大きさなどを続けて変えているときの、まとめる相手（最後に変えた書き込みと時刻）
-    private var coalescing: (id: UUID, time: Date)?
+    /// 色・大きさなどを続けて変えているときの、まとめる相手（最後に変えた書き込みの集合と時刻）
+    private var coalescing: (ids: Set<UUID>, time: Date)?
     /// ドラッグ・文字の直しなど、終わったときに 1 回だけ積む変更を始めたときの状態
     private var changeStart: EditSnapshot?
 
@@ -117,7 +117,7 @@ struct AnnotationDocument {
     }
 
     /// ids の書き込みを transform で作り直す（変わったものだけ）。何か変わったら true。
-    /// 同じ書き込み（ids の先頭）を interval 秒以内に続けて変えたときは、最初の状態だけを「元に戻す」に残す
+    /// 同じ書き込みの集合（ids）を interval 秒以内に続けて変えたときは、最初の状態だけを「元に戻す」に残す
     /// （カラーパネルで色を動かし続けたときなど）
     @discardableResult
     mutating func update(
@@ -130,9 +130,10 @@ struct AnnotationDocument {
             let updated = transform(annotations[index])
             return updated == annotations[index] ? nil : (index, updated)
         }
-        guard !changes.isEmpty, let key = ids.first else { return false }
+        let key = Set(ids)
+        guard !changes.isEmpty, !key.isEmpty else { return false }
         let isContinuing = changeStart == nil
-            && (coalescing.map { $0.id == key && now.timeIntervalSince($0.time) < interval } ?? false)
+            && (coalescing.map { $0.ids == key && now.timeIntervalSince($0.time) < interval } ?? false)
         if !isContinuing {
             record()
         }
@@ -185,17 +186,20 @@ struct AnnotationDocument {
 
     /// 変更の途中で、同じ id の書き込みを置き換える（ないときは何もしない）
     mutating func replace(_ annotation: Annotation) {
+        assert(changeStart != nil, "beginChange() の内側で呼ぶこと")
         guard let index = index(of: annotation.id) else { return }
         annotations[index] = annotation
     }
 
     /// 変更の途中で、書き込みを取り出す（書いた文字を直している間は、元の文字を描かないため）
     mutating func takeOut(at index: Int) -> Annotation {
-        annotations.remove(at: index)
+        assert(changeStart != nil, "beginChange() の内側で呼ぶこと")
+        return annotations.remove(at: index)
     }
 
     /// 変更の途中で、書き込みを入れる（位置は範囲に収める）
     mutating func insert(_ annotation: Annotation, at index: Int) {
+        assert(changeStart != nil, "beginChange() の内側で呼ぶこと")
         annotations.insert(annotation, at: min(max(index, 0), annotations.count))
     }
 

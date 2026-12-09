@@ -95,10 +95,11 @@ final class RecognizedTextPopoverModel: ObservableObject {
         return EditableText.fittingHeight(for: text, width: boxWidth) + Self.editorPadding * 2
     }
 
-    /// 文字の欄の高さ（文字に合わせる。多いときは上限で止めてスクロール）
-    var editorHeight: CGFloat { min(max(fittingEditorHeight, 56), maxEditorHeight) }
-    /// 欄に収まらず、スクロールしないと全部見えないか
-    var needsScroll: Bool { fittingEditorHeight > maxEditorHeight }
+    /// 文字の欄の高さとスクロールの要否を 1 回の計測で決める
+    var editorLayout: (height: CGFloat, needsScroll: Bool) {
+        let fitting = fittingEditorHeight
+        return (min(max(fitting, 56), maxEditorHeight), fitting > maxEditorHeight)
+    }
 
     /// コピーする。直していれば、履歴の文字も直したものに更新してからコピーする
     func copy() {
@@ -131,12 +132,13 @@ private struct RecognizedTextPopoverView: View {
     @ObservedObject var settings = AppSettings.shared
 
     var body: some View {
+        let editorLayout = model.editorLayout
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Label("読み取った文字", systemImage: "text.viewfinder")
                     .font(.headline)
                 // 多いときは、スクロールで続きがあることも出す
-                Text(model.needsScroll ? String(localized: "\(TextHistoryRules.countText(model.text))・スクロールで続き") : TextHistoryRules.countText(model.text))
+                Text(editorLayout.needsScroll ? String(localized: "\(TextHistoryRules.countText(model.text))・スクロールで続き") : TextHistoryRules.countText(model.text))
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -155,7 +157,7 @@ private struct RecognizedTextPopoverView: View {
                 EditableTextMenuItem(title: String(localized: "全文をコピー"), symbol: "doc.on.doc") { model.copy() },
             ])
                 .padding(RecognizedTextPopoverModel.editorPadding)
-                .frame(height: model.editorHeight)
+                .frame(height: editorLayout.height)
                 .framedBox(fill: Color(nsColor: .textBackgroundColor))
             status
             HStack(spacing: 8) {

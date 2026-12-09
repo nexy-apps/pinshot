@@ -46,7 +46,7 @@ struct GeneralSettingsView: View {
                     Text(AppSettings.captureUILabel(detailed: false)).tag(false)
                     Text(AppSettings.captureUILabel(detailed: true)).tag(true)
                 } label: {
-                    SettingTitle("範囲を選ぶ画面", info: "シンプル：画面はそのままで、カーソルの横に座標を出します。\nくわしく：画面を暗くして、ルーペと十字線を出します。1 ピクセル単位で合わせたいときに。")
+                    SettingTitle("範囲を選ぶ画面", info: "シンプル：画面はそのままで、カーソルの横に座標を出します。\n詳しく：画面を暗くして、ルーペと十字線を出します。1 ピクセル単位で合わせたいときに。")
                 }
                 .pickerStyle(.segmented)
                 Toggle("撮ったら（録画は止めたら）、クリップボードにもコピーする", isOn: $settings.copyAfterCapture)
@@ -75,9 +75,9 @@ struct GeneralSettingsView: View {
             } footer: {
                 if !permission.granted, permission.requested {
                     HStack {
-                        SettingsNote("システム設定で Pinshot をオンにしたら、Pinshot を再起動してください。")
+                        SettingsNote("システム設定で Pinshot をオンにしたら、Pinshot を開き直してください。")
                         Spacer()
-                        Button("Pinshot を再起動") { AppRelaunch.relaunch() }
+                        Button("Pinshot を開き直す") { AppRelaunch.relaunch() }
                             .controlSize(.small)
                             .hoverRole()
                     }
@@ -97,7 +97,7 @@ struct GeneralSettingsView: View {
             Section {
                 LabeledContent("バージョン") {
                     HStack(spacing: 10) {
-                        Text(AppSupport.versionText)
+                        Text(Bundle.main.versionText)
                         // 更新の機能を使えるビルドだけ（公開鍵の入っていないビルドでは、版だけを出す）
                         if updates.isAvailable {
                             Button("アップデートを確認…") { updates.check() }
@@ -131,8 +131,21 @@ struct GeneralSettingsView: View {
                 }
             }
         }
-        // 最後に確かめた日時などを、開いたときに聞き直す
-        .onAppear { updates.refresh() }
+        // 最後に確かめた日時・ログイン項目・言語設定を、開いたときとウィンドウ復帰時に聞き直す
+        .onAppear { refreshExternalState() }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
+            refreshExternalState()
+        }
+    }
+
+    /// システム設定で変えられる項目（言語・ログイン項目・更新状態）を再同期する
+    private func refreshExternalState() {
+        let latestLanguage = InterfaceLanguage.setting.value
+        if language != latestLanguage {
+            language = latestLanguage
+        }
+        loginItem.refresh()
+        updates.refresh()
     }
 
     /// 選んだ言語が、いま出ている言語と違うか（違えば、開き直すと切り替わる）
@@ -177,6 +190,13 @@ final class LoginItemModel: ObservableObject {
 
     /// いま、ログイン時に起動するようになっているか（システム設定で変えられることもあるので、使うたびに macOS に聞く）
     static var isEnabledNow: Bool { SMAppService.mainApp.status == .enabled }
+
+    func refresh() {
+        let current = Self.isEnabledNow
+        if isEnabled != current {
+            isEnabled = current
+        }
+    }
 
     func set(_ enabled: Bool) {
         do {

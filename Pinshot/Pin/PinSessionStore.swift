@@ -1,10 +1,12 @@
 import AppKit
+import os
 
 /// 浮かせていた画像を、終了・再起動のあとも戻すための保存先（~/Library/Application Support/Pinshot/Pins）。
 /// 画像は 1 枚ごとの PNG（一度書けば変わらない）、状態（書き込み・位置・拡大率など）は session.json に書く
 @MainActor
 final class PinSessionStore {
     static let shared = PinSessionStore()
+    private static let logger = Logger(pinshot: "pins")
 
     private let folder = AppFolders.pins
     private var sessionURL: URL { folder.appendingPathComponent("session.json") }
@@ -17,9 +19,7 @@ final class PinSessionStore {
     /// wait: 書き終えるまで待つ（終了するとき）
     func save(_ session: SavedPinSession, images: [String: (image: CGImage, size: CGSize)], wait: Bool) {
         guard let data = try? JSONEncoder().encode(session) else { return }
-        let fileManager = FileManager.default
-        let missing = images.filter { !fileManager.fileExists(atPath: folder.appendingPathComponent($0.key).path) }
-        guard data != lastSaved || !missing.isEmpty else {
+        guard data != lastSaved else {
             // 変わっていなくても、終了するときは、先に予約した書き込みが終わるまで待つ
             if wait { io.sync {} }
             return
@@ -28,16 +28,16 @@ final class PinSessionStore {
         let folder = folder
         let sessionURL = sessionURL
         let keep = session.imageFileNames
-        // 裏の列（io）で動かすので @Sendable にする（Swift の並行処理のチェックで警告にならないように）
+        // 裏の列（io）で動かすので @Sendable にする（fileExists 判定もこの列で行い、clear() との競合やメインスレッド I/O を防ぐ）
         let work: @Sendable () -> Void = {
             let fileManager = FileManager.default
-            try? fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
-            for (name, item) in missing {
-                if let png = ImageExporter.pngData(item.image, pointSize: item.size) {
-                    try? png.write(to: folder.appendingPathComponent(name), options: .atomic)
+            for (name, item) in images {
+                let target = folder.appendingPathComponent(name)
+                if !fileManager.fileExists(atPath: target.path), let png = ImageExporter.pngData(item.image, pointSize: item.size) {
+                    StoredJSON.write(png, to: target)
                 }
             }
-            try? data.write(to: sessionURL, options: .atomic)
+            StoredJSON.write(data, to: sessionURL)
             // もう使わない画像（閉じた画像の 10 枚を超えた分など）を消す
             let files = (try? fileManager.contentsOfDirectory(atPath: folder.path)) ?? []
             for file in files where file.hasSuffix(".png") && !keep.contains(file) {
@@ -88,9 +88,9 @@ final class PinSessionStore {
             for url in existing where url.pathExtension == "png" {
                 try? fileManager.copyItem(at: url, to: backup.appendingPathComponent(url.lastPathComponent))
             }
-            NSLog("Pinshot: 読めないところがあった浮かせていた画像の状態を \(backup.lastPathComponent) に残しました")
+            Self.logger.notice("読めないところがあった浮かせていた画像の状態を \(backup.lastPathComponent, privacy: .public) に残しました")
         } catch {
-            NSLog("Pinshot: 読めなかった浮かせていた画像の状態を残せませんでした: \(error.localizedDescription)")
+            Self.logger.error("読めなかった浮かせていた画像の状態を残せませんでした: \(error.localizedDescription, privacy: .public)")
         }
     }
 

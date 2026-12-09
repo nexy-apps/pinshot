@@ -1,10 +1,13 @@
 import Foundation
+import os
 
 /// アプリが残す一覧と状態の JSON（撮った画像・読み取った文字・上げたものの履歴と、浮かせていた画像）を読み書きする決まり。
 /// どれも、読めなかったときに次の保存で上書きして中身を失わないよう、同じ決まりにそろえる（テストで確かめる）。
 /// - 配列は 1 件ずつ読み、読めないもの（壊れた・新しい版で足した種類など）だけを飛ばす（1 件のせいで全部を失わない）
 /// - 読めないものがあったときは、元のファイルを同じフォルダに別名（〜.unreadable-日時.json）で写して残す
 enum StoredJSON {
+    private static let logger = Logger(pinshot: "storage")
+
     /// 読んだ配列と、読めずに飛ばした数
     struct Loaded<Element> {
         var elements: [Element]
@@ -44,7 +47,7 @@ enum StoredJSON {
         }
         let backup = backupURL(for: url, date: now)
         guard (try? fileManager.copyItem(at: url, to: backup)) != nil else { return nil }
-        NSLog("Pinshot: 読めないところがあった \(url.lastPathComponent) を \(backup.lastPathComponent) に残しました")
+        logger.notice("読めないところがあった \(url.lastPathComponent, privacy: .public) を \(backup.lastPathComponent, privacy: .public) に残しました")
         return backup
     }
 
@@ -65,9 +68,16 @@ enum StoredJSON {
 
     /// data を url に書く（フォルダがなければ作る。途中で止まっても壊れないよう、書き終えてから置き換える）。
     /// 画面を止めないよう、裏の列から呼ぶ
-    static func write(_ data: Data, to url: URL) {
-        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? data.write(to: url, options: .atomic)
+    @discardableResult
+    static func write(_ data: Data, to url: URL) -> Bool {
+        do {
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try data.write(to: url, options: .atomic)
+            return true
+        } catch {
+            logger.error("\(url.lastPathComponent, privacy: .public) を書けませんでした: \(error.localizedDescription, privacy: .public)")
+            return false
+        }
     }
 }
 

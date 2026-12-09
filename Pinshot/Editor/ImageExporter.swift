@@ -1,5 +1,4 @@
 import AppKit
-import UniformTypeIdentifiers
 
 /// 書き込みを合成した画像を作り、コピー・保存する
 enum ImageExporter {
@@ -12,7 +11,8 @@ enum ImageExporter {
         shadow: Bool = true,
         crop: CGRect? = nil
     ) -> CGImage? {
-        guard let full = renderFull(base: base, imageSize: imageSize, annotations: annotations, effects: effects, shadow: shadow) else {
+        guard imageSize.width > 0, imageSize.height > 0,
+              let full = renderFull(base: base, imageSize: imageSize, annotations: annotations, effects: effects, shadow: shadow) else {
             return nil
         }
         // トリミングしているときは、その範囲（画像のポイント座標）だけを切り出す
@@ -35,12 +35,13 @@ enum ImageExporter {
         effects: EffectImages,
         shadow: Bool
     ) -> CGImage? {
+        guard imageSize.width > 0, imageSize.height > 0 else { return nil }
+        guard !annotations.isEmpty else { return base }
         let width = base.width
         let height = base.height
         guard let ctx = CGContext.makeRGBA(width: width, height: height, space: base.rgbColorSpace) else { return nil }
 
         ctx.draw(base, in: CGRect(x: 0, y: 0, width: width, height: height))
-        guard !annotations.isEmpty else { return ctx.makeImage() }
 
         // 左上を原点にして、画像のポイント座標で描けるようにする
         ctx.translateBy(x: 0, y: CGFloat(height))
@@ -94,13 +95,14 @@ enum ImageExporter {
     }
 
     static func writeToPasteboard(_ image: CGImage, pointSize: CGSize) {
+        let rep = NSBitmapImageRep(cgImage: image)
+        // ポイントの大きさを入れておくと、Retina で撮った画像がプレビューで等倍に見える
+        rep.size = pointSize
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
-        if let png = pngData(image, pointSize: pointSize) {
+        if let png = rep.representation(using: .png, properties: [:]) {
             pasteboard.setData(png, forType: .png)
         }
-        let rep = NSBitmapImageRep(cgImage: image)
-        rep.size = pointSize
         if let tiff = rep.tiffRepresentation {
             pasteboard.setData(tiff, forType: .tiff)
         }

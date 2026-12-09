@@ -71,6 +71,17 @@ final class HintBubble {
 final class HoverHints {
     static let shared = HoverHints()
 
+    private static let enabledKey = "toolbar.showsHints"
+
+    /// ボタンにマウスを乗せたら説明のポップアップを出すか（すべての画像・すべてのバーで共通）
+    static var isEnabled: Bool {
+        get { UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true }
+        set {
+            UserDefaults.standard.set(newValue, forKey: enabledKey)
+            if !newValue { shared.hide() }
+        }
+    }
+
     private let bubble = HintBubble()
     private var task: Task<Void, Never>?
     /// 出している（出そうとしている）説明
@@ -79,10 +90,9 @@ final class HoverHints {
     var isSuppressed = false {
         didSet { if isSuppressed { hide() } }
     }
-    private var clickMonitor: Any?
 
     private init() {
-        clickMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
+        _ = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
             self?.hide()
             return event
         }
@@ -121,7 +131,7 @@ final class HoverHints {
     /// マウスの真下にある自分の窓（ボタンのあるバー・編集ツールバーなど）に重ならないよう、text を出す。
     /// 編集ツールバーの表示メニューの「ボタンに乗せたら説明を出す」をオフにしていたら出さない（すべてのバーで同じ）
     func showOverWindowUnderMouse(_ text: String, keepOut: (@MainActor () -> NSRect?)? = nil) {
-        guard EditorState.savedShowsHints else { return }
+        guard Self.isEnabled else { return }
         show(text, avoiding: {
             let number = NSWindow.windowNumber(at: NSEvent.mouseLocation, belowWindowWithWindowNumber: 0)
             return NSApp.window(withWindowNumber: number)?.frame

@@ -31,7 +31,7 @@ struct TextHistoryView: View {
     }
 
     private var list: some View {
-        ScrollView {
+        HistoryScrollContainer(horizontalPadding: 14, bottomPadding: 14, onClearSelection: model.clearSelection) {
             LazyVStack(alignment: .leading, spacing: rowSpacing, pinnedViews: [.sectionHeaders]) {
                 ForEach(CaptureHistoryRules.groupedByDay(model.visibleEntries), id: \.day) { group in
                     Section {
@@ -43,11 +43,7 @@ struct TextHistoryView: View {
                     }
                 }
             }
-            .padding(.horizontal, 14)
-            .padding(.bottom, 14)
         }
-        // 何もないところを押したら、選択を解除する
-        .background(Color.clear.contentShape(Rectangle()).onTapGesture { model.clearSelection() })
     }
 
     /// 行の間（コンパクトは詰め、詳しくは広げる）
@@ -65,7 +61,7 @@ struct TextHistoryView: View {
             title: settings.textHistoryEnabled ? "まだ読み取った文字はありません" : "読み取った文字を残さない設定になっています",
             message: settings.textHistoryEnabled
                 ? "浮かせた画像で「文字をコピー」（⇧⌘T）を使うと、読み取った文字がここに並びます。\nダブルクリックで、もう一度コピーできます。"
-                : "設定の「履歴」で「読み取った文字を履歴に残す」をオンにすると、読み取った文字がここに並びます。",
+                : "設定の「履歴」で「読み取った文字」のスイッチをオンにすると、読み取った文字がここに並びます。",
             enable: settings.textHistoryEnabled ? nil : { settings.textHistoryEnabled = true }
         )
     }
@@ -78,7 +74,7 @@ struct TextHistoryView: View {
             unit: .item,
             summary: history.entries.isEmpty ? nil : String(localized: history.summaryText),
             hint: "ダブルクリックでコピー・⌘ / shift + クリックで複数選ぶ",
-            removeAll: CaptureHistoryWindowController.confirmRemoveAllTexts,
+            removeAll: history.confirmRemoveAll,
             clearSelection: model.clearSelection
         ) {
             if selected.count == 1, let entry = selected.first {
@@ -121,14 +117,15 @@ private struct TextHistoryRow: View {
             .padding(.horizontal, 10)
             .padding(.vertical, layout == .compact ? 4 : 8)
         .historyRowBackground(isSelected: isSelected, isHovered: isHovered)
-        .contentShape(Rectangle())
-        .trackingHover($model.hovered, id: entry.id)
-        // ダブルクリックでコピー。1 回のクリックは、待たずにすぐ選ぶ（⌘・shift も見る）
-        .onTapGesture(count: 2) { model.copy(model.targets(for: entry)) }
-        .simultaneousGesture(TapGesture().onEnded { model.click(entry, modifiers: NSEvent.modifierFlags) })
+        .historyItemInteractions(
+            id: entry.id,
+            hovered: $model.hovered,
+            onSelect: { model.click(entry, modifiers: $0) },
+            onDoubleClick: { model.copy(model.targets(for: entry)) }
+        ) {
+            contextMenu
+        }
         .onDrag { NSItemProvider(object: entry.text as NSString) }
-        .contextMenu { contextMenu }
-        .hoverRole()
         .animation(.easeOut(duration: 0.12), value: isHovered)
     }
 
@@ -220,14 +217,14 @@ private struct TextHistoryRow: View {
     @ViewBuilder
     private var contextMenu: some View {
         let targets = model.targets(for: entry)
-        let suffix = targets.count > 1 ? String(localized: "（\(targets.count) 件）") : ""
-        Button(targets.count > 1 ? "つなげてコピー\(suffix)" : "コピー") { model.copy(targets) }
-        if targets.count == 1, entry.imageFileName != nil {
+        let count = targets.count
+        Button(count > 1 ? String(localized: "つなげてコピー（\(count) 件）") : String(localized: "コピー")) { model.copy(targets) }
+        if count == 1, entry.imageFileName != nil {
             Button("読み取った画像を浮かせる") { model.pinImage(of: entry) }
             Button("読み取った画像をコピー") { model.copyImage(of: entry) }
         }
         Divider()
-        Button("履歴から削除\(suffix)", role: .destructive) { model.remove(targets) }
+        Button(count > 1 ? String(localized: "履歴から削除（\(count) 件）") : String(localized: "履歴から削除"), role: .destructive) { model.remove(targets) }
     }
 }
 

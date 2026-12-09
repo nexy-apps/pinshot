@@ -31,28 +31,30 @@ extension PinCanvasView {
         prepareTextMarkLines()
         if isFindingTextMarkLines { showHUD(String(localized: "文字の場所を調べています…")) }
         selectedID = nil
-        dragStart = point
-        textMarkDragEnd = point
-        drafting = Annotation(
+        let draft = Annotation(
             shape: .textMark([], style: state.textMarkStyle),
             color: state.drawColor,
             lineWidth: state.lineWidth(for: .textMark)
         )
+        interaction = .drawTextMark(start: point, end: point, draft: draft)
     }
 
     func dragTextMark(to point: CGPoint) {
-        textMarkDragEnd = point
+        guard case .drawTextMark(let start, _, let draft) = interaction else { return }
+        interaction = .drawTextMark(start: start, end: point, draft: draft)
         updateTextMarkDraft()
     }
 
     /// 引いている途中の文字マーカーを、いまの文字の位置に合わせて作り直す
     func updateTextMarkDraft() {
-        guard let start = dragStart, let end = textMarkDragEnd, case .textMark(_, let style)? = drafting?.shape else { return }
+        guard case .drawTextMark(let start, let end, var draft) = interaction,
+              case .textMark(_, let style) = draft.shape else { return }
         let lines = textMarkLines ?? []
-        drafting?.shape = .textMark(
+        draft.shape = .textMark(
             TextMarkLayout.rects(from: start, to: end, lines: lines, fallbackHeight: typicalLineHeight(lines)),
             style: style
         )
+        interaction = .drawTextMark(start: start, end: end, draft: draft)
         needsDisplay = true
     }
 
@@ -71,7 +73,6 @@ extension PinCanvasView {
         targets.forEach { document.replace($0) }
         document.endChange(keep: true)
         historyChanged()
-        needsDisplay = true
         showHUD(String(localized: "線の位置：\(String(localized: position.label))（すべての文字マーカー）"))
     }
 

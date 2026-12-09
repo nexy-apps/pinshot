@@ -1,11 +1,13 @@
 import AppKit
 import Combine
+import os
 
 /// 撮った画像の履歴。画像（PNG）と縮小画像と一覧（JSON）を、アプリ用のフォルダに置く。
 /// 置き場所の決まり（AppFolders）は、浮かせた画像を終了後も戻す機能でも使う
 @MainActor
 final class CaptureHistory: ObservableObject {
     static let shared = CaptureHistory()
+    private nonisolated static let logger = Logger(pinshot: "history")
 
     /// 履歴（新しい順）
     @Published private(set) var entries: [CaptureHistoryEntry] = []
@@ -44,12 +46,12 @@ final class CaptureHistory: ObservableObject {
         let date = Date()
         let folder = folder
         io.async { [weak self] in
-            guard let saved = Self.writeFiles(image: image, pointSize: pointSize, id: id, date: date, folder: folder) else { return }
-            DispatchQueue.main.async {
-                guard let self else { return }
-                self.entries.insert(saved, at: 0)
-                self.pruneExpired()
-                self.saveIndex()
+            guard let saved = Self.writeFiles(image: image, pointSize: pointSize, id: id, date: date, folder: folder),
+                  let owner = self else { return }
+            Task { @MainActor in
+                owner.entries.insert(saved, at: 0)
+                owner.pruneExpired()
+                owner.saveIndex()
             }
         }
         return id
@@ -72,13 +74,18 @@ final class CaptureHistory: ObservableObject {
             let thumbSize = CaptureHistoryRules.thumbnailSize(for: pixelSize)
             var thumbBytes = 0
             if let thumb = image.scaled(to: thumbSize), let thumbPNG = ImageExporter.pngData(thumb, pointSize: thumbSize) {
-                try thumbPNG.write(to: folder.appendingPathComponent(entry.thumbnailFileName), options: .atomic)
-                thumbBytes = thumbPNG.count
+                do {
+                    try thumbPNG.write(to: folder.appendingPathComponent(entry.thumbnailFileName), options: .atomic)
+                    thumbBytes = thumbPNG.count
+                } catch {
+                    // 本画像は保存できているため、縮小画像の失敗だけでは履歴全体を失敗扱いにしない
+                    Self.logger.error("縮小画像を保存できませんでした: \(error.localizedDescription, privacy: .public)")
+                }
             }
             entry.byteCount = png.count + thumbBytes
             return entry
         } catch {
-            NSLog("Pinshot: 履歴に保存できませんでした: \(error.localizedDescription)")
+            Self.logger.error("履歴に保存できませんでした: \(error.localizedDescription, privacy: .public)")
             return nil
         }
     }
@@ -139,10 +146,23 @@ final class CaptureHistory: ObservableObject {
     }
 
     func removeAll() {
+        guard !entries.isEmpty else { return }
         let removed = entries
         entries.removeAll()
         deleteFiles(of: removed)
         saveIndex()
+    }
+
+    /// 撮った画像の履歴をすべて消す前に確かめる（前にあるウィンドウ（履歴・設定）のシートで出す）
+    func confirmRemoveAll() {
+        guard !entries.isEmpty else { return }
+        AppAlert.confirm(
+            String(localized: "撮った画像の履歴をすべて削除しますか？"),
+            detail: String(localized: "\(entries.count) 枚の画像を削除します。元に戻せません（浮かせている画像は削除されません）。"),
+            confirmTitle: String(localized: "すべて削除")
+        ) { [weak self] in
+            self?.removeAll()
+        }
     }
 
     /// 期間を過ぎたもの・枚数を超えた古いものを消す

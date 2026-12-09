@@ -14,7 +14,7 @@
 import AppKit
 import AVFoundation
 import AVKit
-import SwiftUI
+import Carbon.HIToolbox
 import WebKit
 
 let outputFolder = URL(fileURLWithPath: CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "docs/images", isDirectory: true)
@@ -116,6 +116,10 @@ final class SamplePage: NSObject, WKNavigationDelegate {
     }
 
     nonisolated func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        MainActor.assumeIsolated { finishLoading(error) }
+    }
+
+    nonisolated func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         MainActor.assumeIsolated { finishLoading(error) }
     }
 
@@ -801,18 +805,18 @@ final class ReadmeImages {
 
         // M: モザイクでメールアドレス（表のメールの欄すべて）を隠す
         overlay.cursor = .crosshair
-        await press("m", keyCode: 46)
+        await press("m", keyCode: UInt16(kVK_ANSI_M))
         await drag(from: onPin(mails.minX - 4, mails.minY + 2), to: onPin(mails.maxX + 4, mails.maxY - 2), seconds: 0.7)
 
         // N: Pro の行に番号（Pro のバッジの右）
-        await press("n", keyCode: 45)
+        await press("n", keyCode: UInt16(kVK_ANSI_N))
         for pro in pros {
             await click(onPin(pro.maxX + 16, pro.midY))
         }
         await snap(hold: 0.3)
 
         // T: 文字（表の見出しの右。1 文字ずつ入れる）
-        await press("t", keyCode: 17)
+        await press("t", keyCode: UInt16(kVK_ANSI_T))
         overlay.cursor = .iBeam
         await click(onPin(title.maxX + 40, title.minY - 6))
         for character in "Pro プラン" {
@@ -825,7 +829,7 @@ final class ReadmeImages {
         // A: 矢印（文字の後ろ寄りの下から、1 つ目の Pro のバッジの左の真ん中へ。
         // 表の見出し「プラン」の左を通り、バッジには重ならないよう、少しすき間を空ける）
         overlay.cursor = .crosshair
-        await press("a", keyCode: 0)
+        await press("a", keyCode: UInt16(kVK_ANSI_A))
         await drag(from: onPin(title.maxX + 100, title.maxY + 6), to: onPin(pros[0].minX - 6, pros[0].midY), seconds: 0.5)
 
         // ⌘C でコピー（クリップボードには入れず、知らせだけ出す） → ⌘E で編集を終える
@@ -836,11 +840,9 @@ final class ReadmeImages {
         try flush("edit.gif")
 
         // いちばん上の静止画：書き込みを終えて浮かんでいる画像と操作バー。
-        // 「編集を終えました」の知らせ（0.9 秒出て 0.3 秒で消える）が消えてから撮る。カーソルは見本の範囲の外へ出して写さない
+        // 「編集を終えました」の知らせ（0.9 秒出て 0.3 秒で消える）が消えてから撮る。カーソルは描かない
         await settle(1500)
-        var still = overlay
-        still.mouse = CGPoint(x: -10_000, y: -10_000)
-        guard let hero = compositor.frame(background: background, overlay: still) else { throw ReadmeImagesError.captureFailed("hero") }
+        guard let hero = compositor.frame(background: background, overlay: nil) else { throw ReadmeImagesError.captureFailed("hero") }
         try writePNG(hero, named: "hero.png")
     }
 
@@ -917,6 +919,7 @@ final class ReadmeImages {
     /// 録画した中身を浮かせて、再生しているところを seconds 秒見せる（RecordingPlayer を使う）
     func showPlayer(_ recorded: [RecordedFrame], around rect: CGRect, seconds: Double = 3.2) async throws {
         let movie = FileManager.default.temporaryDirectory.appendingPathComponent("Pinshot-README-recording.mov")
+        defer { try? FileManager.default.removeItem(at: movie) }
         try await writeMovie(recorded, size: rect.size, to: movie)
         RecordingPlayer.show(url: movie, pointSize: rect.size, around: rect, on: Stage.screen)
         await settle(300)

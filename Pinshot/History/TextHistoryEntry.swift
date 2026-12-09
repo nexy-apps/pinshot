@@ -51,14 +51,16 @@ enum TextHistoryRules {
         [entry] + entries.filter { $0.text != entry.text }
     }
 
-    /// 文字を探す（大文字と小文字・ひらがなとカタカナの違いは見ない）。query が空なら全部
+    /// 文字を探す（大文字と小文字・全角と半角・ひらがなとカタカナの違いは見ない）。query が空なら全部
     static func filtered(_ entries: [RecognizedTextEntry], query: String) -> [RecognizedTextEntry] {
         let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else { return entries }
+        let options: String.CompareOptions = [.caseInsensitive, .widthInsensitive, .diacriticInsensitive]
+        let katakanaQuery = query.applyingTransform(.hiraganaToKatakana, reverse: false) ?? query
         return entries.filter {
-            $0.text.range(of: query, options: [.caseInsensitive, .widthInsensitive, .diacriticInsensitive]) != nil
+            $0.text.range(of: query, options: options) != nil
                 || $0.text.applyingTransform(.hiraganaToKatakana, reverse: false)?
-                    .range(of: query.applyingTransform(.hiraganaToKatakana, reverse: false) ?? query, options: .caseInsensitive) != nil
+                    .range(of: katakanaQuery, options: options) != nil
         }
     }
 

@@ -57,11 +57,11 @@ final class UploadCenter {
             let label = destination.id.label
             let sourceName = movieURL.lastPathComponent
             if let previous = UploadHistory.shared.latestEntry(forSource: sourceName, destination: destination.id) {
-                copy(UploadRules.clipboardText(for: previous.link, format: AppSettings.shared.shareLinkFormat))
+                NSPasteboard.copyString(UploadRules.clipboardText(for: previous.link, format: AppSettings.shared.shareLinkFormat))
                 notify(.finished(String(localized: "前に上げたリンクをコピーしました")))
                 return
             }
-            let thumbnail = await GIFExporter.firstFrame(of: movieURL)
+            let thumbnail = await GIFExporter.firstFrame(of: movieURL, maxSide: 480)
             let steps = RecordingRules.gifUploadSteps
             var lastBytes = 0
             for (index, settings) in steps.enumerated() {
@@ -83,7 +83,7 @@ final class UploadCenter {
                 guard UploadRules.fitsGIFUpload(bytes: data.count) else { continue }
                 let item = UploadItem(data: data, fileName: UploadRules.fileName(kind: .gif, date: Date()), kind: .gif)
                 // 上げる先に「大きすぎる」と断られたら、小さい作り方があれば作り直して上げ直す
-                if await run(item, thumbnail: thumbnail, automatic: false, retriesIfTooLarge: !isLast, sourceName: sourceName, notify: notify) == .tooLarge {
+                if await run(item, thumbnail: thumbnail, destination: destination, automatic: false, retriesIfTooLarge: !isLast, sourceName: sourceName, notify: notify) == .tooLarge {
                     continue
                 }
                 return
@@ -101,8 +101,10 @@ final class UploadCenter {
         progress: @escaping @MainActor @Sendable (Double) -> Void
     ) async throws -> Data {
         let temporary = try await GIFExporter.exportToTemporaryFile(videoAt: movieURL, settings: settings, progress: progress)
-        defer { try? FileManager.default.removeItem(at: temporary) }
-        return try Data(contentsOf: temporary)
+        return try await Task.detached(priority: .userInitiated) {
+            defer { try? FileManager.default.removeItem(at: temporary) }
+            return try Data(contentsOf: temporary)
+        }.value
     }
 
     /// いちばん小さくしても上げられなかったことを、大きさ・上限と、どうすればよいかと一緒に知らせる
@@ -128,10 +130,12 @@ final class UploadCenter {
     private func readyDestination(automatic: Bool, notify: @escaping (UploadStatus) -> Void) async -> UploadDestination? {
         guard let destination = UploadDestinations.current else {
             notify(.finished(String(localized: "上げる先が選ばれていません")))
-            openSettings(
-                String(localized: "共有リンクの上げる先が選ばれていません"),
-                detail: String(localized: "設定の「共有」で、上げる先（Gyazo など）を選んでつないでください。")
-            )
+            if !automatic {
+                openSettings(
+                    String(localized: "共有リンクの上げる先が選ばれていません"),
+                    detail: String(localized: "設定の「共有」で、上げる先（Gyazo など）を選んでつないでください。")
+                )
+            }
             return nil
         }
         if !destination.isSignedIn {
@@ -149,22 +153,29 @@ final class UploadCenter {
     private func run(
         _ item: UploadItem,
         thumbnail: CGImage?,
+        destination preResolved: UploadDestination? = nil,
         automatic: Bool,
         retriesIfTooLarge: Bool = false,
         sourceName: String? = nil,
         notify: @escaping (UploadStatus) -> Void
     ) async -> RunResult {
-        guard let destination = await readyDestination(automatic: automatic, notify: notify) else { return .done }
+        let resolved: UploadDestination?
+        if let preResolved {
+            resolved = preResolved
+        } else {
+            resolved = await readyDestination(automatic: automatic, notify: notify)
+        }
+        guard let destination = resolved else { return .done }
         let label = destination.id.label
         if item.kind == .movie, !destination.capabilities.uploadsMovies {
             notify(.finished(String(localized: "上げられませんでした")))
-            AppAlert.inform(UploadError.unsupportedKind(destination.id, item.kind).localizedDescription)
+            reportUploadConstraint(label: label, error: .unsupportedKind(destination.id, item.kind), automatic: automatic)
             return .done
         }
         guard destination.capabilities.accepts(item.kind, bytes: item.byteCount) else {
             if retriesIfTooLarge { return .tooLarge }
             notify(.finished(String(localized: "上げられませんでした")))
-            AppAlert.inform(UploadError.tooLarge(destination.id).localizedDescription)
+            reportUploadConstraint(label: label, error: .tooLarge(destination.id), automatic: automatic)
             return .done
         }
 
@@ -181,7 +192,7 @@ final class UploadCenter {
             notify(.working(String(localized: "リンクを作っています…"), progress: nil))
             let link = try await destination.shareLink(for: file)
             let text = UploadRules.clipboardText(for: link, format: AppSettings.shared.shareLinkFormat)
-            copy(text)
+            NSPasteboard.copyString(text)
             UploadHistory.shared.add(remote: file, link: link, kind: item.kind, fileName: item.fileName, thumbnail: thumbnail, sourceName: sourceName)
             notify(.finished(String(localized: "リンクをコピーしました")))
             UploadNotifier.shared.notify(title: String(localized: "\(label) のリンクをコピーしました"), body: text, link: link.pageURL)
@@ -227,8 +238,16 @@ final class UploadCenter {
             }
         case .pastedToken:
             // つなぐまでの手順を、案内の窓で進めてもらう（つないだら、もう一度上げてもらう）
-            GyazoSetupWindowController.shared.show()
+            destination.presentSetup()
             return false
+        }
+    }
+
+    private func reportUploadConstraint(label: String, error: UploadError, automatic: Bool) {
+        if automatic {
+            UploadNotifier.shared.notify(title: String(localized: "\(label) に上げられませんでした"), body: error.localizedDescription)
+        } else {
+            AppAlert.inform(error.localizedDescription)
         }
     }
 
@@ -236,12 +255,6 @@ final class UploadCenter {
         AppAlert.confirm(message, detail: detail, confirmTitle: String(localized: "設定を開く")) {
             SettingsWindowController.shared.show(tab: .share)
         }
-    }
-
-    private func copy(_ text: String) {
-        let pasteboard = NSPasteboard.general
-        pasteboard.clearContents()
-        pasteboard.setString(text, forType: .string)
     }
 }
 

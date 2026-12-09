@@ -27,6 +27,13 @@ enum DockIcon {
         enterDock()
     }
 
+    /// ウィンドウに Dock アイコンを紐づけてアプリを前に出し、最前面に表示する
+    static func present(_ window: NSWindow) {
+        show(for: window)
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
+    }
+
     /// name の用が済むまで（release するまで）、Dock にアイコンを出しておく。
     /// 開け閉めを自分で知れないウィンドウ（Sparkle の更新の画面）を出す間に使う
     static func hold(_ name: String) {

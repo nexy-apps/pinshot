@@ -7,30 +7,23 @@ import SwiftUI
 struct RecordingHistoryView: View {
     @ObservedObject var store: RecordingStore
     @ObservedObject var model: RecordingHistoryViewModel
-    @ObservedObject var uploads = UploadHistory.shared
     @ObservedObject var settings = AppSettings.shared
 
     private var layout: HistoryLayout { settings.recordingHistoryLayout }
 
     var body: some View {
-        if store.entries.isEmpty {
-            HistoryEmptyState(
-                symbol: "record.circle",
-                title: "まだ録画はありません",
-                message: "メニューバーの「録画」から録画すると、止めたときにここに並びます。残す期間・本数・容量は、設定の「履歴」で決められます。"
-            )
-        } else {
-            VStack(spacing: 0) {
-                ScrollView {
-                    content
-                        .padding(.horizontal, 18)
-                        .padding(.bottom, 18)
-                }
-                // 何もない所を押したら、選ぶのをやめる
-                .background(Color.clear.contentShape(Rectangle()).onTapGesture { model.clearSelection() })
-                Divider()
-                footer
+        VStack(spacing: 0) {
+            if store.entries.isEmpty {
+                HistoryEmptyState(
+                    symbol: "record.circle",
+                    title: "まだ録画はありません",
+                    message: "メニューバーの「録画」から録画すると、止めたときにここに並びます。残す期間・本数・容量は、設定の「履歴」で決められます。"
+                )
+            } else {
+                HistoryScrollContainer(onClearSelection: model.clearSelection) { content }
             }
+            Divider()
+            footer
         }
     }
 
@@ -55,8 +48,8 @@ struct RecordingHistoryView: View {
         return HistoryFooter(
             selectedCount: selected.count,
             unit: .recording,
-            summary: String(localized: store.summaryText),
-            hint: "クリックで選ぶ（⌘・shift で複数）・ダブルクリックで浮かせて再生",
+            summary: store.entries.isEmpty ? nil : String(localized: store.summaryText),
+            hint: "ダブルクリックで浮かせて再生・⌘ / shift + クリックで複数選ぶ",
             removeAll: { store.confirmRemoveAll() },
             clearSelection: { model.clearSelection() }
         ) {
@@ -89,9 +82,9 @@ private struct RecordingHistoryCell: View {
     var body: some View {
         VStack(alignment: .leading, spacing: compact ? 4 : 6) {
             HistoryGridThumbnail(image: model.thumbnail(for: entry), compact: compact, isSelected: isSelected, isHovered: isHovered) {
-                RecordingItemButtons(entry: entry, model: model, onImage: true)
+                RecordingItemButtons(entry: entry, model: model, onImage: true, compact: compact)
             }
-            .overlay(alignment: .bottomTrailing) { RecordingBadges(entry: entry, model: model).padding(6) }
+            .overlay(alignment: .bottomLeading) { RecordingBadges(entry: entry, model: model).padding(6) }
             HStack(spacing: 6) {
                 Text(CaptureHistoryRules.timeText(entry.date))
                     .font((compact ? Font.caption : Font.callout).monospacedDigit())
@@ -164,22 +157,27 @@ private struct RecordingBadges: View {
     }
 }
 
-/// 1 本の、浮かせる・リンクをコピー・Finder で表示・削除のボタン（この 1 本を選んでいれば、選んでいるものすべてに効く）
+/// 1 本の、浮かせる・コピー・リンクをコピー・Finder で表示・削除のボタン（この 1 本を選んでいれば、選んでいるものすべてに効く）
 private struct RecordingItemButtons: View {
     let entry: RecordingHistoryEntry
     @ObservedObject var model: RecordingHistoryViewModel
     var onImage = false
+    var compact = false
 
     var body: some View {
         HStack(spacing: 4) {
             HistoryHoverButton(symbol: "play.rectangle", help: "浮かせて再生", onImage: onImage) { model.play(model.targets(for: entry)) }
-            HistoryHoverButton(symbol: "film", help: "動画（MP4）をクリップボードにコピー", onImage: onImage) {
-                model.copyFiles(model.targets(for: entry))
+            if !compact {
+                HistoryHoverButton(symbol: "film", help: "動画（MP4）をクリップボードにコピー", onImage: onImage) {
+                    model.copyFiles(model.targets(for: entry))
+                }
             }
             HistoryHoverButton(symbol: "link", help: "GIF にして上げ、共有リンク（URL）をコピー（上げてあれば、前のリンク）", onImage: onImage) {
                 model.copyLink(model.targets(for: entry))
             }
-            HistoryHoverButton(symbol: "folder", help: "Finder で表示", onImage: onImage) { model.revealInFinder(model.targets(for: entry)) }
+            if !compact {
+                HistoryHoverButton(symbol: "folder", help: "Finder で表示", onImage: onImage) { model.revealInFinder(model.targets(for: entry)) }
+            }
             HistoryHoverButton(symbol: "trash", help: "削除…", onImage: onImage) { model.remove(model.targets(for: entry)) }
         }
     }
@@ -192,23 +190,25 @@ private struct RecordingItemInteractions: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .contentShape(Rectangle())
-            .trackingHover($model.hovered, id: entry.id)
-            .onTapGesture(count: 2) { model.play(model.targets(for: entry)) }
-            .simultaneousGesture(TapGesture().onEnded { model.click(entry, modifiers: NSEvent.modifierFlags) })
-            .contextMenu { menuItems(model.targets(for: entry)) }
-            .hoverRole()
+            .historyItemInteractions(
+                id: entry.id,
+                hovered: $model.hovered,
+                onSelect: { model.click(entry, modifiers: $0) },
+                onDoubleClick: { model.play(model.targets(for: entry)) }
+            ) {
+                menuItems(model.targets(for: entry))
+            }
     }
 
     /// 右クリック（選んでいれば、選んでいるものすべてに。1 本ずつの操作は、2 本以上では押せない）
     @ViewBuilder
     private func menuItems(_ targets: [RecordingHistoryEntry]) -> some View {
-        let suffix = targets.count > 1 ? String(localized: "（\(targets.count) 本）") : ""
-        let single = targets.count == 1
-        Button("浮かせて再生\(suffix)") { model.play(targets) }
+        let count = targets.count
+        let single = count == 1
+        Button(count > 1 ? String(localized: "浮かせて再生（\(count) 本）") : String(localized: "浮かせて再生")) { model.play(targets) }
         Divider()
         Section("クリップボードにコピー") {
-            Button("動画（MP4）をコピー\(suffix)") { model.copyFiles(targets) }
+            Button(count > 1 ? String(localized: "動画（MP4）をコピー（\(count) 本）") : String(localized: "動画（MP4）をコピー")) { model.copyFiles(targets) }
             Button("GIF をコピー") { model.copyGIF(targets) }
                 .disabled(!single)
         }
@@ -221,8 +221,8 @@ private struct RecordingItemInteractions: ViewModifier {
             .disabled(!single)
         Button("GIF で保存…") { model.saveGIF(targets) }
             .disabled(!single)
-        Button("Finder で表示\(suffix)") { model.revealInFinder(targets) }
+        Button(count > 1 ? String(localized: "Finder で表示（\(count) 本）") : String(localized: "Finder で表示")) { model.revealInFinder(targets) }
         Divider()
-        Button("削除…\(suffix)", role: .destructive) { model.remove(targets) }
+        Button(count > 1 ? String(localized: "削除（\(count) 本）…") : String(localized: "削除…"), role: .destructive) { model.remove(targets) }
     }
 }

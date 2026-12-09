@@ -1,9 +1,9 @@
 import AppKit
 import AuthenticationServices
+import os
 
 /// OAuth 2.0 のログイン（どの保存先でも同じ部品）。
-/// ログインの画面は ASWebAuthenticationSession で出し、引換券は localhost の受け口で受け取る。
-/// 受け口の番号がどれも使われていたら、ブラウザでログインして、画面に出た文字列を貼ってもらう
+/// ログインの画面は ASWebAuthenticationSession で出し、引換券は localhost の受け口で受け取る
 @MainActor
 final class OAuthClient: NSObject, ASWebAuthenticationPresentationContextProviding {
     static let shared = OAuthClient()
@@ -16,19 +16,15 @@ final class OAuthClient: NSObject, ASWebAuthenticationPresentationContextProvidi
         let state = PKCE.randomURLSafeString(byteCount: 16)
         switch configuration.redirect {
         case .loopback(let ports, let path):
-            if let receiver = await LoopbackReceiver.start(ports: ports, path: path) {
-                defer { receiver.stop() }
-                let redirectURI = OAuthRedirect.loopbackURI(port: receiver.port, path: path)
-                let url = configuration.authorizationURL(redirectURI: redirectURI, state: state, pkce: pkce)
-                let callback = try await authorize(url, receiver: receiver)
-                let code = try Self.code(from: callback, expectedState: state)
-                return try await exchange(code: code, pkce: pkce, redirectURI: redirectURI, configuration: configuration, for: destination)
+            guard let receiver = await LoopbackReceiver.start(ports: ports, path: path) else {
+                throw UploadError.loopbackUnavailable
             }
-            // 受け口を開けないときは、戻り先を付けずにログインして、出た文字列を貼ってもらう
-            let url = configuration.authorizationURL(redirectURI: nil, state: state, pkce: pkce)
-            NSWorkspace.shared.open(url)
-            guard let code = Self.askForCode(destination) else { throw UploadError.cancelled }
-            return try await exchange(code: code, pkce: pkce, redirectURI: nil, configuration: configuration, for: destination)
+            defer { receiver.stop() }
+            let redirectURI = OAuthRedirect.loopbackURI(port: receiver.port, path: path)
+            let url = configuration.authorizationURL(redirectURI: redirectURI, state: state, pkce: pkce)
+            let callback = try await authorize(url, receiver: receiver)
+            let code = try Self.code(from: callback, expectedState: state)
+            return try await exchange(code: code, pkce: pkce, redirectURI: redirectURI, configuration: configuration, for: destination)
         }
     }
 
@@ -54,9 +50,9 @@ final class OAuthClient: NSObject, ASWebAuthenticationPresentationContextProvidi
 
     /// ログインの画面を出し、受け口に引換券が届いたら閉じる（利用者が画面を閉じたら、やめたことにする）
     private func authorize(_ url: URL, receiver: LoopbackReceiver) async throws -> OAuthCallback {
-        NSApp.activate(ignoringOtherApps: true)
+        NSApp.activate()
         return try await withCheckedThrowingContinuation { continuation in
-            let once = Once()
+            let once = OAuthOnce()
             let finish: @MainActor (Result<OAuthCallback, Error>) -> Void = { [weak self] result in
                 guard once.claim() else { return }
                 self?.session?.cancel()
@@ -72,9 +68,9 @@ final class OAuthClient: NSObject, ASWebAuthenticationPresentationContextProvidi
             Task {
                 do {
                     let callback = try await receiver.waitForCallback()
-                    await MainActor.run { finish(.success(callback)) }
+                    finish(.success(callback))
                 } catch {
-                    await MainActor.run { finish(.failure(error)) }
+                    finish(.failure(error))
                 }
             }
             if !session.start() {
@@ -94,7 +90,7 @@ final class OAuthClient: NSObject, ASWebAuthenticationPresentationContextProvidi
     private func exchange(
         code: String,
         pkce: PKCE,
-        redirectURI: String?,
+        redirectURI: String,
         configuration: OAuthConfiguration,
         for destination: UploadDestinationID
     ) async throws -> OAuthToken {
@@ -116,36 +112,18 @@ final class OAuthClient: NSObject, ASWebAuthenticationPresentationContextProvidi
             throw UploadError.cancelled
         }
     }
-
-    /// 保存先の画面に出た文字列を貼ってもらう（貼らずに閉じたら nil）
-    private static func askForCode(_ destination: UploadDestinationID) -> String? {
-        let alert = NSAlert()
-        alert.messageText = String(localized: "\(destination.label) の画面に出た文字列を貼ってください")
-        alert.informativeText = String(localized: "ブラウザで \(destination.label) にログインして「許可」を押すと、文字列が出ます。それをコピーして、ここに貼ってください。")
-        // ほかのダイアログ（AppAlert）と同じアイコンにする
-        if let icon = AppSupport.appIcon { alert.icon = icon }
-        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 320, height: 24))
-        field.placeholderString = String(localized: "ここに貼る")
-        alert.accessoryView = field
-        alert.addButton(withTitle: String(localized: "ログイン"))
-        alert.addButton(withTitle: String(localized: "キャンセル"))
-        alert.window.initialFirstResponder = field
-        NSApp.activate(ignoringOtherApps: true)
-        guard alert.runModal() == .alertFirstButtonReturn else { return nil }
-        let code = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
-        return code.isEmpty ? nil : code
-    }
 }
 
-/// 一度だけ通す印（ログインの画面と受け口の、先に来たほうだけを使う）
-@MainActor
-private final class Once {
-    private var claimed = false
+/// 一度だけ通す印（先に来た結果だけを採用し、2 回目以降は無視する）
+final class OAuthOnce: Sendable {
+    private let claimed = OSAllocatedUnfairLock(initialState: false)
 
     func claim() -> Bool {
-        guard !claimed else { return false }
-        claimed = true
-        return true
+        claimed.withLock { state in
+            guard !state else { return false }
+            state = true
+            return true
+        }
     }
 }
 
@@ -155,55 +133,62 @@ final class OAuthSession {
     let destination: UploadDestinationID
     let configuration: OAuthConfiguration
     /// 読んだ許可証（キーチェーンを何度も読まないよう、覚えておく）
-    private var token: OAuthToken?
-    private var loaded = false
+    private let cache: KeychainTokenCache
+    /// 実行中の取り直し（複数のアップロードから同時に呼ばれたときは、同じ処理に合流する）
+    private var refreshTask: Task<OAuthToken, Error>?
 
     init(destination: UploadDestinationID, configuration: OAuthConfiguration) {
         self.destination = destination
         self.configuration = configuration
+        self.cache = KeychainTokenCache(destination: destination)
     }
 
-    var isSignedIn: Bool { currentToken != nil }
-
-    private var currentToken: OAuthToken? {
-        if !loaded {
-            token = KeychainTokenStore.load(for: destination)
-            loaded = true
-        }
-        return token
-    }
+    var isSignedIn: Bool { cache.isSignedIn }
 
     func signIn() async throws {
         let token = try await OAuthClient.shared.signIn(with: configuration, for: destination)
-        try store(token)
+        try cache.save(token)
     }
 
     /// 使える許可証（切れそうなら取り直す。取り直せなければ、ログインし直しが要る）。
     /// forceRefresh: 保存先に断られた（401）ときに、期限の前でも取り直す
     func validAccessToken(forceRefresh: Bool = false) async throws -> String {
-        guard var token = currentToken else { throw UploadError.notSignedIn(destination) }
-        if token.needsRefresh() || (forceRefresh && token.refreshToken != nil) {
-            do {
-                token = try await OAuthClient.shared.refresh(token, with: configuration, for: destination)
-                try store(token)
-            } catch UploadError.notSignedIn(let destination) {
-                forget()
-                throw UploadError.notSignedIn(destination)
-            }
+        guard let token = cache.token else { throw UploadError.notSignedIn(destination) }
+        if forceRefresh || token.needsRefresh() {
+            return try await refreshedToken(from: token).accessToken
         }
         return token.accessToken
     }
 
-    /// 許可証を手放す（保存先での取り消しは、保存先ごとに行う）
-    func forget() {
-        KeychainTokenStore.delete(for: destination)
-        token = nil
-        loaded = true
+    /// 実行中の取り直しがあれば待ち合わせ、なければ新しく取り直す
+    private func refreshedToken(from token: OAuthToken) async throws -> OAuthToken {
+        if let refreshTask {
+            return try await refreshTask.value
+        }
+        let destination = destination
+        let configuration = configuration
+        let task = Task { @MainActor in
+            try await OAuthClient.shared.refresh(token, with: configuration, for: destination)
+        }
+        refreshTask = task
+        defer {
+            if refreshTask == task { refreshTask = nil }
+        }
+        do {
+            let updated = try await task.value
+            try Task.checkCancellation()
+            try cache.save(updated)
+            return updated
+        } catch UploadError.notSignedIn(let failedDestination) {
+            forget()
+            throw UploadError.notSignedIn(failedDestination)
+        }
     }
 
-    private func store(_ token: OAuthToken) throws {
-        try KeychainTokenStore.save(token, for: destination)
-        self.token = token
-        loaded = true
+    /// 許可証を手放す（保存先での取り消しは、保存先ごとに行う）
+    func forget() {
+        refreshTask?.cancel()
+        refreshTask = nil
+        cache.delete()
     }
 }

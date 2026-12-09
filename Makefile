@@ -268,7 +268,7 @@ L10N_TOOL_DIR := $(DERIVED_DATA)/l10n-tool
 l10n-check: build
 	mkdir -p $(L10N_TOOL_DIR)
 	swiftc -O -module-cache-path $(L10N_TOOL_DIR)/cache scripts/check-localizations.swift -o $(L10N_TOOL_DIR)/check-localizations
-	$(L10N_TOOL_DIR)/check-localizations $(DERIVED_DATA)/Build/Intermediates.noindex/Pinshot.build/Debug/Pinshot.build/Objects-normal/* Pinshot/Localizable.xcstrings
+	$(L10N_TOOL_DIR)/check-localizations --info-plist Pinshot/InfoPlist.xcstrings $(DERIVED_DATA)/Build/Intermediates.noindex/Pinshot.build/Debug/Pinshot.build/Objects-normal/* Pinshot/Localizable.xcstrings
 
 # 最初に 1 回だけ流す: GitHub に送る前（push の前）に自動テストを流す git hooks（.githooks/pre-push）を有効にする
 setup:

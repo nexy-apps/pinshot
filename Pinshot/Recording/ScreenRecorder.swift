@@ -1,10 +1,13 @@
 import AVFoundation
+import os
 import ScreenCaptureKit
 
 /// 画面の一部を録画して、MP4（H.264。音を録るときは AAC も）に書く。
 /// ScreenCaptureKit の SCStream で画面（と Mac の音）を受け取り、AVAssetWriter で書く（macOS 14 でも使えるように、SCRecordingOutput は使わない）。
 /// マイクの音は MicrophoneCapture で受け取る。Mac の音とマイクを両方録るときは、別々の線に書いておき、止めたあとに 1 本に混ぜる（AudioMixdown）
 final class ScreenRecorder: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked Sendable {
+    private static let logger = Logger(pinshot: "recording")
+
     let url: URL
     /// 録画が途中で止まったとき（画面がなくなった・許可を外したなど）
     var onError: ((Error) -> Void)?
@@ -25,6 +28,8 @@ final class ScreenRecorder: NSObject, SCStreamOutput, SCStreamDelegate, @uncheck
     private var sessionStart: CMTime = .invalid
     /// 最後に書いたコマ（止めたときに、止めた時刻の少し前にもう一度書く）
     private var lastFrame: CMSampleBuffer?
+    /// 最後に書いたサンプル（映像・音声）の時刻（endSession が過去にならないように）
+    private var lastSampleTime: CMTime = .invalid
     /// 止め始めたら、もうコマを書かない
     private var isStopping = false
 
@@ -106,14 +111,15 @@ final class ScreenRecorder: NSObject, SCStreamOutput, SCStreamDelegate, @uncheck
     /// 止めて、書き終えたファイルを返す。最後のコマは、止めた時刻まで表示したままにする
     /// （画面が動かないとコマが届かないため。音を録っていると、終わりの時刻を決めるだけでは映像が伸びないので、最後のコマをもう一度書く）
     func stop() async throws -> URL {
-        let stopTime = CMClockGetTime(CMClockGetHostTimeClock())
         try? await stream?.stopCapture()
         stream = nil
         microphone?.stop()
         microphone = nil
-        let (started, last) = queue.sync { () -> (Bool, CMSampleBuffer?) in
+        let (started, last, stopTime) = queue.sync { () -> (Bool, CMSampleBuffer?, CMTime) in
             isStopping = true
-            return (hasStartedSession, lastFrame)
+            let now = CMClockGetTime(CMClockGetHostTimeClock())
+            let end = lastSampleTime.isValid ? CMTimeMaximum(now, lastSampleTime) : now
+            return (hasStartedSession, lastFrame, end)
         }
         guard started else {
             // 1 コマも届かなかった
@@ -139,7 +145,7 @@ final class ScreenRecorder: NSObject, SCStreamOutput, SCStreamDelegate, @uncheck
                 try await AudioMixdown.mix(workURL, to: url)
                 try? FileManager.default.removeItem(at: workURL)
             } catch {
-                NSLog("Pinshot: 録画の音を 1 本に混ぜられませんでした: \(error.localizedDescription)")
+                Self.logger.error("録画の音を 1 本に混ぜられませんでした: \(error.localizedDescription, privacy: .public)")
                 try? FileManager.default.removeItem(at: url)
                 try FileManager.default.moveItem(at: workURL, to: url)
             }
@@ -184,6 +190,7 @@ final class ScreenRecorder: NSObject, SCStreamOutput, SCStreamDelegate, @uncheck
         }
         if input.isReadyForMoreMediaData, input.append(sampleBuffer) {
             lastFrame = sampleBuffer
+            recordSampleTime(sampleBuffer.presentationTimeStamp)
         }
     }
 
@@ -201,7 +208,13 @@ final class ScreenRecorder: NSObject, SCStreamOutput, SCStreamDelegate, @uncheck
         guard let audioInput, !isStopping, hasStartedSession, sampleBuffer.isValid,
               sampleBuffer.presentationTimeStamp >= sessionStart,
               audioInput.isReadyForMoreMediaData else { return }
-        audioInput.append(sampleBuffer)
+        if audioInput.append(sampleBuffer) {
+            recordSampleTime(sampleBuffer.presentationTimeStamp)
+        }
+    }
+
+    private func recordSampleTime(_ time: CMTime) {
+        lastSampleTime = lastSampleTime.isValid ? CMTimeMaximum(lastSampleTime, time) : time
     }
 
     func stream(_ stream: SCStream, didStopWithError error: Error) {

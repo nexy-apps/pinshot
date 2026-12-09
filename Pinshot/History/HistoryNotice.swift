@@ -20,6 +20,14 @@ final class HistoryNotice: ObservableObject {
             self?.text = nil
         }
     }
+
+    /// 処理中の知らせなどをすぐ消す（失敗してアラートを出すとき）
+    func clear() {
+        task?.cancel()
+        task = nil
+        text = nil
+        isWorking = false
+    }
 }
 
 /// 知らせを、ウィンドウの下のほうに浮かべて出す

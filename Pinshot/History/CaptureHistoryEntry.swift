@@ -1,6 +1,6 @@
 import Foundation
 
-/// 履歴の 1 件（撮った画像・読み取った文字）。期間で消す・日付ごとにまとめるのに使う
+/// 履歴の 1 件（撮った画像・読み取った文字・録画・上げたもの）。期間で消す・日付ごとにまとめるのに使う
 protocol HistoryItem: Identifiable where ID == UUID {
     var id: UUID { get }
     /// 履歴に残した日時
@@ -8,7 +8,7 @@ protocol HistoryItem: Identifiable where ID == UUID {
 }
 
 /// 撮った画像の履歴の 1 枚（画像そのものは、履歴のフォルダに id の名前の PNG で置く）
-struct CaptureHistoryEntry: Codable, HistoryItem, Equatable {
+struct CaptureHistoryEntry: Codable, HistoryItem, Equatable, Sendable {
     var id: UUID
     /// 撮った日時
     var date: Date
@@ -25,7 +25,7 @@ struct CaptureHistoryEntry: Codable, HistoryItem, Equatable {
     var thumbnailFileName: String { "\(id.uuidString).thumb.png" }
 }
 
-/// 一覧の表示方法の選択肢（画像の履歴・文字の履歴。上の帯と設定で同じ切り替えを出す）
+/// 一覧の表示方法の選択肢（画像・文字・録画・共有の履歴。上の帯と設定で同じ切り替えを出す）
 protocol HistoryLayoutOption: CaseIterable, Identifiable, Hashable where AllCases: RandomAccessCollection {
     var label: LocalizedStringResource { get }
     var symbolName: String { get }
@@ -139,7 +139,7 @@ enum CaptureHistoryRules {
 
     /// 撮った時刻（例: 「14:32」）
     static func timeText(_ date: Date, calendar: Calendar = .current) -> String {
-        formatter("H:mm", calendar: calendar).string(from: date)
+        formatterCache.string(from: date, format: "H:mm", calendar: calendar, localized: false)
     }
 
     /// 画像の大きさ（ポイント。例: 「1280×720」）
@@ -175,27 +175,37 @@ enum CaptureHistoryRules {
             return String(localized: "昨日")
         }
         let template = calendar.isDate(day, equalTo: now, toGranularity: .year) ? "MMMdE" : "yMMMdE"
-        return formatter(template, calendar: calendar, localized: true).string(from: day)
+        return formatterCache.string(from: day, format: template, calendar: calendar, localized: true)
     }
 
-    /// 日時の書き方（一覧を描くたびに作り直さないよう、書き方と暦ごとに覚えておく）
-    private static var formatters: [String: DateFormatter] = [:]
+    /// 日時の書き方（一覧を描くたびに作り直さないよう、書き方・ロケール・暦ごとにロック付きで覚えておく）
+    private static let formatterCache = FormatterCache()
 
-    /// localized が true なら、format を書き方の型（template）として、画面の言語に合う書き方にする。
-    /// false なら format の書き方のまま（時刻の「H:mm」など）
-    private static func formatter(_ format: String, calendar: Calendar, localized: Bool = false) -> DateFormatter {
-        let key = "\(format)|\(localized)|\(calendar.identifier)|\(calendar.timeZone.identifier)"
-        if let cached = formatters[key] { return cached }
-        let formatter = DateFormatter()
-        formatter.locale = localized ? .current : Locale(identifier: "en_US_POSIX")
-        formatter.calendar = calendar
-        formatter.timeZone = calendar.timeZone
-        if localized {
-            formatter.setLocalizedDateFormatFromTemplate(format)
-        } else {
-            formatter.dateFormat = format
+    private final class FormatterCache: @unchecked Sendable {
+        private let lock = NSLock()
+        private var formatters: [String: DateFormatter] = [:]
+
+        /// localized が true なら、format を書き方の型（template）として、画面の言語に合う書き方にする。
+        /// false なら format の書き方のまま（時刻の「H:mm」など）
+        func string(from date: Date, format: String, calendar: Calendar, localized: Bool) -> String {
+            let locale = localized ? Locale.current : Locale(identifier: "en_US_POSIX")
+            let key = "\(format)|\(localized)|\(locale.identifier)|\(calendar.identifier)|\(calendar.timeZone.identifier)"
+            return lock.withLock {
+                if let cached = formatters[key] {
+                    return cached.string(from: date)
+                }
+                let formatter = DateFormatter()
+                formatter.locale = locale
+                formatter.calendar = calendar
+                formatter.timeZone = calendar.timeZone
+                if localized {
+                    formatter.setLocalizedDateFormatFromTemplate(format)
+                } else {
+                    formatter.dateFormat = format
+                }
+                formatters[key] = formatter
+                return formatter.string(from: date)
+            }
         }
-        formatters[key] = formatter
-        return formatter
     }
 }

@@ -194,19 +194,23 @@ enum TextInk {
     static func luminance(of image: CGImage) -> [UInt8]? {
         let width = image.width
         let height = image.height
-        guard width > 0, height > 0,
-              let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
-                                  space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
-        else { return nil }
-        ctx.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
-        guard let data = ctx.data else { return nil }
-        let bytesPerRow = ctx.bytesPerRow
-        let buffer = data.bindMemory(to: UInt8.self, capacity: bytesPerRow * height)
+        guard width > 0, height > 0 else { return nil }
         var result = [UInt8](repeating: 0, count: width * height)
-        for y in 0..<height {
-            for x in 0..<width { result[y * width + x] = buffer[y * bytesPerRow + x] }
+        let ok = result.withUnsafeMutableBytes { raw -> Bool in
+            guard let baseAddress = raw.baseAddress,
+                  let ctx = CGContext(
+                      data: baseAddress,
+                      width: width,
+                      height: height,
+                      bitsPerComponent: 8,
+                      bytesPerRow: width,
+                      space: CGColorSpaceCreateDeviceGray(),
+                      bitmapInfo: CGImageAlphaInfo.none.rawValue
+                  ) else { return false }
+            ctx.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
         }
-        return result
+        return ok ? result : nil
     }
 }
 

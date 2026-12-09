@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 
 /// 編集の状態（ツールバーと画像の両方から見る）。
 /// ツール・色・太さ・各ツールのオプション・ツールバーの表示は、次に浮かせる画像にも引き継ぐ
@@ -19,10 +20,14 @@ final class EditorState: ObservableObject {
         static let customColors = "editor.customColors"
         static let opacity = "editor.opacity"
         static let isDetached = "toolbar.isDetached"
-        static let showsHints = "toolbar.showsHints"
     }
 
     private let defaults = UserDefaults.standard
+    /// ユーザー操作によるスタイル変更（選択同期からの逆流やプリセット適用中の個別通知は流さない）
+    let styleChange = PassthroughSubject<StyleAspects, Never>()
+    let fontSizeChange = PassthroughSubject<Void, Never>()
+    private var isSyncingFromSelection = false
+    private var isApplyingPreset = false
 
     @Published var isEditing = false
     @Published var tool: Tool {
@@ -32,39 +37,85 @@ final class EditorState: ObservableObject {
         }
     }
     @Published var color: RGBAColor {
-        didSet { save(color, forKey: Key.color) }
+        didSet {
+            guard !isSyncingFromSelection else { return }
+            save(color, forKey: Key.color)
+            emitStyleChange(.color)
+        }
     }
     /// ツールごとの線の太さ（キーはツールの rawValue）
     @Published var lineWidths: [String: Double] {
-        didSet { save(lineWidths, forKey: Key.lineWidths) }
+        didSet {
+            guard !isSyncingFromSelection else { return }
+            save(lineWidths, forKey: Key.lineWidths)
+            emitStyleChange(.lineWidth)
+        }
     }
     @Published var rectangleStyle: ShapeStyle {
-        didSet { save(rectangleStyle, forKey: Key.rectangleStyle) }
+        didSet {
+            guard !isSyncingFromSelection else { return }
+            save(rectangleStyle, forKey: Key.rectangleStyle)
+            emitStyleChange(.rectangle)
+        }
     }
     @Published var ellipseStyle: ShapeStyle {
-        didSet { save(ellipseStyle, forKey: Key.ellipseStyle) }
+        didSet {
+            guard !isSyncingFromSelection else { return }
+            save(ellipseStyle, forKey: Key.ellipseStyle)
+            emitStyleChange(.ellipse)
+        }
     }
     @Published var fontSize: CGFloat {
-        didSet { defaults.set(Double(fontSize), forKey: Key.fontSize) }
+        didSet {
+            guard !isSyncingFromSelection else { return }
+            defaults.set(Double(fontSize), forKey: Key.fontSize)
+            if !isApplyingPreset { fontSizeChange.send() }
+        }
     }
     @Published var arrowStyle: ArrowStyle {
-        didSet { save(arrowStyle, forKey: Key.arrowStyle) }
+        didSet {
+            guard !isSyncingFromSelection else { return }
+            save(arrowStyle, forKey: Key.arrowStyle)
+            emitStyleChange(.arrow)
+        }
     }
     @Published var counterSize: CounterSize {
-        didSet { defaults.set(counterSize.rawValue, forKey: Key.counterSize) }
+        didSet {
+            guard !isSyncingFromSelection else { return }
+            defaults.set(counterSize.rawValue, forKey: Key.counterSize)
+            emitStyleChange(.counter)
+        }
     }
     @Published var counterStyle: CounterStyle {
-        didSet { save(counterStyle, forKey: Key.counterStyle) }
+        didSet {
+            guard !isSyncingFromSelection else { return }
+            save(counterStyle, forKey: Key.counterStyle)
+            emitStyleChange(.counter)
+        }
     }
     @Published var textStyle: TextStyle {
-        didSet { save(textStyle, forKey: Key.textStyle) }
+        didSet {
+            guard !isSyncingFromSelection else { return }
+            save(textStyle, forKey: Key.textStyle)
+            emitStyleChange(.text)
+        }
     }
     @Published var textMarkStyle: TextMarkStyle {
-        didSet { save(textMarkStyle, forKey: Key.textMarkStyle) }
+        didSet {
+            guard !isSyncingFromSelection else { return }
+            save(textMarkStyle, forKey: Key.textMarkStyle)
+            if oldValue.kind != textMarkStyle.kind || oldValue.padding != textMarkStyle.padding {
+                emitStyleChange(.textMark)
+            }
+        }
     }
     /// 書き込みの不透明度（0.1〜1）
     @Published var opacity: Double {
-        didSet { defaults.set(opacity, forKey: Key.opacity) }
+        didSet {
+            guard !isSyncingFromSelection else { return }
+            defaults.set(opacity, forKey: Key.opacity)
+            emitStyleChange(.opacity)
+        }
     }
     /// 自分で選んだオリジナルの色（新しい順に 3 色まで）
     @Published var customColors: [RGBAColor] {
@@ -76,18 +127,6 @@ final class EditorState: ObservableObject {
     @Published var isDetached: Bool {
         didSet { defaults.set(isDetached, forKey: Key.isDetached) }
     }
-    /// ボタンにマウスを乗せたら、説明のポップアップを出す（すべての画像・すべてのバーで同じ。保存した値を読み書きする）
-    var showsHints: Bool {
-        get { Self.savedShowsHints }
-        set {
-            objectWillChange.send()
-            defaults.set(newValue, forKey: Key.showsHints)
-        }
-    }
-    /// 保存している「説明を出す」（説明のポップアップ HoverHints が見る）
-    static var savedShowsHints: Bool {
-        UserDefaults.standard.object(forKey: Key.showsHints) as? Bool ?? true
-    }
 
     @Published var canUndo = false
     @Published var canRedo = false
@@ -97,17 +136,9 @@ final class EditorState: ObservableObject {
     @Published var isEditingText = false
     /// 次に置く番号（ツールバーに出す）
     @Published var nextCounterNumber = 1
-    /// ツールバーの 2 行目（吹き出し）の先を向ける、1 行目のボタンの中心（横の位置）
-    @Published var optionsAnchorX: CGFloat?
-    /// ツールバーの 1 行目の幅（2 行目はこの幅で折り返す）
-    @Published var toolbarRowWidth: CGFloat = EditorState.lastToolbarRowWidth {
-        didSet { if toolbarRowWidth > 0 { EditorState.lastToolbarRowWidth = toolbarRowWidth } }
-    }
-    /// 前に測った 1 行目の幅（新しい画像のツールバーを、最初から正しい幅で並べるため）
-    private static var lastToolbarRowWidth: CGFloat = 0
 
     /// この画像に背景を付けるか・背景の見た目（画像ごと。初期値は背景の初期設定。ツールバーの「次の画像にも使う」で決める）
-    @Published var backdropShown: Bool
+    var backdropShown: Bool { backdropDecoration.isEnabled }
     /// ツールバーの 2 行目に、背景のオプション（付ける・外す・色・余白・角の丸み・影）を出しているか
     @Published var showsBackdropOptions = false
     @Published var backdropDecoration: ExportDecoration
@@ -132,7 +163,6 @@ final class EditorState: ObservableObject {
         customColors = Self.load([RGBAColor].self, forKey: Key.customColors) ?? []
         isDetached = defaults.bool(forKey: Key.isDetached)
         let decoration = AppSettings.shared.exportDecoration
-        backdropShown = decoration.isEnabled
         backdropDecoration = decoration
         lastToolInGroup[ToolGroup.group(of: tool)] = tool
     }
@@ -141,20 +171,21 @@ final class EditorState: ObservableObject {
 
     /// この画像の背景の状態（閉じた画像を戻すとき・終了後に戻すときに引き継ぐ）
     var savedBackdrop: SavedBackdrop {
-        SavedBackdrop(shown: backdropShown, decoration: backdropDecoration, followsSettings: backdropFollowsSettings)
+        SavedBackdrop(shown: backdropDecoration.isEnabled, decoration: backdropDecoration, followsSettings: backdropFollowsSettings)
     }
 
     /// 閉じる前の背景の状態に戻す（設定に追従していた画像は、いまの設定のまま）
     func restoreBackdrop(_ saved: SavedBackdrop) {
         backdropFollowsSettings = saved.followsSettings
         guard !saved.followsSettings else { return }
-        backdropShown = saved.shown
-        backdropDecoration = saved.decoration
+        var decoration = saved.decoration
+        decoration.isEnabled = saved.shown
+        backdropDecoration = decoration
     }
 
     func setBackdropShown(_ shown: Bool) {
         backdropFollowsSettings = false
-        backdropShown = shown
+        backdropDecoration.isEnabled = shown
     }
 
     /// 背景の見た目を変える（変えたら背景も付ける）
@@ -162,15 +193,32 @@ final class EditorState: ObservableObject {
         backdropFollowsSettings = false
         var decoration = backdropDecoration
         change(&decoration)
+        decoration.isEnabled = true
         backdropDecoration = decoration
-        if !backdropShown { backdropShown = true }
     }
 
     /// 設定の背景が変わったとき（この画像の背景をまだ触っていなければ合わせる）
     func followBackdropSettings(_ decoration: ExportDecoration) {
         guard backdropFollowsSettings else { return }
         if backdropDecoration != decoration { backdropDecoration = decoration }
-        if backdropShown != decoration.isEnabled { backdropShown = decoration.isEnabled }
+    }
+
+    /// 選んだ書き込み・入力カーソルにツールバー表示を合わせる（UserDefaults への保存と選択への逆流を止める）
+    func syncFromSelection(_ updates: () -> Void) {
+        let previous = isSyncingFromSelection
+        isSyncingFromSelection = true
+        updates()
+        isSyncingFromSelection = previous
+    }
+
+    private func emitStyleChange(_ aspects: StyleAspects) {
+        guard !isSyncingFromSelection, !isApplyingPreset else { return }
+        styleChange.send(aspects)
+    }
+
+    /// 文字マーカーの線の位置を変える（全マーカーへの反映は PinCanvasView.unifyTextMarkLinePosition に任せる）
+    func setTextMarkLinePosition(_ position: TextMarkLinePosition) {
+        textMarkStyle.linePosition = position
     }
 
     private func save<T: Encodable>(_ value: T, forKey key: String) {
@@ -233,24 +281,12 @@ final class EditorState: ObservableObject {
 
     /// いまの色・不透明度・太さ・各ツールのオプションを、名前を付けたスタイルにする
     func makePreset(name: String) -> StylePreset {
-        StylePreset(
-            name: name,
-            color: color,
-            opacity: opacity,
-            lineWidths: lineWidths,
-            rectangle: rectangleStyle,
-            ellipse: ellipseStyle,
-            arrow: arrowStyle,
-            counterSize: counterSize,
-            counter: counterStyle,
-            text: textStyle,
-            fontSize: fontSize,
-            textMark: textMarkStyle
-        )
+        StylePreset(name: name, style: style, fontSize: fontSize)
     }
 
     /// 保存したスタイルを呼び出す
     func apply(_ preset: StylePreset) {
+        isApplyingPreset = true
         color = preset.color
         opacity = preset.opacity
         lineWidths = preset.lineWidths
@@ -263,19 +299,21 @@ final class EditorState: ObservableObject {
         fontSize = preset.fontSize
         // 文字マーカーを足す前に保存したスタイルには入っていないので、いまのままにする
         if let textMark = preset.textMark { textMarkStyle = textMark }
+        isApplyingPreset = false
+        let aspects: StyleAspects = preset.textMark == nil
+            ? StyleAspects.all.subtracting([.textMark, .textMarkLinePosition])
+            : .all
+        styleChange.send(aspects)
+        fontSizeChange.send()
     }
 
     // MARK: - まとめ
 
     /// ツールバーで選んでいる見た目の設定一式
     var style: EditorStyle {
-        var widths: [Tool: CGFloat] = [:]
-        for tool in LineWidths.tools {
-            widths[tool] = lineWidth(for: tool)
-        }
-        return EditorStyle(
+        EditorStyle(
             color: color,
-            lineWidths: widths,
+            lineWidths: EditorStyle.lineWidths(from: lineWidths),
             rectangle: rectangleStyle,
             ellipse: ellipseStyle,
             arrow: arrowStyle,

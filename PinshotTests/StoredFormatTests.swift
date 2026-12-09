@@ -59,6 +59,40 @@ final class StoredFormatTests: XCTestCase {
         )
     }
 
+    static var textEntryWithImage: RecognizedTextEntry {
+        RecognizedTextEntry(
+            id: id(500),
+            date: date,
+            text: "見本の文字",
+            imageFileName: RecognizedTextEntry.imageFileName(for: id(500)),
+            pointSize: CGSize(width: 240, height: 60)
+        )
+    }
+
+    static var textEntryWithoutImage: RecognizedTextEntry {
+        RecognizedTextEntry(id: id(501), date: date, text: "文字だけ")
+    }
+
+    static var stylePreset: StylePreset {
+        var arrow = ArrowStyle()
+        arrow.startHead = true
+        return StylePreset(
+            id: id(600),
+            name: "見本スタイル",
+            color: .red,
+            opacity: 0.75,
+            lineWidths: ["rectangle": 4, "arrow": 6],
+            rectangle: ShapeStyle(corner: .small, fill: .translucent),
+            ellipse: ShapeStyle(),
+            arrow: arrow,
+            counterSize: .large,
+            counter: CounterStyle(design: .outlineCircle, format: .letter, fontFamily: nil),
+            text: TextStyle(decoration: .whiteOutline, outline: .thick, fontFamily: "Hiragino Sans", marker: .highlight, markerColor: .green),
+            fontSize: 24,
+            textMark: TextMarkStyle(kind: .underline, padding: .small, linePosition: .lower)
+        )
+    }
+
     // MARK: - いまの版が書いた JSON（書き換えない）
 
     static let annotationJSON = [
@@ -81,6 +115,16 @@ final class StoredFormatTests: XCTestCase {
 
     static let uploadEntryJSON = #"{"date":785000000,"fileName":"Pinshot.png","id":"00000000-0000-0000-0000-000000000400","kind":"image","link":{"directURL":"https:\/\/i.gyazo.com\/abc123.png","pageURL":"https:\/\/gyazo.com\/abc123"},"remote":{"destination":"gyazo","id":"abc123","info":{"url":"https:\/\/i.gyazo.com\/abc123.png"}}}"#
 
+    static let textEntryWithImageJSON = #"{"date":785000000,"id":"00000000-0000-0000-0000-000000000500","imageFileName":"00000000-0000-0000-0000-000000000500.text.png","pointSize":[240,60],"text":"見本の文字"}"#
+
+    static let textEntryWithoutImageJSON = #"{"date":785000000,"id":"00000000-0000-0000-0000-000000000501","text":"文字だけ"}"#
+
+    static let stylePresetJSON = #"{"arrow":{"endHead":true,"head":1,"shape":"filled","startHead":true},"color":{"a":1,"b":0.188,"g":0.231,"r":1},"counter":{"design":"outlineCircle","format":"letter"},"counterSize":2,"ellipse":{"corner":0,"fill":"none"},"fontSize":24,"id":"00000000-0000-0000-0000-000000000600","lineWidths":{"arrow":6,"rectangle":4},"name":"見本スタイル","opacity":0.75,"rectangle":{"corner":1,"fill":"translucent"},"text":{"decoration":"whiteOutline","fontFamily":"Hiragino Sans","marker":"highlight","markerColor":{"a":1,"b":0.349,"g":0.78,"r":0.204},"outline":2},"textMark":{"kind":"underline","linePosition":2,"padding":"small"}}"#
+
+    static let stylePresetWithoutTextMarkJSON = #"{"arrow":{"endHead":true,"head":1,"shape":"filled","startHead":true},"color":{"a":1,"b":0.188,"g":0.231,"r":1},"counter":{"design":"outlineCircle","format":"letter"},"counterSize":2,"ellipse":{"corner":0,"fill":"none"},"fontSize":24,"id":"00000000-0000-0000-0000-000000000600","lineWidths":{"arrow":6,"rectangle":4},"name":"見本スタイル","opacity":0.75,"rectangle":{"corner":1,"fill":"translucent"},"text":{"decoration":"whiteOutline","fontFamily":"Hiragino Sans","marker":"highlight","markerColor":{"a":1,"b":0.349,"g":0.78,"r":0.204},"outline":2}}"#
+
+    static let legacyStylePresetsJSON = #"[{"arrow":{"endHead":true,"head":1,"shape":"filled","startHead":true},"color":{"a":1,"b":0.188,"g":0.231,"r":1},"counter":{"design":"outlineCircle","format":"letter"},"counterSize":2,"ellipse":{"corner":0,"fill":"none"},"fontSize":24,"lineWidths":{"arrow":6,"rectangle":4},"opacity":0.75,"rectangle":{"corner":1,"fill":"translucent"},"text":{"decoration":"whiteOutline","fontFamily":"Hiragino Sans","marker":"highlight","markerColor":{"a":1,"b":0.349,"g":0.78,"r":0.204},"outline":2}},null,{"arrow":{"endHead":true,"head":1,"shape":"filled","startHead":false},"color":{"a":1,"b":1,"g":0.478,"r":0},"counter":{"design":"plain","format":"number"},"counterSize":1,"ellipse":{"corner":0,"fill":"none"},"fontSize":18,"lineWidths":{"rectangle":2},"opacity":1,"rectangle":{"corner":0,"fill":"none"},"text":{"decoration":"label","outline":0}}]"#
+
     // MARK: - 読めるか
 
     func testReadsEveryAnnotationKind() throws {
@@ -100,6 +144,42 @@ final class StoredFormatTests: XCTestCase {
     func testReadsHistoryEntries() throws {
         XCTAssertEqual(try JSONDecoder().decode(CaptureHistoryEntry.self, from: Data(Self.captureEntryJSON.utf8)), Self.captureEntry)
         XCTAssertEqual(try JSONDecoder().decode(UploadHistoryEntry.self, from: Data(Self.uploadEntryJSON.utf8)), Self.uploadEntry)
+    }
+
+    func testReadsTextHistoryEntries() throws {
+        XCTAssertEqual(try JSONDecoder().decode(RecognizedTextEntry.self, from: Data(Self.textEntryWithImageJSON.utf8)), Self.textEntryWithImage)
+        XCTAssertEqual(try JSONDecoder().decode(RecognizedTextEntry.self, from: Data(Self.textEntryWithoutImageJSON.utf8)), Self.textEntryWithoutImage)
+    }
+
+    func testReadsStylePresetsAndLegacyMigration() throws {
+        XCTAssertEqual(try JSONDecoder().decode(StylePreset.self, from: Data(Self.stylePresetJSON.utf8)), Self.stylePreset)
+
+        var withoutTextMark = Self.stylePreset
+        withoutTextMark.textMark = nil
+        XCTAssertEqual(try JSONDecoder().decode(StylePreset.self, from: Data(Self.stylePresetWithoutTextMarkJSON.utf8)), withoutTextMark)
+
+        let migrated = try XCTUnwrap(StylePreset.decodeLegacy(from: Data(Self.legacyStylePresetsJSON.utf8)))
+        XCTAssertEqual(migrated.count, 2)
+        XCTAssertEqual(migrated[0].name, "スタイル 1")
+        XCTAssertEqual(migrated[0].fontSize, 24)
+        XCTAssertNil(migrated[0].textMark)
+        XCTAssertEqual(migrated[1].name, "スタイル 3")
+        XCTAssertEqual(migrated[1].counterSize, .medium)
+
+        // StylePreset と EditorStyle の相互変換が全項目を保持することを検証する（未指定の太さは初期値で補完される）
+        let editorStyle = Self.stylePreset.editorStyle
+        let converted = StylePreset(
+            id: Self.stylePreset.id,
+            name: Self.stylePreset.name,
+            style: editorStyle,
+            fontSize: Self.stylePreset.fontSize
+        )
+        var expected = Self.stylePreset
+        expected.lineWidths = editorStyle.rawLineWidths
+        XCTAssertEqual(converted, expected)
+        XCTAssertEqual(converted.editorStyle, editorStyle)
+        XCTAssertEqual(converted.lineWidths["arrow"], 6)
+        XCTAssertEqual(converted.lineWidths["rectangle"], 4)
     }
 
     // MARK: - 読めないものがあるとき

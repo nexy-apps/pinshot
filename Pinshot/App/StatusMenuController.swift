@@ -124,7 +124,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate, NSMenuItemValidation
         }
 
         menu.addItem(.separator())
-        menu.addItem(NSMenuItem(title: String(localized: "Pinshot を終了"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        menu.addItem(NSMenuItem(title: String(localized: "\(Bundle.main.displayName) を終了"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
 
         item.menu = menu
         statusItem = item
@@ -186,7 +186,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate, NSMenuItemValidation
         return MenuNotice(item: item, separator: separator)
     }
 
-    /// 録画を始めた・止めたとき。録画中は、メニューバーのアイコンを赤い ● にし、「画面を録画」を「録画を止める」にする
+    /// 録画を始めた・止めたとき。録画中は、メニューバーのアイコンを赤い ● にし、「範囲を録画」を「録画を止める」にする
     func setRecording(_ recording: Bool) {
         isRecording = recording
         updateStatusIcon()
@@ -291,7 +291,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate, NSMenuItemValidation
             let item = NSMenuItem(title: info.displayName, action: action, keyEquivalent: "")
             item.target = self
             item.tag = Int(info.id)
-            if let icon = NSRunningApplication(processIdentifier: info.ownerPID)?.icon {
+            if let icon = NSRunningApplication(processIdentifier: info.ownerPID)?.icon?.copy() as? NSImage {
                 icon.size = NSSize(width: 16, height: 16)
                 item.image = icon
             }
@@ -400,7 +400,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate, NSMenuItemValidation
 
     /// 操作の項目の名前・アイコン・キーを、いまの状態（録画中か・割り当てたショートカット・登録できたか）から決める。
     /// 項目を書き換えるのはここだけにする（録画の開始・停止とショートカットの登録し直しが、別々に名前を書き換えると、
-    /// 録画中に設定を閉じたときに「録画を止める」が「画面を録画」に戻るなど、片方の表示が消えるため）
+    /// 録画中に設定を閉じたときに「録画を止める」が「範囲を録画」に戻るなど、片方の表示が消えるため）
     private func refreshActionItem(_ action: ShortcutAction) {
         guard let item = actionItems[action] else { return }
         let title: String
@@ -414,7 +414,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate, NSMenuItemValidation
         let state = shortcutStates[action]
         if let shortcut = state?.shortcut, state?.registered == true {
             item.title = title
-            item.keyEquivalent = shortcut.key.count == 1 ? shortcut.key.lowercased() : ""
+            item.keyEquivalent = shortcut.menuKeyEquivalent
             item.keyEquivalentModifierMask = shortcut.menuModifierMask
         } else if let shortcut = state?.shortcut {
             // ほかのアプリが同じショートカットを使っていると登録できない

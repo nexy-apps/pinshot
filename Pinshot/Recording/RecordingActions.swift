@@ -24,7 +24,9 @@ enum RecordingActions {
         Task {
             do {
                 let gif = try await ClipboardGIF.file(for: url, progress: progress)
-                let data = try Data(contentsOf: gif)
+                let data = try await Task.detached(priority: .userInitiated) {
+                    try Data(contentsOf: gif)
+                }.value
                 let item = NSPasteboardItem()
                 item.setString(gif.absoluteString, forType: .fileURL)
                 item.setData(data, forType: NSPasteboard.PasteboardType("com.compuserve.gif"))
@@ -44,24 +46,25 @@ enum RecordingActions {
         ImageSaver.saveFile(copying: url, suggestedName: url.lastPathComponent, kind: .movie, onSaved: onSaved)
     }
 
-    /// GIF を作って保存する。progress に作っている進み具合（0〜1）を、作り終えたら（失敗・やめたときも）finished を渡す。
+    /// GIF を作って保存する。progress に作っている進み具合（0〜1）を、作り終えたら（成功したかを Bool で）finished に渡す。
     /// 返す Task をやめると、作るのをやめる
     @discardableResult
     static func saveGIF(
         _ url: URL,
         progress: @escaping @MainActor @Sendable (Double) -> Void,
-        finished: @escaping () -> Void,
+        finished: @escaping (Bool) -> Void,
         onSaved: @escaping () -> Void
     ) -> Task<Void, Never> {
         let name = RecordingRules.gifFileName(forMovieAt: url)
         return Task {
             do {
                 let temporary = try await GIFExporter.exportToTemporaryFile(videoAt: url, progress: progress)
-                finished()
                 guard !Task.isCancelled else {
                     try? FileManager.default.removeItem(at: temporary)
+                    finished(false)
                     return
                 }
+                finished(true)
                 // 保存し終えたら（やめたときも）、作った一時ファイルを片付ける
                 ImageSaver.saveFile(
                     copying: temporary,
@@ -71,7 +74,7 @@ enum RecordingActions {
                     onFinish: { try? FileManager.default.removeItem(at: temporary) }
                 )
             } catch {
-                finished()
+                finished(false)
                 reportGIFError(error)
             }
         }
@@ -131,9 +134,14 @@ enum ClipboardGIF {
             return target
         }
         let temporary = try await GIFExporter.exportToTemporaryFile(videoAt: url, progress: progress)
+        var moved = false
+        defer {
+            if !moved { try? FileManager.default.removeItem(at: temporary) }
+        }
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try? FileManager.default.removeItem(at: target)
         try FileManager.default.moveItem(at: temporary, to: target)
+        moved = true
         prune()
         return target
     }

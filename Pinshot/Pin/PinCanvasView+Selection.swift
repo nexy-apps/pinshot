@@ -8,27 +8,29 @@ extension PinCanvasView {
         selectedID = annotation.id
         // ツールバーの色・太さ・オプションを、選んだ書き込みに合わせる
         guard !annotation.isEffect else { return }
-        state.color = annotation.color.withAlpha(1)
-        state.opacity = Double(annotation.color.a)
-        state.setLineWidth(annotation.lineWidth, for: annotation.tool)
-        switch annotation.shape {
-        case .text(let runs, _, let style, _):
-            setFontSizeSilently(Annotation.maxFontSize(runs))
-            state.textStyle = style
-        case .counter(_, _, let radius, let style):
-            state.counterSize = CounterSize.closest(toRadius: radius)
-            state.counterStyle = style
-        case .arrow(_, _, let style):
-            state.arrowStyle = style
-        case .rectangle(_, let style):
-            state.rectangleStyle = style
-        case .ellipse(_, let style):
-            state.ellipseStyle = style
-        case .textMark(_, let style):
-            state.textMarkStyle = style
-        case .pen, .highlight, .mosaic, .blur, .spotlight:
-            // 太さ（上で反映）のほかにオプションがない・色と太さを持たない
-            break
+        state.syncFromSelection {
+            state.color = annotation.color.withAlpha(1)
+            state.opacity = Double(annotation.color.a)
+            state.setLineWidth(annotation.lineWidth, for: annotation.tool)
+            switch annotation.shape {
+            case .text(let runs, _, let style, _):
+                state.fontSize = Annotation.maxFontSize(runs)
+                state.textStyle = style
+            case .counter(_, _, let radius, let style):
+                state.counterSize = CounterSize.closest(toRadius: radius)
+                state.counterStyle = style
+            case .arrow(_, _, let style):
+                state.arrowStyle = style
+            case .rectangle(_, let style):
+                state.rectangleStyle = style
+            case .ellipse(_, let style):
+                state.ellipseStyle = style
+            case .textMark(_, let style):
+                state.textMarkStyle = style
+            case .pen, .highlight, .mosaic, .blur, .spotlight:
+                // 太さ（上で反映）のほかにオプションがない・色と太さを持たない
+                break
+            }
         }
     }
 
@@ -71,11 +73,6 @@ extension PinCanvasView {
     /// 文字の大きさを変えたとき、入力中の文字・選んでいる文字に反映する
     func fontSizeDidChange() {
         let size = state.fontSize
-        // 表示を合わせただけのとき（入力カーソルの位置・選んだ文字・直し始め）は、文字を変えない
-        if silentFontSizeChanges > 0 {
-            silentFontSizeChanges -= 1
-            return
-        }
         if let field = textField {
             // 入力中は、選んでいる部分（なければ、ここから先に入力する文字）の大きさだけを変える
             textFontSize = size

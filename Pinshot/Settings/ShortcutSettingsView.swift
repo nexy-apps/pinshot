@@ -35,6 +35,7 @@ struct ShortcutSettingsView: View {
                 }
             }
         }
+        .onDisappear { recorder.stop() }
     }
 
     private func rows(for actions: [ShortcutAction]) -> some View {
@@ -56,9 +57,10 @@ struct ShortcutSettingsView: View {
 struct ShortcutRecorder: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var model: ShortcutRecorderModel
+    @ObservedObject private var runtime = ShortcutRuntimeState.shared
     let action: ShortcutAction
 
-    private var isRecording: Bool { settings.recordingAction == action }
+    private var isRecording: Bool { runtime.recordingAction == action }
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 4) {
@@ -72,6 +74,7 @@ struct ShortcutRecorder: View {
                 }
                 .hoverRole()
                 Button {
+                    model.stop()
                     settings.setShortcut(nil, for: action)
                 } label: {
                     Image(systemName: "xmark.circle.fill")
@@ -84,17 +87,14 @@ struct ShortcutRecorder: View {
                 .opacity(settings.shortcut(for: action) == nil ? 0.3 : 1)
             }
             if let message = model.message, message.action == action {
-                Text(message.text)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            } else if settings.unavailableShortcuts.contains(action), !isRecording {
+                SettingsNote(message.text)
+            } else if runtime.unavailableShortcuts.contains(action), !isRecording {
                 // ほかのアプリが同じキーを使っていると、登録できない
                 Label("ほかのアプリが使っているため、効きません", systemImage: "exclamationmark.triangle.fill")
                     .font(.caption)
                     .foregroundStyle(.orange)
             }
         }
-        .onDisappear { model.stop() }
     }
 
     /// 記録のボタンの文字（記録中は案内、割り当てていれば ⇧⌘2 などのキーの記号、なければ「なし」）
@@ -113,14 +113,16 @@ final class ShortcutRecorderModel: ObservableObject {
     /// 設定のウィンドウ。記録するのは、このウィンドウで押したキーだけ（ほかのウィンドウのキーは横取りしない）
     weak var window: NSWindow?
     private let settings: AppSettings
+    private let runtime: ShortcutRuntimeState
     private var monitor: Any?
 
-    init(settings: AppSettings) {
+    init(settings: AppSettings, runtime: ShortcutRuntimeState? = nil) {
         self.settings = settings
+        self.runtime = runtime ?? .shared
     }
 
     func toggle(_ action: ShortcutAction) {
-        if settings.recordingAction == action {
+        if runtime.recordingAction == action {
             stop()
         } else {
             start(action)
@@ -128,8 +130,11 @@ final class ShortcutRecorderModel: ObservableObject {
     }
 
     func start(_ action: ShortcutAction) {
-        stop()
-        settings.recordingAction = action
+        if let monitor {
+            NSEvent.removeMonitor(monitor)
+            self.monitor = nil
+        }
+        runtime.recordingAction = action
         message = (action, "esc でやめる")
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self else { return event }
@@ -152,11 +157,14 @@ final class ShortcutRecorderModel: ObservableObject {
     }
 
     func stop() {
+        guard monitor != nil || message != nil || runtime.recordingAction != nil else { return }
         if let monitor {
             NSEvent.removeMonitor(monitor)
         }
         monitor = nil
         message = nil
-        settings.recordingAction = nil
+        if runtime.recordingAction != nil {
+            runtime.recordingAction = nil
+        }
     }
 }

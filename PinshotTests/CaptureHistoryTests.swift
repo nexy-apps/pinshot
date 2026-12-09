@@ -43,36 +43,38 @@ final class CaptureHistoryTests: XCTestCase {
     }
 
     func testGroupsByDayNewestFirst() {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "Asia/Tokyo")!
         let entries = [entry(hoursAgo: 30), entry(hoursAgo: 1), entry(hoursAgo: 2), entry(hoursAgo: 60)]
-        let groups = CaptureHistoryRules.groupedByDay(entries, calendar: calendar)
+        let groups = CaptureHistoryRules.groupedByDay(entries, calendar: .tokyo)
         XCTAssertEqual(groups.map(\.entries.count).reduce(0, +), 4)
         XCTAssertEqual(groups.first?.entries.first, entries[1])
         XCTAssertTrue(zip(groups, groups.dropFirst()).allSatisfy { $0.day > $1.day })
     }
 
     func testDayTitle() {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "Asia/Tokyo")!
-        XCTAssertEqual(CaptureHistoryRules.dayTitle(now, now: now, calendar: calendar), "今日")
-        XCTAssertEqual(CaptureHistoryRules.dayTitle(now.addingTimeInterval(-86400), now: now, calendar: calendar), "昨日")
+        XCTAssertEqual(CaptureHistoryRules.dayTitle(now, now: now, calendar: .tokyo), "今日")
+        XCTAssertEqual(CaptureHistoryRules.dayTitle(now.addingTimeInterval(-86400), now: now, calendar: .tokyo), "昨日")
+
+        let base = Calendar.tokyo.date(from: DateComponents(year: 2026, month: 6, day: 15, hour: 12))!
+        let sameYear = Calendar.tokyo.date(from: DateComponents(year: 2026, month: 3, day: 2))!
+        let previousYear = Calendar.tokyo.date(from: DateComponents(year: 2025, month: 12, day: 20))!
+        let sameYearTitle = CaptureHistoryRules.dayTitle(sameYear, now: base, calendar: .tokyo)
+        let previousYearTitle = CaptureHistoryRules.dayTitle(previousYear, now: base, calendar: .tokyo)
+        XCTAssertFalse(sameYearTitle.contains("2026"), "当年は年を省く: \(sameYearTitle)")
+        XCTAssertTrue(previousYearTitle.contains("2025"), "前年以前は年を含める: \(previousYearTitle)")
     }
 
     func testTextHelpers() {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "Asia/Tokyo")!
         let sample = entry(hoursAgo: 0)
         XCTAssertEqual(CaptureHistoryRules.sizeText(sample), "100×50")
         XCTAssertEqual(String(localized: CaptureHistoryRules.summaryText(count: 0, bytes: 0)), "なし")
         XCTAssertTrue(String(localized: CaptureHistoryRules.summaryText(count: 3, bytes: 2048)).hasPrefix("3 枚・"))
         // 2027-01-15 17:00 +0900
         let time = Date(timeIntervalSince1970: 1_800_000_000)
-        XCTAssertEqual(CaptureHistoryRules.timeText(time, calendar: calendar), "17:00")
-        XCTAssertEqual(CaptureHistoryRules.shortTitle(sample, now: now, calendar: calendar), "今日 17:00・100×50")
+        XCTAssertEqual(CaptureHistoryRules.timeText(time, calendar: .tokyo), "17:00")
+        XCTAssertEqual(CaptureHistoryRules.shortTitle(sample, now: now, calendar: .tokyo), "今日 17:00・100×50")
         // 日付と時刻だけ（文字の履歴の右の欄で使う）。前の日は「昨日」
-        XCTAssertEqual(CaptureHistoryRules.dateTimeText(time, now: now, calendar: calendar), "今日 17:00")
-        XCTAssertEqual(CaptureHistoryRules.dateTimeText(time.addingTimeInterval(-86_400), now: now, calendar: calendar), "昨日 17:00")
+        XCTAssertEqual(CaptureHistoryRules.dateTimeText(time, now: now, calendar: .tokyo), "今日 17:00")
+        XCTAssertEqual(CaptureHistoryRules.dateTimeText(time.addingTimeInterval(-86_400), now: now, calendar: .tokyo), "昨日 17:00")
     }
 
     func testEntryRoundTripsThroughJSON() throws {

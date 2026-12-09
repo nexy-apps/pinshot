@@ -30,7 +30,7 @@ extension View {
 }
 
 /// ドラッグすると、置いたウィンドウごと動かせる所（SwiftUI の部品の上では、ウィンドウの背景のドラッグで動かす設定が効かないため）。
-/// 乗せると手のカーソル、動かしている間はつかんだ手にする
+/// 動かしている間はつかんだ手のカーソルにし、離すと元の移動カーソルに戻す（乗せたときのカーソルは呼ぶ側で `.hoverRole(.movable)` を付ける）
 struct WindowDragArea: NSViewRepresentable {
     /// 右クリックで出すメニュー（nil なら出さない）
     var menu: (@MainActor () -> NSMenu?)?
@@ -53,7 +53,7 @@ struct WindowDragArea: NSViewRepresentable {
 
         // 右クリック（control + クリック）で出すメニュー。NSView の rightMouseDown がこれを開く
         override func menu(for event: NSEvent) -> NSMenu? {
-            MainActor.assumeIsolated { makeMenu?() }
+            makeMenu?()
         }
 
         override func mouseDown(with event: NSEvent) {
@@ -61,5 +61,15 @@ struct WindowDragArea: NSViewRepresentable {
             window?.performDrag(with: event)
             HoverRole.movable.cursor.set()
         }
+    }
+}
+
+extension NSPasteboard {
+    /// クリップボードに文字列をコピーする
+    @MainActor
+    static func copyString(_ text: String) {
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(text, forType: .string)
     }
 }

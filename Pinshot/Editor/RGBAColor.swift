@@ -29,7 +29,7 @@ struct RGBAColor: Codable, Hashable {
         self.a = a
     }
 
-    /// 透過度だけを変えた色
+    /// 不透明度だけを変えた色
     func withAlpha(_ alpha: CGFloat) -> RGBAColor {
         RGBAColor(r: r, g: g, b: b, a: alpha)
     }

@@ -13,13 +13,7 @@ struct CaptureHistoryView: View {
             if history.entries.isEmpty {
                 emptyState
             } else {
-                ScrollView {
-                    content
-                        .padding(.horizontal, 18)
-                        .padding(.bottom, 18)
-                }
-                // 何もないところを押したら、選択を解除する
-                .background(Color.clear.contentShape(Rectangle()).onTapGesture { model.clearSelection() })
+                HistoryScrollContainer(onClearSelection: model.clearSelection) { content }
             }
             Divider()
             footer
@@ -48,7 +42,7 @@ struct CaptureHistoryView: View {
             title: settings.historyEnabled ? "まだ撮った画像はありません" : "撮った画像を残さない設定になっています",
             message: settings.historyEnabled
                 ? "撮った画像は、ここに日付ごとに並びます。\nダブルクリックで、もう一度浮かせられます。"
-                : "設定の「履歴」で「撮った画像を履歴に残す」をオンにすると、撮った画像がここに並びます。",
+                : "設定の「履歴」で「撮った画像」のスイッチをオンにすると、撮った画像がここに並びます。",
             enable: settings.historyEnabled ? nil : { settings.historyEnabled = true }
         )
     }
@@ -61,7 +55,7 @@ struct CaptureHistoryView: View {
             unit: .image,
             summary: history.entries.isEmpty ? nil : String(localized: history.summaryText),
             hint: "ダブルクリックで浮かせる・⌘ / shift + クリックで複数選ぶ・ドラッグでほかのアプリへ",
-            removeAll: CaptureHistoryWindowController.confirmRemoveAll,
+            removeAll: history.confirmRemoveAll,
             clearSelection: model.clearSelection
         ) {
             HistoryFooterButton(title: "浮かせる", symbol: "pin") { model.pin(selected) }
@@ -83,16 +77,17 @@ private struct HistoryItemInteractions: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .contentShape(Rectangle())
-            .trackingHover($model.hovered, id: entry.id)
-            // ダブルクリックで浮かせる。1 回のクリックは、待たずにすぐ選ぶ（⌘・shift も見る）
-            .onTapGesture(count: 2) { model.pin(model.targets(for: entry)) }
-            .simultaneousGesture(TapGesture().onEnded { model.click(entry, modifiers: NSEvent.modifierFlags) })
+            .historyItemInteractions(
+                id: entry.id,
+                hovered: $model.hovered,
+                onSelect: { model.click(entry, modifiers: $0) },
+                onDoubleClick: { model.pin(model.targets(for: entry)) }
+            ) {
+                HistoryContextMenu(entry: entry, model: model)
+            }
             .onDrag {
                 NSItemProvider(contentsOf: model.history.imageURL(for: entry)) ?? NSItemProvider()
             }
-            .contextMenu { HistoryContextMenu(entry: entry, model: model) }
-            .hoverRole()
     }
 }
 
@@ -103,30 +98,31 @@ private struct HistoryContextMenu: View {
 
     var body: some View {
         let targets = model.targets(for: entry)
-        let suffix = targets.count > 1 ? String(localized: "（\(targets.count) 枚）") : ""
-        Button("浮かせる\(suffix)") { model.pin(targets) }
-        if targets.count == 1 {
+        let count = targets.count
+        Button(count > 1 ? String(localized: "浮かせる（\(count) 枚）") : String(localized: "浮かせる")) { model.pin(targets) }
+        if count == 1 {
             Button("コピー") { model.copy(entry) }
             Button("文字をコピー") { model.copyText(entry) }
             Button("アップロードしてリンクをコピー") { model.upload(entry) }
         }
-        Button("保存…\(suffix)") { model.save(targets) }
-        Button("Finder で表示\(suffix)") { model.revealInFinder(targets) }
+        Button(count > 1 ? String(localized: "保存（\(count) 枚）…") : String(localized: "保存…")) { model.save(targets) }
+        Button(count > 1 ? String(localized: "Finder で表示（\(count) 枚）") : String(localized: "Finder で表示")) { model.revealInFinder(targets) }
         Divider()
-        Button("履歴から削除\(suffix)", role: .destructive) { model.remove(targets) }
+        Button(count > 1 ? String(localized: "履歴から削除（\(count) 枚）") : String(localized: "履歴から削除"), role: .destructive) { model.remove(targets) }
     }
 }
 
-/// 乗せている間に出す、浮かせる・コピー・消すのボタン
+/// 浮かせる・コピー・消すのボタン（onImage は縮小画像の上に重ねるとき）
 private struct HistoryItemButtons: View {
     let entry: CaptureHistoryEntry
     @ObservedObject var model: CaptureHistoryViewModel
+    var onImage = false
 
     var body: some View {
         HStack(spacing: 4) {
-            HistoryHoverButton(symbol: "pin", help: "浮かせる", onImage: true) { model.pin(model.targets(for: entry)) }
-            HistoryHoverButton(symbol: "doc.on.doc", help: "コピー", onImage: true) { model.copy(entry) }
-            HistoryHoverButton(symbol: "trash", help: "履歴から削除", onImage: true) { model.remove(model.targets(for: entry)) }
+            HistoryHoverButton(symbol: "pin", help: "浮かせる", onImage: onImage) { model.pin(model.targets(for: entry)) }
+            HistoryHoverButton(symbol: "doc.on.doc", help: "コピー", onImage: onImage) { model.copy(entry) }
+            HistoryHoverButton(symbol: "trash", help: "履歴から削除", onImage: onImage) { model.remove(model.targets(for: entry)) }
         }
     }
 }
@@ -161,7 +157,7 @@ private struct CaptureHistoryCell: View {
 
     private var thumbnail: some View {
         HistoryGridThumbnail(image: model.thumbnail(for: entry), compact: compact, isSelected: isSelected, isHovered: isHovered) {
-            HistoryItemButtons(entry: entry, model: model)
+            HistoryItemButtons(entry: entry, model: model, onImage: true)
         }
     }
 }
@@ -184,10 +180,7 @@ private struct CaptureHistoryRow: View {
                 .font(.callout.monospacedDigit())
                 .foregroundStyle(.secondary)
             Spacer(minLength: 8)
-            if isHovered {
-                HistoryItemButtons(entry: entry, model: model)
-                    .transition(.opacity)
-            }
+            HistoryItemButtons(entry: entry, model: model)
             Text(CaptureHistoryRules.byteText(entry.byteCount))
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(.secondary)
@@ -197,6 +190,5 @@ private struct CaptureHistoryRow: View {
         .padding(.vertical, 5)
         .historyRowBackground(isSelected: isSelected, isHovered: isHovered)
         .modifier(HistoryItemInteractions(entry: entry, model: model))
-        .animation(.easeOut(duration: 0.12), value: isHovered)
     }
 }

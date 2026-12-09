@@ -22,7 +22,7 @@ extension PinCanvasView {
             HoverRole.movable.draggingCursor.set()
             return
         }
-        guard let window, edgeResize == nil, moveStart == nil, dragStart == nil, handleDrag == nil else { return }
+        guard let window, !interaction.isActive else { return }
         // 画像に重なったツールバー・操作バーの上では、そちらのボタンがカーソルを決める
         guard isWindowFrontmostUnderMouse else { return }
         let viewPoint = convert(window.mouseLocationOutsideOfEventStream, from: nil)
@@ -73,6 +73,7 @@ extension PinCanvasView {
 
     /// ツールが変わったとき
     func toolDidChange() {
+        cancelInteraction()
         if state.tool != .select {
             selectedID = nil
         }

@@ -71,7 +71,7 @@ enum UploadHTTP {
     /// 保存先が返したエラーの文（Gyazo は message、OAuth は error_description。ほかの保存先の形も見る）
     static func errorMessage(in data: Data) -> String? {
         if let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
-            for key in ["error_summary", "message", "error_description", "error"] {
+            for key in ["message", "error_description", "error"] {
                 if let text = object[key] as? String, !text.isEmpty { return text }
             }
         }

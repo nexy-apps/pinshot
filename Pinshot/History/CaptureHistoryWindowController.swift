@@ -25,8 +25,11 @@ final class CaptureHistoryWindowController: NSObject, NSWindowDelegate {
         // どこから開いても（ツールバー・右クリック・メニューバー・ショートカット・吹き出しなど）、編集中の画像は編集を終える
         PinManager.shared.endEditing()
         state.tab = tab
-        // 録画は一覧のファイルを持たないので、開くたびにフォルダの中身を数え直す（Finder で消したものも外れる）
+        // 録画は一覧のファイルを持たないので、開くたびにフォルダの中身を数え直す（Finder で消したものも外れる）。
+        // 期間切れの整理も選択処理の前に済ませる
         RecordingStore.shared.refresh()
+        CaptureHistory.shared.pruneExpired()
+        TextHistory.shared.pruneExpired()
         if tab == .texts, let id { textModel.reveal(id) }
         if tab == .recordings, let recording { recordingModel.reveal(url: recording) }
         if window == nil {
@@ -47,12 +50,7 @@ final class CaptureHistoryWindowController: NSObject, NSWindowDelegate {
         }
         if let window { widenIfNeeded(window) }
         startKeyMonitor()
-        // 開いている間に期間を過ぎたものは、開き直したときに消す
-        CaptureHistory.shared.pruneExpired()
-        TextHistory.shared.pruneExpired()
-        if let window { DockIcon.show(for: window) }
-        NSApp.activate()
-        window?.makeKeyAndOrderFront(nil)
+        if let window { DockIcon.present(window) }
     }
 
     /// 前に開いたときの大きさ（覚えている大きさ）が、いまの最小より狭ければ、決まった幅に広げる（画面からはみ出さないように）
@@ -95,31 +93,5 @@ final class CaptureHistoryWindowController: NSObject, NSWindowDelegate {
     private func stopKeyMonitor() {
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
         keyMonitor = nil
-    }
-
-    /// 撮った画像の履歴をすべて消す前に確かめる（前にあるウィンドウ（履歴・設定）のシートで出す）
-    static func confirmRemoveAll() {
-        let history = CaptureHistory.shared
-        guard !history.entries.isEmpty else { return }
-        AppAlert.confirm(
-            String(localized: "撮った画像の履歴をすべて削除しますか？"),
-            detail: String(localized: "\(history.entries.count) 枚の画像を削除します。元に戻せません（浮かせている画像は削除されません）。"),
-            confirmTitle: String(localized: "すべて削除")
-        ) {
-            history.removeAll()
-        }
-    }
-
-    /// 読み取った文字の履歴をすべて消す前に確かめる
-    static func confirmRemoveAllTexts() {
-        let history = TextHistory.shared
-        guard !history.entries.isEmpty else { return }
-        AppAlert.confirm(
-            String(localized: "読み取った文字の履歴をすべて削除しますか？"),
-            detail: String(localized: "\(history.entries.count) 件の文字を削除します。元に戻せません。"),
-            confirmTitle: String(localized: "すべて削除")
-        ) {
-            history.removeAll()
-        }
     }
 }

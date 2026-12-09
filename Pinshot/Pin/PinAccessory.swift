@@ -92,10 +92,12 @@ final class PinAccessory {
             hide()
             return
         }
-        hideTask?.cancel()
+        guard hideTask == nil else { return }
         hideTask = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(hideDelay))
-            guard let self, !Task.isCancelled, !self.isHovering else { return }
+            guard let self, !Task.isCancelled else { return }
+            self.hideTask = nil
+            guard !self.isHovering else { return }
             self.hide()
         }
     }
@@ -108,9 +110,9 @@ final class PinAccessory {
     }
 
     /// 出しているときに、画像のいまの位置に合わせて置き直す（画像を動かした・大きさを変えたとき）
-    func reposition() {
+    func reposition(around anchor: NSRect? = nil) {
         guard panel.isVisible, let parent else { return }
-        place(around: parent.frame)
+        place(around: anchor ?? parent.frame)
     }
 
     private func place(around frame: NSRect) {
@@ -125,6 +127,8 @@ final class PinAccessory {
         case .above:
             origin = NSPoint(x: frame.midX - size.width / 2, y: frame.maxY + gap)
             if origin.y + size.height > visible.maxY { origin.y = frame.minY - gap - size.height }
+            origin.x = ScreenGeometry.clampedX(origin.x, width: size.width, in: visible)
+            origin.y = min(max(origin.y, visible.minY), max(visible.minY, visible.maxY - size.height))
         case .topLeftOutside:
             // 丸いボタンの縁が、画像の角にちょうど触れるところに置く（四角い枠の角どうしを合わせるより、√2 倍ぶん寄せる）
             let diagonal = gap - size.width / 2 * (1 - 1 / 2.squareRoot())
@@ -136,10 +140,8 @@ final class PinAccessory {
                 origin.y = frame.maxY - size.height
                 origin.x = origin.x < frame.minX ? frame.minX - gap - size.width : frame.maxX + gap
             }
-        }
-        if placement != .topLeftOutside {
-            // 左右は画面の中に収める
-            origin.x = ScreenGeometry.clampedX(origin.x, width: size.width, in: visible)
+            origin.x = ScreenGeometry.clampedX(origin.x, width: size.width, in: visible, edgeGap: 0)
+            origin.y = min(max(origin.y, visible.minY), max(visible.minY, visible.maxY - size.height))
         }
         panel.setFrameOrigin(NSPoint(x: origin.x.rounded(), y: origin.y.rounded()))
     }

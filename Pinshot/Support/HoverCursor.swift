@@ -82,7 +82,7 @@ private struct CursorRectArea: NSViewRepresentable {
 }
 
 /// カーソルの範囲だけを持つビュー（マウスは受け取らない）
-final class CursorRectView: NSView {
+private final class CursorRectView: NSView {
     var cursor: NSCursor = .arrow
 
     override func hitTest(_ point: NSPoint) -> NSView? { nil }

@@ -232,9 +232,10 @@ extension Annotation {
             let r = style.design == .plain ? radius * 1.2 : radius
             return CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2)
         case .textMark(let rects, let style):
-            return rects
+            let union = rects
                 .map { TextMarkGeometry.outer($0, style: style, lineWidth: lineWidth) }
                 .reduce(CGRect.null) { $0.union($1) }
+            return union.isNull ? .zero : union
         }
     }
 
@@ -316,9 +317,16 @@ extension Annotation {
         switch shape {
         case .highlight, .pen:
             if appliesWidth { copy.lineWidth = style.lineWidth(for: tool) }
-        case .textMark(let rects, _):
+        case .textMark(let rects, var currentStyle):
             if appliesWidth { copy.lineWidth = style.lineWidth(for: .textMark) }
-            if aspects.contains(.textMark) { copy.shape = .textMark(rects, style: style.textMark) }
+            if aspects.contains(.textMark) {
+                currentStyle.kind = style.textMark.kind
+                currentStyle.padding = style.textMark.padding
+            }
+            if aspects.contains(.textMarkLinePosition) {
+                currentStyle.linePosition = style.textMark.linePosition
+            }
+            copy.shape = .textMark(rects, style: currentStyle)
         case .rectangle(let rect, _):
             if appliesWidth { copy.lineWidth = style.lineWidth(for: .rectangle) }
             if aspects.contains(.rectangle) { copy.shape = .rectangle(rect, style: style.rectangle) }
@@ -350,8 +358,8 @@ extension Annotation {
         let ratio = size / current
         var copy = self
         let scaled = runs.map { run -> TextRun in
-            let newSize = ((run.fontSize * ratio) * 2).rounded() / 2
-            return TextRun(text: run.text, fontSize: min(max(newSize, FontSizes.range.lowerBound), FontSizes.range.upperBound))
+            let newSize = FontSizes.clamped(FontSizes.rounded(run.fontSize * ratio))
+            return TextRun(text: run.text, fontSize: newSize)
         }
         copy.shape = .text(runs: scaled, origin: origin, style: style, width: width)
         return copy
@@ -377,12 +385,5 @@ extension CGPoint {
         let step = CGFloat.pi / 4
         let angle = (atan2(dy, dx) / step).rounded() * step
         return CGPoint(x: origin.x + length * cos(angle), y: origin.y + length * sin(angle))
-    }
-}
-
-extension CGRect {
-    /// 2 点を対角とする四角形
-    init(corner a: CGPoint, _ b: CGPoint) {
-        self.init(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(a.x - b.x), height: abs(a.y - b.y))
     }
 }

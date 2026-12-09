@@ -1,5 +1,5 @@
 import CoreGraphics
-import XCTest
+import Foundation
 
 /// テスト用の画像を作る・比べる
 enum TestImages {
@@ -24,20 +24,6 @@ enum TestImages {
         )!
     }
 
-    /// 行ごとに違う模様の、長いページのような画像（8 ピクセルごとに明るさを変える）
-    static func page(width: Int, height: Int) -> CGImage {
-        make(width: width, height: height) { x, y in
-            var z = UInt64(y) &* 0x9E37_79B9_7F4A_7C15 ^ UInt64(x / 8) &* 0xBF58_476D_1CE4_E5B9
-            z = (z ^ (z >> 31)) &* 0x94D0_49BB_1331_11EB
-            return UInt8(truncatingIfNeeded: z >> 24)
-        }
-    }
-
-    /// image の上から rows 行目までを切り抜く
-    static func rows(_ rows: Range<Int>, of image: CGImage) -> CGImage {
-        image.cropping(to: CGRect(x: 0, y: rows.lowerBound, width: image.width, height: rows.count))!
-    }
-
     /// 画像の画素（RGBA）。描き直して並びをそろえてから取り出す
     static func pixels(of image: CGImage) -> [UInt8] {
         var bytes = [UInt8](repeating: 0, count: image.width * image.height * 4)
@@ -51,4 +37,16 @@ enum TestImages {
         }
         return bytes
     }
+}
+
+extension TimeZone {
+    static let tokyo = TimeZone(identifier: "Asia/Tokyo")!
+}
+
+extension Calendar {
+    static let tokyo: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .tokyo
+        return calendar
+    }()
 }

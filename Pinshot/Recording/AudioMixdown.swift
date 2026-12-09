@@ -28,7 +28,7 @@ enum RecordingAudioFormat {
     }
 
     /// 混ぜるときに読み出す形（ステレオ）
-    static let mixingPCMSettings = pcmSettings(channels: 2)
+    static var mixingPCMSettings: [String: Any] { pcmSettings(channels: 2) }
 }
 
 /// 音の線が何本かある動画を、映像はそのまま（作り直さない）、音を 1 本に混ぜて書き直す。
@@ -119,20 +119,43 @@ enum AudioMixdown {
     }
 
     /// output から読んだものを、すべて input に書く（queue の上で。読み終えた・書けなくなったら completion を呼ぶ）
-    private static func copy(_ output: AVAssetReaderOutput, into input: AVAssetWriterInput, on queue: DispatchQueue, completion: @escaping () -> Void) {
-        var finished = false
+    private static func copy(
+        _ output: AVAssetReaderOutput,
+        into input: AVAssetWriterInput,
+        on queue: DispatchQueue,
+        completion: @escaping @Sendable () -> Void
+    ) {
+        TrackCopier(output: output, input: input, completion: completion).start(on: queue)
+    }
+
+    /// 1 本のトラックを専用の直列キュー上だけでコピーし切る状態保持クラス
+    private final class TrackCopier: @unchecked Sendable {
+        private let output: AVAssetReaderOutput
+        private let input: AVAssetWriterInput
+        private let completion: @Sendable () -> Void
+        private var finished = false
+
+        init(output: AVAssetReaderOutput, input: AVAssetWriterInput, completion: @escaping @Sendable () -> Void) {
+            self.output = output
+            self.input = input
+            self.completion = completion
+        }
+
+        func start(on queue: DispatchQueue) {
+            input.requestMediaDataWhenReady(on: queue) { [self] in
+                guard !finished else { return }
+                while input.isReadyForMoreMediaData {
+                    guard let buffer = output.copyNextSampleBuffer() else { return finish(markingAsFinished: true) }
+                    guard input.append(buffer) else { return finish(markingAsFinished: false) }
+                }
+            }
+        }
+
         /// 終える（読み終えたときだけ、書き終えたと知らせる。書けなくなったときは、書く側がもう止まっている）
-        func finish(markingAsFinished: Bool) {
+        private func finish(markingAsFinished: Bool) {
             finished = true
             if markingAsFinished { input.markAsFinished() }
             completion()
-        }
-        input.requestMediaDataWhenReady(on: queue) {
-            guard !finished else { return }
-            while input.isReadyForMoreMediaData {
-                guard let buffer = output.copyNextSampleBuffer() else { return finish(markingAsFinished: true) }
-                guard input.append(buffer) else { return finish(markingAsFinished: false) }
-            }
         }
     }
 }

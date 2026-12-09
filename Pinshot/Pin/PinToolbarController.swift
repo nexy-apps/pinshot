@@ -16,6 +16,7 @@ final class PinToolbarController {
     private var detachedOrigin: NSPoint?
     /// この時刻までは、ツールバーの大きさが変わるたびに中央に置き直す（出した直後のため）
     private var recentreUntil = Date.distantPast
+    private var initialFitTask: Task<Void, Never>?
 
     init(pinPanel: PinPanel, state: EditorState) {
         self.pinPanel = pinPanel
@@ -37,14 +38,20 @@ final class PinToolbarController {
         applyAttachment()
         // 出した直後は 1 行目の幅を測り終えていないことがあるので、しばらくは大きさが変わるたびに中央に置き直す
         recentreUntil = Date().addingTimeInterval(0.6)
-        for delay in [0.0, 0.05, 0.2, 0.5] {
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
-                self?.fitSize(recentre: true)
+        initialFitTask?.cancel()
+        initialFitTask = Task { @MainActor [weak self] in
+            for delay in [Duration.zero, .milliseconds(50), .milliseconds(200), .milliseconds(500)] {
+                if delay > .zero { try? await Task.sleep(for: delay) }
+                guard let self, !Task.isCancelled else { return }
+                self.fitSize(recentre: true)
             }
+            self?.initialFitTask = nil
         }
     }
 
     func hide() {
+        initialFitTask?.cancel()
+        initialFitTask = nil
         // 隠したツールバーのボタンの説明が残らないようにする
         HoverHints.shared.hide()
         // つまみのドラッグ中に隠したとき（esc で編集を終えたなど）に、ドラッグの途中の状態が残らないようにする
@@ -107,10 +114,11 @@ final class PinToolbarController {
         } else {
             let left = toolbar.frame.minX
             toolbar.setContentSize(size)
-            layout()
-            let visible = ScreenGeometry.screen(intersecting: toolbar.frame)?.visibleFrame ?? toolbar.frame
+            let frame = pinPanel.frame
+            let visible = ScreenGeometry.screen(forPartsOf: frame)?.visibleFrame ?? frame
+            let below = ScreenGeometry.originBelow(frame, size: size, gap: 6, in: visible)
             let x = ScreenGeometry.clampedX(left, width: size.width, in: visible)
-            toolbar.setFrameOrigin(NSPoint(x: x, y: toolbar.frame.minY))
+            toolbar.setFrameOrigin(NSPoint(x: x.rounded(), y: below.y))
         }
     }
 
@@ -128,7 +136,7 @@ final class PinToolbarController {
     private func keepOnScreen() {
         guard let toolbar = toolbarPanel else { return }
         let frame = toolbar.frame
-        guard let visible = ScreenGeometry.screen(intersecting: frame)?.visibleFrame else { return }
+        guard let visible = ScreenGeometry.screen(forPartsOf: frame)?.visibleFrame else { return }
         let x = min(max(frame.minX, visible.minX), visible.maxX - frame.width)
         let y = min(max(frame.minY, visible.minY), visible.maxY - frame.height)
         toolbar.setFrameOrigin(NSPoint(x: x, y: y))

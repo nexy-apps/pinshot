@@ -27,6 +27,8 @@ protocol UploadDestination: AnyObject {
     func useToken(_ token: String) async throws
     /// つないでいるアカウントの名前（設定に出す。出せなければ nil）
     func accountName() async throws -> String?
+    /// 許可証を貼ってつなぐ案内画面を開く（signInStyle が .pastedToken の保存先）
+    func presentSetup()
 }
 
 extension UploadDestination {
@@ -39,6 +41,8 @@ extension UploadDestination {
     }
 
     func accountName() async throws -> String? { nil }
+
+    func presentSetup() {}
 }
 
 /// 使える保存先の一覧（アプリの番号がない版では、その保存先は出さない）

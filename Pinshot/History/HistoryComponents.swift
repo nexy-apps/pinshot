@@ -31,7 +31,7 @@ enum HistoryCountUnit {
 /// 一覧の日付の見出し（「今日　3 枚」など）
 struct HistoryDayHeader: View {
     let day: Date
-    /// 件数の文字（「3 枚」「3 件」）
+    /// 件数の文字（「3 枚」「3 本」「3 件」）
     let countText: String
 
     var body: some View {
@@ -311,7 +311,40 @@ struct HistoryFooterButton: View {
     }
 }
 
+/// 履歴一覧のスクロール領域（何もない所を押したら選択を解除する）
+struct HistoryScrollContainer<Content: View>: View {
+    var horizontalPadding: CGFloat = 18
+    var bottomPadding: CGFloat = 18
+    let onClearSelection: () -> Void
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        ScrollView {
+            content()
+                .padding(.horizontal, horizontalPadding)
+                .padding(.bottom, bottomPadding)
+        }
+        .background(Color.clear.contentShape(Rectangle()).onTapGesture(perform: onClearSelection))
+    }
+}
+
 extension View {
+    /// 履歴一覧 1 件ぶんの共通操作（ホバー追跡・クリック選択・ダブルクリック・右クリックメニュー・カーソル）
+    func historyItemInteractions<Menu: View>(
+        id: UUID,
+        hovered: Binding<UUID?>,
+        onSelect: @escaping (NSEvent.ModifierFlags) -> Void,
+        onDoubleClick: @escaping () -> Void,
+        @ViewBuilder contextMenu: @escaping () -> Menu
+    ) -> some View {
+        contentShape(Rectangle())
+            .trackingHover(hovered, id: id)
+            .onTapGesture(count: 2, perform: onDoubleClick)
+            .simultaneousGesture(TapGesture().onEnded { onSelect(NSEvent.modifierFlags) })
+            .contextMenu(menuItems: contextMenu)
+            .hoverRole()
+    }
+
     /// 一覧の 1 行の背景（選んでいればアクセントカラー、乗せていれば薄い色）
     func historyRowBackground(isSelected: Bool, isHovered: Bool) -> some View {
         background(

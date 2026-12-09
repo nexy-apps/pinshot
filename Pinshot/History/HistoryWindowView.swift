@@ -42,10 +42,10 @@ final class HistoryWindowState: ObservableObject {
 struct HistoryWindowView: View {
     @ObservedObject var state: HistoryWindowState
     let notice: HistoryNotice
-    @ObservedObject var imageModel: CaptureHistoryViewModel
-    @ObservedObject var textModel: TextHistoryViewModel
-    @ObservedObject var recordingModel: RecordingHistoryViewModel
-    @ObservedObject var uploadModel: UploadHistoryViewModel
+    let imageModel: CaptureHistoryViewModel
+    let textModel: TextHistoryViewModel
+    let recordingModel: RecordingHistoryViewModel
+    let uploadModel: UploadHistoryViewModel
     @ObservedObject var images = CaptureHistory.shared
     @ObservedObject var texts = TextHistory.shared
     @ObservedObject var recordings = RecordingStore.shared
@@ -67,7 +67,7 @@ struct HistoryWindowView: View {
         .frame(minWidth: CaptureHistoryWindowController.minimumSize.width, minHeight: CaptureHistoryWindowController.minimumSize.height)
     }
 
-    /// 上の帯（左に「画像 / 文字」。右に、画像なら表示方法、文字なら探す欄と表示方法）
+    /// 上の帯（左に「画像 / 文字 / 録画 / 共有」の切り替え。右に各タブの表示方法、文字タブのみ探す欄も並べる）
     private var topBar: some View {
         HStack(spacing: 10) {
             Picker("履歴", selection: $state.tab) {
@@ -85,9 +85,7 @@ struct HistoryWindowView: View {
                 if !images.entries.isEmpty { layoutPicker($settings.historyLayout) }
             case .texts:
                 if !texts.entries.isEmpty {
-                    TextField("文字を探す", text: $textModel.query)
-                        .textFieldStyle(.roundedBorder)
-                        .frame(maxWidth: 200)
+                    TextSearchField(model: textModel)
                     layoutPicker($settings.textHistoryLayout)
                 }
             case .recordings:
@@ -127,5 +125,16 @@ struct HistoryWindowView: View {
             .fixedSize()
             .hoverRole()
         }
+    }
+}
+
+/// 文字の履歴の検索欄（query 変更時の再描画をこの欄だけに閉じ込める）
+private struct TextSearchField: View {
+    @ObservedObject var model: TextHistoryViewModel
+
+    var body: some View {
+        TextField("文字を探す", text: $model.query)
+            .textFieldStyle(.roundedBorder)
+            .frame(maxWidth: 200)
     }
 }

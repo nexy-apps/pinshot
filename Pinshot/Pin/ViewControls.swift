@@ -43,7 +43,7 @@ struct ViewControls: View {
     private var zoomControl: some View {
         Button {
             PopupMenu.popUp(
-                [.item(title: String(localized: "実寸に戻す（100%）")) { setZoom(1) }, .separator]
+                [.item(title: String(localized: "実際のサイズ（100%）")) { setZoom(1) }, .separator]
                     + Self.zoomPresets.map { value in
                         .item(title: value.percentText, isChecked: abs(appearance.zoom - value) < 0.005) { setZoom(value) }
                     }

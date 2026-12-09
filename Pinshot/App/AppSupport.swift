@@ -7,13 +7,6 @@ enum AppSupport {
     /// macOS が覚えているアイコンは、アイコンを変える前の古いもの・仮のもののことがあるため
     static let appIcon: NSImage? = Bundle.main.image(forResource: "AppIcon")
 
-    /// 版の番号の表示（β 版なら「0.4.0 (β 版)」）。版は Info.plist の CFBundleShortVersionString、
-    /// β 版かは PinshotIsBeta（どちらも project.yml で決める）
-    static var versionText: String {
-        let number = Bundle.main.shortVersion ?? "—"
-        return Bundle.main.object(forInfoDictionaryKey: "PinshotIsBeta") as? Bool == true ? String(localized: "\(number) (β 版)") : number
-    }
-
     /// 文字の入力欄で ⌘C・⌘V・⌘A・⌘Z が効くよう、編集メニューを持つメインメニューを用意する
     /// （メニューバーに常駐するアプリはメニューが出ないが、キーの組み合わせはメニューを通して届く）
     static func installMainMenu() {
@@ -25,7 +18,7 @@ enum AppSupport {
         let settings = appMenu.addItem(withTitle: String(localized: "設定…"), action: #selector(AppMenuActions.openSettings(_:)), keyEquivalent: ",")
         settings.target = AppMenuActions.shared
         appMenu.addItem(.separator())
-        let quit = appMenu.addItem(withTitle: String(localized: "Pinshot を終了"), action: #selector(AppMenuActions.quit(_:)), keyEquivalent: "q")
+        let quit = appMenu.addItem(withTitle: String(localized: "\(Bundle.main.displayName) を終了"), action: #selector(AppMenuActions.quit(_:)), keyEquivalent: "q")
         quit.target = AppMenuActions.shared
         appItem.submenu = appMenu
         mainMenu.addItem(appItem)

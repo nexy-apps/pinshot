@@ -65,6 +65,12 @@ enum AnnotationRenderer {
         ctx.saveGState()
         defer { ctx.restoreGState() }
 
+        // 文字に付ける蛍光ペンマーカーは、影用の透明レイヤーの外で背景に対して直接描く（.multiply 合成が効くように）
+        if case .text(let runs, let origin, let style, let width) = annotation.shape, style.marker == .highlight {
+            let markerLines = Annotation.textLineRects(runs, origin: origin, width: width, family: style.fontFamily)
+            drawTextMarker(markerLines, style: style, textColor: annotation.color, fontSize: Annotation.maxFontSize(runs), behindText: true, in: ctx)
+        }
+
         // 矢印の線と矢じりの影が重ならないよう、1 枚にまとめてから影を付ける
         let usesShadow = shadow && !annotation.isEffect && !annotation.isTranslucentMarker
         if usesShadow {
@@ -145,7 +151,7 @@ enum AnnotationRenderer {
         case .none:
             break
         case .translucent:
-            ctx.setFillColor(color.nsColor.withAlphaComponent(0.25).cgColor)
+            ctx.setFillColor(color.withAlpha(color.a * 0.25).cgColor)
             ctx.addPath(path)
             ctx.fillPath()
         case .solid:
@@ -155,6 +161,20 @@ enum AnnotationRenderer {
         }
         ctx.addPath(path)
         ctx.strokePath()
+    }
+
+    /// 蛍光ペン 2 パス描画（明るい背景では下の文字を残すため乗算、暗い背景でも見えるよう薄く通常重ね）
+    private static func drawHighlighterPasses(in ctx: CGContext, _ draw: () -> Void) {
+        ctx.saveGState()
+        ctx.setBlendMode(.multiply)
+        ctx.setAlpha(0.9)
+        draw()
+        ctx.restoreGState()
+
+        ctx.saveGState()
+        ctx.setAlpha(0.22)
+        draw()
+        ctx.restoreGState()
     }
 
     /// 文字マーカー（行ごとの四角に、蛍光ペン・下線・取り消し線・囲み）
@@ -175,17 +195,10 @@ enum AnnotationRenderer {
                 path.addRoundedRect(in: r, cornerWidth: radius, cornerHeight: radius)
             }
             ctx.setFillColor(color.cgColor)
-            ctx.saveGState()
-            ctx.setBlendMode(.multiply)
-            ctx.setAlpha(0.9)
-            ctx.addPath(path)
-            ctx.fillPath()
-            ctx.restoreGState()
-            ctx.saveGState()
-            ctx.setAlpha(0.22)
-            ctx.addPath(path)
-            ctx.fillPath()
-            ctx.restoreGState()
+            drawHighlighterPasses(in: ctx) {
+                ctx.addPath(path)
+                ctx.fillPath()
+            }
         case .underline, .strikethrough:
             ctx.setStrokeColor(color.cgColor)
             ctx.setLineWidth(lineWidth)
@@ -223,19 +236,10 @@ enum AnnotationRenderer {
         ctx.setLineCap(.round)
         ctx.setLineJoin(.round)
         ctx.setStrokeColor(color.cgColor)
-
-        ctx.saveGState()
-        ctx.setBlendMode(.multiply)
-        ctx.setAlpha(0.9)
-        ctx.addPath(path)
-        ctx.strokePath()
-        ctx.restoreGState()
-
-        ctx.saveGState()
-        ctx.setAlpha(0.22)
-        ctx.addPath(path)
-        ctx.strokePath()
-        ctx.restoreGState()
+        drawHighlighterPasses(in: ctx) {
+            ctx.addPath(path)
+            ctx.strokePath()
+        }
     }
 
     /// 番号（丸・白抜き・四角・数字だけ）
@@ -249,7 +253,7 @@ enum AnnotationRenderer {
     ) {
         let label = style.format.text(for: number) as NSString
         let box = CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
-        let contrast = color.isLight ? NSColor.black : NSColor.white
+        let contrast = (color.isLight ? NSColor.black : NSColor.white).withAlphaComponent(color.a)
         var textColor = contrast
         var fontScale: CGFloat = label.length >= 2 ? 0.95 : 1.15
 
@@ -257,17 +261,18 @@ enum AnnotationRenderer {
         case .filledCircle:
             ctx.setFillColor(color.cgColor)
             ctx.fillEllipse(in: box)
-            ctx.setStrokeColor(NSColor.white.withAlphaComponent(0.9).cgColor)
+            ctx.setStrokeColor(NSColor.white.withAlphaComponent(0.9 * color.a).cgColor)
             ctx.setLineWidth(max(1.5, radius * 0.12))
             ctx.strokeEllipse(in: box.insetBy(dx: radius * 0.06, dy: radius * 0.06))
         case .outlineCircle:
             let ring = max(2, radius * 0.16)
-            ctx.setFillColor(NSColor.white.cgColor)
+            ctx.setFillColor(NSColor.white.withAlphaComponent(color.a).cgColor)
             ctx.fillEllipse(in: box)
             ctx.setStrokeColor(color.cgColor)
             ctx.setLineWidth(ring)
             ctx.strokeEllipse(in: box.insetBy(dx: ring / 2, dy: ring / 2))
-            textColor = color.isLight && color != .yellow ? .black : color.nsColor
+            // 白抜きの内側では黄色の文字が読みやすいため、黄色（不透明度を除いた RGB）だけ黒にせず元の色を保つ
+            textColor = color.isLight && color.withAlpha(1) != .yellow ? NSColor.black.withAlphaComponent(color.a) : color.nsColor
         case .filledSquare:
             let corner = radius * 0.35
             ctx.addPath(CGPath(roundedRect: box, cornerWidth: corner, cornerHeight: corner, transform: nil))
@@ -275,7 +280,7 @@ enum AnnotationRenderer {
             ctx.fillPath()
             let inner = box.insetBy(dx: radius * 0.06, dy: radius * 0.06)
             ctx.addPath(CGPath(roundedRect: inner, cornerWidth: corner * 0.85, cornerHeight: corner * 0.85, transform: nil))
-            ctx.setStrokeColor(NSColor.white.withAlphaComponent(0.9).cgColor)
+            ctx.setStrokeColor(NSColor.white.withAlphaComponent(0.9 * color.a).cgColor)
             ctx.setLineWidth(max(1.5, radius * 0.12))
             ctx.strokePath()
         case .plain:
@@ -290,7 +295,7 @@ enum AnnotationRenderer {
             // 数字だけのときは、背景に埋もれないよう縁取りする
             let outline: [NSAttributedString.Key: Any] = [
                 .font: font,
-                .strokeColor: color.isLight ? NSColor.black : NSColor.white,
+                .strokeColor: contrast,
                 .strokeWidth: 18,
             ]
             let size = label.size(withAttributes: outline)
@@ -314,17 +319,19 @@ enum AnnotationRenderer {
         let maxSize = Annotation.maxFontSize(runs)
         var fillColor = color.nsColor
         let decoration = style.decoration
-        // 文字に付けるマーカー（蛍光ペンは文字の後ろ、ほかは文字の上に描く）
-        let markerLines = style.marker == nil ? [] : Annotation.textLineRects(runs, origin: origin, width: width, family: style.fontFamily)
-        drawTextMarker(markerLines, style: style, textColor: color, fontSize: maxSize, behindText: true, in: ctx)
-        defer { drawTextMarker(markerLines, style: style, textColor: color, fontSize: maxSize, behindText: false, in: ctx) }
+        // 文字に付けるマーカー（蛍光ペンは影レイヤーの外で先に描き、下線・取り消し線・囲みは文字の上に描く）
+        let markerLines = if let marker = style.marker, marker != .highlight {
+            Annotation.textLineRects(runs, origin: origin, width: width, family: style.fontFamily)
+        } else {
+            [CGRect]()
+        }
 
         switch decoration {
         case .none:
             break
         case .whiteOutline, .blackOutline:
             // 先に太い縁を描き、その上に文字を重ねる
-            let outlineColor: NSColor = decoration == .whiteOutline ? .white : .black
+            let outlineColor = (decoration == .whiteOutline ? NSColor.white : NSColor.black).withAlphaComponent(color.a)
             let outlined = NSMutableAttributedString(attributedString: Annotation.attributedText(runs, color: color.nsColor, family: style.fontFamily))
             let full = NSRange(location: 0, length: outlined.length)
             outlined.addAttribute(.strokeColor, value: outlineColor, range: full)
@@ -342,10 +349,13 @@ enum AnnotationRenderer {
             ctx.addPath(CGPath(roundedRect: box, cornerWidth: corner, cornerHeight: corner, transform: nil))
             ctx.setFillColor(color.cgColor)
             ctx.fillPath()
-            fillColor = color.isLight ? .black : .white
+            fillColor = (color.isLight ? NSColor.black : NSColor.white).withAlphaComponent(color.a)
         }
 
         draw(Annotation.attributedText(runs, color: fillColor, family: style.fontFamily), at: origin, width: width)
+        if !markerLines.isEmpty {
+            drawTextMarker(markerLines, style: style, textColor: color, fontSize: maxSize, behindText: false, in: ctx)
+        }
     }
 
     /// 文字に付けるマーカーを、文字の行ごとに描く（文字マーカーと同じ描き方。色は文字の不透明度に合わせる）。

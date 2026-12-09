@@ -6,20 +6,29 @@ import AppKit
 @MainActor
 enum OpenMenus {
     private static var menus: [NSMenu] = []
-    private static var observers: [Any] = []
+    private static var observer: Observer?
+
+    @MainActor
+    private final class Observer: NSObject {
+        @objc func didBegin(_ note: Notification) {
+            guard let menu = note.object as? NSMenu else { return }
+            OpenMenus.menus.append(menu)
+        }
+
+        @objc func didEnd(_ note: Notification) {
+            guard let menu = note.object as? NSMenu else { return }
+            OpenMenus.menus.removeAll { $0 === menu }
+        }
+    }
 
     /// メニューが開いた・閉じたのを見始める（起動したときに一度だけ）
     static func startObserving() {
-        guard observers.isEmpty else { return }
+        guard observer == nil else { return }
+        let target = Observer()
+        observer = target
         let center = NotificationCenter.default
-        observers.append(center.addObserver(forName: NSMenu.didBeginTrackingNotification, object: nil, queue: .main) { note in
-            guard let menu = note.object as? NSMenu else { return }
-            MainActor.assumeIsolated { menus.append(menu) }
-        })
-        observers.append(center.addObserver(forName: NSMenu.didEndTrackingNotification, object: nil, queue: .main) { note in
-            guard let menu = note.object as? NSMenu else { return }
-            MainActor.assumeIsolated { menus.removeAll { $0 === menu } }
-        })
+        center.addObserver(target, selector: #selector(Observer.didBegin(_:)), name: NSMenu.didBeginTrackingNotification, object: nil)
+        center.addObserver(target, selector: #selector(Observer.didEnd(_:)), name: NSMenu.didEndTrackingNotification, object: nil)
     }
 
     /// 開いているメニューがあるか

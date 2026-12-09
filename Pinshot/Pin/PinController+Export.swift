@@ -7,9 +7,7 @@ extension PinController {
     func exportImage() -> (image: CGImage, pointSize: CGSize)? {
         canvas.commitPendingText()
         guard let image = canvas.renderedImage() else { return nil }
-        var decoration = state.backdropDecoration
-        decoration.isEnabled = showsBackdrop
-        if decoration.isEnabled, let decorated = ImageExporter.decorate(image, pointSize: canvas.contentSize, with: decoration) {
+        if showsBackdrop, let decorated = ImageExporter.decorate(image, pointSize: canvas.contentSize, with: state.backdropDecoration) {
             return decorated
         }
         return (image, canvas.contentSize)
@@ -33,11 +31,15 @@ extension PinController {
             canvas.showHUD(String(localized: "読み取る範囲がありません"))
             return
         }
+        textRecognitionTask?.cancel()
+        textRecognitionGeneration += 1
+        let generation = textRecognitionGeneration
         canvas.showHUD(String(localized: "文字を読み取っています…"))
         canvas.showTextScan(in: target)
-        Task { @MainActor [weak self] in
+        textRecognitionTask = Task { @MainActor [weak self] in
             let result = await TextRecognizer.copyText(in: image, pointSize: target.size)
-            guard let self else { return }
+            guard let self, !Task.isCancelled, self.textRecognitionGeneration == generation else { return }
+            self.textRecognitionTask = nil
             let boxes = result.boxes.map { RecognizedTextLayout.imageRect(for: $0, in: target) }
             self.canvas.finishTextScan(foundBoxes: boxes)
             // 読み取れたら吹き出しで見せる（コピーしたことも吹き出しで知らせる）。見つからなければ短い知らせだけ

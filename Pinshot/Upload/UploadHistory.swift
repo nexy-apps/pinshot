@@ -1,4 +1,5 @@
 import AppKit
+import os
 
 /// 上げたものの履歴（共有リンクの一覧と、小さな縮小画像）。
 /// 上げたもの自体は保存先にあるので、ここには置かない。期間では消さない（消すと、リンクを探せなくなるため）。
@@ -6,6 +7,7 @@ import AppKit
 @MainActor
 final class UploadHistory: ObservableObject {
     static let shared = UploadHistory()
+    private nonisolated static let logger = Logger(pinshot: "upload")
 
     /// 履歴（新しい順）
     @Published private(set) var entries: [UploadHistoryEntry] = []
@@ -66,9 +68,7 @@ final class UploadHistory: ObservableObject {
     /// 共有リンクを format の形でコピーする（2 件以上は、1 行に 1 つずつ並べる）
     func copyLinks(of entries: [UploadHistoryEntry], format: ShareLinkFormat) {
         let text = entries.map { UploadRules.clipboardText(for: $0.link, format: format) }.joined(separator: "\n")
-        let pasteboard = NSPasteboard.general
-        pasteboard.clearContents()
-        pasteboard.setString(text, forType: .string)
+        NSPasteboard.copyString(text)
     }
 
     func openInBrowser(_ entry: UploadHistoryEntry) {
@@ -112,9 +112,13 @@ final class UploadHistory: ObservableObject {
             let pixelSize = CGSize(width: image.width, height: image.height)
             let size = CaptureHistoryRules.thumbnailSize(for: pixelSize)
             guard let thumb = image.scaled(to: size), let png = ImageExporter.pngData(thumb, pointSize: size) else { return }
-            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try? png.write(to: url, options: .atomic)
-            DispatchQueue.main.async { self?.objectWillChange.send() }
+            do {
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                try png.write(to: url, options: .atomic)
+                if let owner = self { Task { @MainActor in owner.objectWillChange.send() } }
+            } catch {
+                Self.logger.error("アップロード履歴の縮小画像を保存できませんでした: \(error.localizedDescription, privacy: .public)")
+            }
         }
     }
 

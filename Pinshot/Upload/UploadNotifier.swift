@@ -47,22 +47,21 @@ final class UploadNotifier: NSObject, UNUserNotificationCenterDelegate {
     /// Pinshot が前にあるときも、通知を出す
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        willPresent notification: UNNotification,
-        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
-    ) {
-        completionHandler([.banner])
+        willPresent notification: UNNotification
+    ) async -> UNNotificationPresentationOptions {
+        [.banner]
     }
 
     /// 通知を押したら、共有リンクをブラウザで開く
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        didReceive response: UNNotificationResponse,
-        withCompletionHandler completionHandler: @escaping () -> Void
-    ) {
+        didReceive response: UNNotificationResponse
+    ) async {
         let link = (response.notification.request.content.userInfo[Self.linkKey] as? String).flatMap(URL.init(string:))
-        Task { @MainActor in
-            if let link { NSWorkspace.shared.open(link) }
-            completionHandler()
+        if let link {
+            await MainActor.run {
+                _ = NSWorkspace.shared.open(link)
+            }
         }
     }
 }

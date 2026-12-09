@@ -29,9 +29,7 @@ final class GyazoSetupWindowController {
             self.window = window
             self.model = model
         }
-        if let window { DockIcon.show(for: window) }
-        NSApp.activate()
-        window?.makeKeyAndOrderFront(nil)
+        if let window { DockIcon.present(window) }
     }
 }
 
@@ -57,6 +55,9 @@ final class GyazoSetupModel: ObservableObject {
 
     private var destination: UploadDestination? { UploadDestinations.destination(for: .gyazo) }
     private var accountObserver: AnyCancellable?
+    private var copyTask: Task<Void, Never>?
+    private var connectTask: Task<Void, Never>?
+    private var nameTask: Task<Void, Never>?
 
     init() {
         syncConnection()
@@ -79,9 +80,12 @@ final class GyazoSetupModel: ObservableObject {
         let signedIn = destination?.isSignedIn == true
         if signedIn, connectedName == nil {
             connectedName = ""
-            Task { await loadName() }
-        } else if !signedIn, connectedName != nil {
-            connectedName = nil
+            nameTask?.cancel()
+            nameTask = Task { await loadName() }
+        } else if !signedIn {
+            nameTask?.cancel()
+            nameTask = nil
+            if connectedName != nil { connectedName = nil }
         }
     }
 
@@ -100,12 +104,12 @@ final class GyazoSetupModel: ObservableObject {
     }
 
     func copy(_ value: String) {
-        let pasteboard = NSPasteboard.general
-        pasteboard.clearContents()
-        pasteboard.setString(value, forType: .string)
+        NSPasteboard.copyString(value)
         copiedValue = value
-        Task {
+        copyTask?.cancel()
+        copyTask = Task {
             try? await Task.sleep(for: .seconds(1.5))
+            guard !Task.isCancelled else { return }
             if copiedValue == value { copiedValue = nil }
         }
     }
@@ -128,21 +132,32 @@ final class GyazoSetupModel: ObservableObject {
         isChecking = true
         errorText = nil
         let token = tokenText
-        Task {
-            defer { isChecking = false }
+        connectTask?.cancel()
+        connectTask = Task {
+            defer {
+                if !Task.isCancelled { isChecking = false }
+            }
             do {
                 try await destination.useToken(token)
+                guard !Task.isCancelled else { return }
                 tokenText = ""
                 connectedName = ""
                 await loadName()
+                guard !Task.isCancelled else { return }
                 NotificationCenter.default.post(name: .uploadAccountDidChange, object: nil)
             } catch {
+                guard !Task.isCancelled else { return }
                 errorText = "このトークンでは、つなげませんでした。手順 2 で作った文字列を、そのまま貼ってください。"
             }
         }
     }
 
     func disconnect() {
+        connectTask?.cancel()
+        connectTask = nil
+        nameTask?.cancel()
+        nameTask = nil
+        isChecking = false
         guard let destination else { return }
         Task {
             await destination.signOut()
@@ -153,6 +168,7 @@ final class GyazoSetupModel: ObservableObject {
 
     private func loadName() async {
         let name = try? await destination?.accountName()
+        guard !Task.isCancelled else { return }
         if connectedName != nil { connectedName = (name ?? nil) ?? "" }
     }
 }
@@ -179,11 +195,13 @@ struct GyazoSetupView: View {
                     valueRow("Callback URL", GyazoSetupModel.callbackURL, note: "使いませんが、入れないと登録できません")
                     Button("登録ページを開く") { model.openNewApplicationPage() }
                         .buttonStyle(.borderedProminent)
+                        .hoverRole()
                 }
                 step(2, "アクセストークンを作ってコピーする") {
                     Text("登録したアプリのページで「Generate」（アクセストークンを作る）を押し、出た文字列をコピーします。ページを閉じてしまったら、アプリの一覧から開き直せます。")
                         .fixedSize(horizontal: false, vertical: true)
                     Button("アプリの一覧を開く") { model.openApplicationsPage() }
+                        .hoverRole()
                 }
                 step(3, "Pinshot に貼ってつなぐ") {
                     Text("コピーしたら、下の「貼り付けてつなぐ」を押します（欄に貼って「つなぐ」でもかまいません）。")
@@ -192,6 +210,7 @@ struct GyazoSetupView: View {
                         Button("貼り付けてつなぐ") { model.pasteAndConnect() }
                             .buttonStyle(.borderedProminent)
                             .disabled(model.isChecking)
+                            .hoverRole(model.isChecking ? .inactive : .pressable)
                         SecureField("アクセストークン", text: $model.tokenText)
                             .textFieldStyle(.roundedBorder)
                             .onSubmit { model.connect() }
@@ -214,6 +233,7 @@ struct GyazoSetupView: View {
                         Spacer()
                         Button("つなぐ") { model.connect() }
                             .disabled(!model.canConnect)
+                            .hoverRole(model.canConnect ? .pressable : .inactive)
                     }
                 }
                 footer
@@ -234,10 +254,7 @@ struct GyazoSetupView: View {
     }
 
     private var footer: some View {
-        Text("アプリはあなたの Gyazo のアカウントに登録されます。トークンはこの Mac のキーチェーンに保存し、ほかには送りません。やめるときは、Gyazo でアプリを消してください。")
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
+        SettingsNote("アプリはあなたの Gyazo のアカウントに登録されます。トークンはこの Mac のキーチェーンに保存し、ほかには送りません。やめるときは、Gyazo でアプリを消してください。")
     }
 
     /// 番号付きの手順
@@ -267,6 +284,7 @@ struct GyazoSetupView: View {
             Spacer()
             Button(model.copiedValue == value ? "コピーしました" : "コピー") { model.copy(value) }
                 .controlSize(.small)
+                .hoverRole()
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
@@ -288,10 +306,12 @@ struct GyazoSetupView: View {
                 .fixedSize(horizontal: false, vertical: true)
             HStack {
                 Button("つなぐのをやめる") { model.disconnect() }
+                    .hoverRole()
                 Spacer()
                 Button("閉じる") { model.close() }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
+                    .hoverRole()
             }
         }
     }

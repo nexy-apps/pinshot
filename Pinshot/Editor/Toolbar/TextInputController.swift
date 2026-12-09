@@ -1,5 +1,4 @@
 import AppKit
-import SwiftUI
 
 /// マウスの位置に出す、1 行の小さな入力欄（文字の大きさ・スタイルの名前などに使う）。
 /// return で決定、esc か外をクリックでやめる。onCommit が false を返したら閉じずに入力し直してもらう
@@ -115,12 +114,8 @@ final class TextInputController: NSObject, NSTextFieldDelegate, NSWindowDelegate
 enum FontSizeInputController {
     static func show(current: CGFloat, onCommit: @escaping (CGFloat) -> Void) {
         TextInputController.shared.show(initial: FontSizes.format(current), width: 84, unit: "pt", monospaced: true) { text in
-            let normalized = (text.applyingTransform(.fullwidthToHalfwidth, reverse: false) ?? text)
-                .trimmingCharacters(in: .whitespaces)
-                .replacingOccurrences(of: "pt", with: "")
-            guard let value = Double(normalized) else { return false }
-            let size = min(max(CGFloat(value), FontSizes.range.lowerBound), FontSizes.range.upperBound)
-            onCommit((size * 2).rounded() / 2)
+            guard let size = FontSizes.parse(text) else { return false }
+            onCommit(size)
             return true
         }
     }

@@ -15,11 +15,7 @@ extension PinCanvasView {
         }
 
         // 書いた文字をダブルクリックすると直せる
-        if event.clickCount == 2, let index = hitAnnotation(at: point), annotations[index].isText {
-            if textField != nil {
-                textCancelled = true
-                window?.makeFirstResponder(self)
-            }
+        if textField == nil, event.clickCount == 2, let index = hitAnnotation(at: point), annotations[index].isText {
             if !state.isEditing { controller?.setEditing(true) }
             beginReEdit(at: index, caretAt: event.locationInWindow)
             return
@@ -33,16 +29,14 @@ extension PinCanvasView {
 
         // 文字を読み取る範囲を選んでいるときは、ドラッグで範囲を決める（画像の移動・描くことはしない）
         if isPickingTextRegion {
-            dragStart = point
-            textRegionDraft = CGRect(origin: point, size: .zero)
+            interaction = .pickTextRegion(start: point, draft: CGRect(origin: point, size: .zero))
             needsDisplay = true
             return
         }
 
         // 選んだ書き込みのつまみをつかんだら、形を直す
         if state.isEditing, let handle = handle(at: viewPoint), let index = selectedIndex {
-            handleDrag = (handle, annotations[index])
-            handleChanged = false
+            interaction = .handleDrag(handle: handle, original: annotations[index], changed: false)
             document.beginChange()
             updateSelectionBar()
             return
@@ -50,7 +44,7 @@ extension PinCanvasView {
 
         // 端をつかんだら大きさを変える
         if let drag = EdgeResizeDrag(edges: resizeEdges(at: viewPoint), window: window) {
-            edgeResize = drag
+            interaction = .edgeResize(drag)
             return
         }
 
@@ -92,10 +86,9 @@ extension PinCanvasView {
                     select(index)
                 }
                 HoverRole.movable.draggingCursor.set()
-                moveStart = point
-                moveOriginals = Dictionary(uniqueKeysWithValues: selectedIndices.map { (annotations[$0].id, annotations[$0]) })
+                let originals = Dictionary(uniqueKeysWithValues: selectedIndices.map { (annotations[$0].id, annotations[$0]) })
+                interaction = .moveSelection(start: point, originals: originals, moved: false)
                 document.beginChange()
-                didMove = false
                 updateSelectionBar()
             } else {
                 // 何もない所のドラッグは画像の移動
@@ -113,137 +106,110 @@ extension PinCanvasView {
         case .counter:
             addCounter(at: point)
         case .pen:
-            dragStart = point
-            drafting = makeAnnotation(.pen([point]))
+            interaction = .drawAnnotation(start: point, draft: makeAnnotation(.pen([point])))
         case .highlight:
-            dragStart = point
-            drafting = Annotation(shape: .highlight([point]), color: state.drawColor, lineWidth: state.lineWidth(for: .highlight))
+            let draft = Annotation(shape: .highlight([point]), color: state.drawColor, lineWidth: state.lineWidth(for: .highlight))
+            interaction = .drawAnnotation(start: point, draft: draft)
         case .textMark:
             beginTextMark(at: point)
         case .crop:
-            dragStart = point
-            cropDraft = CGRect(origin: point, size: .zero)
+            interaction = .crop(start: point, draft: CGRect(origin: point, size: .zero))
         case .rectangle, .ellipse, .arrow, .spotlight, .mosaic, .blur:
             selectedID = nil
-            dragStart = point
-            drafting = makeAnnotation(from: point, to: point)
+            if let draft = makeAnnotation(from: point, to: point) {
+                interaction = .drawAnnotation(start: point, draft: draft)
+            }
         }
         needsDisplay = true
     }
 
     override func mouseDragged(with event: NSEvent) {
-        if let edgeResize {
-            controller?.resize(with: edgeResize)
+        switch interaction {
+        case .idle:
             return
-        }
-
-        let point = imagePoint(for: event)
-
-        if textRegionDraft != nil, let start = dragStart {
-            textRegionDraft = CGRect(corner: start, point)
+        case .edgeResize(let drag):
+            controller?.resize(with: drag)
+        case .pickTextRegion(let start, _):
+            let point = imagePoint(for: event)
+            interaction = .pickTextRegion(start: start, draft: CGRect(corner: start, point))
             needsDisplay = true
-            return
-        }
-
-        if let drag = handleDrag {
-            dragHandle(drag.handle, original: drag.original, to: point, event: event)
-            return
-        }
-
-        if let start = moveStart, !moveOriginals.isEmpty {
+        case .handleDrag(let handle, let original, let changed):
+            let point = imagePoint(for: event)
+            let updated = dragHandle(handle, original: original, to: point, event: event)
+            interaction = .handleDrag(handle: handle, original: original, changed: changed || updated)
+        case .moveSelection(let start, let originals, _):
+            let point = imagePoint(for: event)
+            guard !originals.isEmpty else { return }
             let delta = CGVector(dx: point.x - start.x, dy: point.y - start.y)
-            for original in moveOriginals.values {
+            for original in originals.values {
                 document.replace(original.translated(by: delta))
             }
-            didMove = true
+            interaction = .moveSelection(start: start, originals: originals, moved: true)
             needsDisplay = true
-            return
-        }
-
-        guard let start = dragStart else { return }
-        if cropDraft != nil {
-            cropDraft = CGRect(corner: start, point)
-        } else if case .textMark? = drafting?.shape {
-            dragTextMark(to: point)
-            return
-        } else if case .pen(var points)? = drafting?.shape {
-            points.append(point)
-            drafting?.shape = .pen(points)
-        } else if case .highlight(var points)? = drafting?.shape {
-            if event.modifierFlags.contains(.shift) {
-                // shift を押している間は、まっすぐ（45° ごと）に引く
-                points = [start, constrained(point, from: start, event: event)]
-            } else {
+        case .crop(let start, _):
+            let point = imagePoint(for: event)
+            interaction = .crop(start: start, draft: CGRect(corner: start, point))
+            needsDisplay = true
+        case .drawTextMark:
+            dragTextMark(to: imagePoint(for: event))
+        case .drawAnnotation(let start, var draft):
+            let point = imagePoint(for: event)
+            if case .pen(var points) = draft.shape {
                 points.append(point)
+                draft.shape = .pen(points)
+            } else if case .highlight(var points) = draft.shape {
+                if event.modifierFlags.contains(.shift) {
+                    // shift を押している間は、まっすぐ（45° ごと）に引く
+                    points = [start, constrained(point, from: start, event: event)]
+                } else {
+                    points.append(point)
+                }
+                draft.shape = .highlight(points)
+            } else if let next = makeAnnotation(from: start, to: constrained(point, from: start, event: event)) {
+                draft = next
             }
-            drafting?.shape = .highlight(points)
-        } else {
-            drafting = makeAnnotation(from: start, to: constrained(point, from: start, event: event))
+            interaction = .drawAnnotation(start: start, draft: draft)
+            needsDisplay = true
         }
-        needsDisplay = true
     }
 
     override func mouseUp(with event: NSEvent) {
-        if edgeResize != nil {
-            edgeResize = nil
-            updateCursor()
-            return
-        }
+        let current = interaction
+        interaction = .idle
 
-        if handleDrag != nil {
-            document.endChange(keep: handleChanged)
-            if handleChanged {
-                historyChanged()
-            }
-            handleDrag = nil
-            handleChanged = false
+        switch current {
+        case .idle:
+            return
+        case .edgeResize:
+            updateCursor()
+        case .handleDrag(_, _, let changed):
+            document.endChange(keep: changed)
+            if changed { historyChanged() }
             updateSelectionBar()
             updateCursor()
-            return
-        }
-
-        if moveStart != nil {
-            document.endChange(keep: didMove)
-            if didMove {
-                historyChanged()
-            }
-            moveStart = nil
-            moveOriginals = [:]
+        case .moveSelection(_, _, let moved):
+            document.endChange(keep: moved)
+            if moved { historyChanged() }
             updateSelectionBar()
-            didMove = false
             updateCursor()
-            return
-        }
-
-        if let draft = textRegionDraft {
-            textRegionDraft = nil
-            dragStart = nil
+        case .pickTextRegion(_, let draft):
             endPickingTextRegion()
             // ドラッグせずにクリックしただけなら、見えている範囲すべてを読む
             let region = draft.width >= 4 && draft.height >= 4 ? draft : nil
             controller?.copyRecognizedText(in: region)
-            return
-        }
-
-        if let draft = cropDraft {
-            cropDraft = nil
-            dragStart = nil
+        case .crop(_, let draft):
             applyCrop(draft)
             needsDisplay = true
-            return
-        }
-
-        defer {
-            dragStart = nil
-            textMarkDragEnd = nil
-            drafting = nil
-            needsDisplay = true
-            updateCursor()
-        }
-        guard let annotation = drafting, annotation.isMeaningful else { return }
-        commit(annotation)
-        if !annotation.editHandles.isEmpty {
-            selectedID = annotation.id
+        case .drawAnnotation(_, let annotation), .drawTextMark(_, _, let annotation):
+            defer {
+                needsDisplay = true
+                updateCursor()
+            }
+            guard annotation.isMeaningful else { return }
+            commit(annotation)
+            if !annotation.editHandles.isEmpty {
+                selectedID = annotation.id
+            }
         }
     }
 
@@ -262,12 +228,12 @@ extension PinCanvasView {
         return nil
     }
 
-    private func dragHandle(_ handle: EditHandle, original: Annotation, to point: CGPoint, event: NSEvent) {
-        guard document.index(of: original.id) != nil else { return }
+    private func dragHandle(_ handle: EditHandle, original: Annotation, to point: CGPoint, event: NSEvent) -> Bool {
+        guard document.index(of: original.id) != nil else { return false }
         var updated = original
         switch handle {
         case .arrowStart, .arrowEnd:
-            guard case .arrow(let from, let to, let style) = original.shape else { return }
+            guard case .arrow(let from, let to, let style) = original.shape else { return false }
             let fixed = handle == .arrowStart ? to : from
             // shift で 45° ごとにそろえる
             let moved = event.modifierFlags.contains(.shift) ? point.snappedTo45(from: fixed) : point
@@ -275,7 +241,7 @@ extension PinCanvasView {
                 ? .arrow(from: moved, to: to, style: style)
                 : .arrow(from: from, to: moved, style: style)
         case .rect(let edges):
-            guard let rect = original.editableRect else { return }
+            guard let rect = original.editableRect else { return false }
             var minX = rect.minX
             var maxX = rect.maxX
             var minY = rect.minY
@@ -286,21 +252,18 @@ extension PinCanvasView {
             if edges.contains(.bottom) { maxY = point.y }
             updated = original.withEditableRect(CGRect(corner: CGPoint(x: minX, y: minY), CGPoint(x: maxX, y: maxY)))
         }
-        guard updated.isMeaningful else { return }
+        guard updated.isMeaningful else { return false }
         document.replace(updated)
-        handleChanged = true
         needsDisplay = true
+        return true
     }
 
-    /// 画像（ウィンドウ）をドラッグで動かす。動かしている間は握った手のカーソル
+    /// 画像（ウィンドウ）をドラッグで動かす
     private func moveWindow(with event: NSEvent) {
-        HoverRole.movable.draggingCursor.set()
-        window?.performDrag(with: event)
-        controller?.windowDidFinishMoving()
-        updateCursor()
+        controller?.dragWindow(with: event)
     }
 
-    /// shift を押しているときは、四角・楕円は正方形・正円、矢印は 45° 単位にそろえる
+    /// shift を押しているときは、四角・楕円・モザイク・ぼかし・注目は正方形・正円、矢印・蛍光ペンは 45° 単位にそろえる
     private func constrained(_ point: CGPoint, from start: CGPoint, event: NSEvent) -> CGPoint {
         guard event.modifierFlags.contains(.shift) else { return point }
         let dx = point.x - start.x
@@ -388,36 +351,52 @@ extension PinCanvasView {
         else { return }
         let image = output.image
 
-        // Finder や Slack などにファイルとして渡せるよう、一時フォルダに PNG を書いておく
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent(ImageExporter.defaultFileName())
+        // Finder や Slack などにファイルとして渡せるよう、ドラッグごとに固有の一時フォルダを作って PNG を書く
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("Pinshot-Drag-\(UUID().uuidString)", isDirectory: true)
         do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let url = folder.appendingPathComponent(ImageExporter.defaultFileName())
             try png.write(to: url)
+
+            let item = NSPasteboardItem()
+            item.setString(url.absoluteString, forType: .fileURL)
+            item.setData(png, forType: .png)
+
+            let draggingItem = NSDraggingItem(pasteboardWriter: item)
+            let previewSize = bounds.size.fittingLongestSide(160)
+            let p = convert(event.locationInWindow, from: nil)
+            draggingItem.setDraggingFrame(
+                NSRect(
+                    x: p.x - previewSize.width / 2,
+                    y: p.y - previewSize.height / 2,
+                    width: previewSize.width,
+                    height: previewSize.height
+                ),
+                contents: NSImage(cgImage: image, size: previewSize)
+            )
+            activeDragFolder = folder
+            beginDraggingSession(with: [draggingItem], event: event, source: self)
         } catch {
-            return
+            try? FileManager.default.removeItem(at: folder)
         }
-
-        let item = NSPasteboardItem()
-        item.setString(url.absoluteString, forType: .fileURL)
-        item.setData(png, forType: .png)
-
-        let draggingItem = NSDraggingItem(pasteboardWriter: item)
-        let maxSide: CGFloat = 160
-        let ratio = min(1, maxSide / max(bounds.width, bounds.height))
-        let previewSize = NSSize(width: bounds.width * ratio, height: bounds.height * ratio)
-        let p = convert(event.locationInWindow, from: nil)
-        draggingItem.setDraggingFrame(
-            NSRect(
-                x: p.x - previewSize.width / 2,
-                y: p.y - previewSize.height / 2,
-                width: previewSize.width,
-                height: previewSize.height
-            ),
-            contents: NSImage(cgImage: image, size: previewSize)
-        )
-        beginDraggingSession(with: [draggingItem], event: event, source: self)
     }
 
     func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
         .copy
+    }
+
+    func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {
+        guard let folder = activeDragFolder else { return }
+        activeDragFolder = nil
+        if operation.isEmpty {
+            try? FileManager.default.removeItem(at: folder)
+            return
+        }
+        // ドロップ先アプリが fileURL のコピーを終えるのを待ってから消す
+        Task.detached {
+            try? await Task.sleep(for: .seconds(60))
+            try? FileManager.default.removeItem(at: folder)
+        }
     }
 }

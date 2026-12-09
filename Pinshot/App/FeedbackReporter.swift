@@ -114,7 +114,7 @@ enum FeedbackReporter {
 
     private static func usage() -> [FeedbackContext.Row] {
         let settings = AppSettings.shared
-        // 数の言葉は、設定の「履歴」に出すものと同じ（数と容量。なければ「なし」）
+        // 撮った画像・読み取った文字・録画は設定の「履歴」と同じ形式（数と容量、なければ「なし」）、上げたものは件数のみ
         let history = [
             "撮った画像 \(CaptureHistory.shared.summaryText.japanese)",
             "読み取った文字 \(TextHistory.shared.summaryText.japanese)",
@@ -122,7 +122,7 @@ enum FeedbackReporter {
             "上げたもの \(UploadHistory.shared.entries.count) 件",
         ]
         let changedShortcuts = ShortcutAction.allCases.filter { settings.shortcut(for: $0) != $0.defaultShortcut }
-        let unavailable = ShortcutAction.allCases.filter { settings.unavailableShortcuts.contains($0) }
+        let unavailable = ShortcutAction.allCases.filter { ShortcutRuntimeState.shared.unavailableShortcuts.contains($0) }
         return [
             .init(name: "画面", value: FeedbackContext.screens(scales: NSScreen.screens.map { Double($0.backingScaleFactor) })),
             .init(name: "浮かせている画像の数", value: "\(PinManager.shared.pinCount) 枚"),

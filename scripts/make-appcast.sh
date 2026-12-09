@@ -32,7 +32,11 @@ cp "${ZIP}" "${STAGE}/${NAME}.zip"
 ENGLISH_LINE="$(grep -n '^\*\*English:\*\*' "${NOTES}" | head -n 1 | cut -d: -f1 || true)"
 ENGLISH_FILE=""
 if [ -n "${ENGLISH_LINE}" ]; then
-  head -n "$((ENGLISH_LINE - 1))" "${NOTES}" | grep -v '^<!--.*-->$' > "${STAGE}/${NAME}.md"
+  if [ "${ENGLISH_LINE}" -gt 1 ]; then
+    head -n "$((ENGLISH_LINE - 1))" "${NOTES}" | grep -v '^<!--.*-->$' > "${STAGE}/${NAME}.md" || true
+  else
+    : > "${STAGE}/${NAME}.md"
+  fi
   # 見出しの版は、日本語の見出し「## この版の変更（0.1.9）」から取る
   VERSION_TEXT="$(sed -n 's/^## この版の変更（\(.*\)）.*$/\1/p' "${NOTES}" | head -n 1)"
   ENGLISH_FILE="${STAGE}/english.md"
@@ -41,7 +45,7 @@ if [ -n "${ENGLISH_LINE}" ]; then
     echo
     tail -n "+${ENGLISH_LINE}" "${NOTES}" | sed '1s/^\*\*English:\*\* *//' | grep -v '^<!--.*-->$'
   } > "${ENGLISH_FILE}"
-  if grep -q ']]>' "${ENGLISH_FILE}"; then
+  if grep -qF ']]>' "${ENGLISH_FILE}"; then
     echo "英語の説明に「]]>」があると、版の一覧に埋め込めません。" >&2
     exit 1
   fi
@@ -62,7 +66,7 @@ fi
   -o "${STAGE}/appcast.xml" "${STAGE}"
 
 # 署名とダウンロード元が入ったことを確かめてから、書き出す
-if ! grep -q 'sparkle:edSignature="' "${STAGE}/appcast.xml" || ! grep -q "url=\"${URL_PREFIX}${NAME}.zip\"" "${STAGE}/appcast.xml"; then
+if ! grep -qF 'sparkle:edSignature="' "${STAGE}/appcast.xml" || ! grep -qF "url=\"${URL_PREFIX}${NAME}.zip\"" "${STAGE}/appcast.xml"; then
   echo "appcast.xml に、署名かダウンロード元が入りませんでした。" >&2
   exit 1
 fi
@@ -83,7 +87,7 @@ if [ -n "${ENGLISH_FILE}" ]; then
       done = 1
     }
   ' "${STAGE}/appcast.xml" > "${STAGE}/appcast-localized.xml"
-  if ! grep -q '<description xml:lang="ja"' "${STAGE}/appcast-localized.xml" || ! grep -q '<description xml:lang="en"' "${STAGE}/appcast-localized.xml"; then
+  if ! grep -qF '<description xml:lang="ja"' "${STAGE}/appcast-localized.xml" || ! grep -qF '<description xml:lang="en"' "${STAGE}/appcast-localized.xml"; then
     echo "appcast.xml に、日本語と英語の説明を入れられませんでした。" >&2
     exit 1
   fi

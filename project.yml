@@ -5,6 +5,10 @@ options:
   deploymentTarget:
     macOS: "14.0"
   createIntermediateGroups: true
+  postGenCommand: |
+    mkdir -p build
+    cp Pinshot/Info.plist build/Info-Debug.plist
+    /usr/bin/plutil -replace NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true}' build/Info-Debug.plist
 # ビルドの設定は 3 つ。Install は make install 用で、配る版と同じ最適化（release）のまま、開発のビルドとして入れる
 configs:
   Debug: debug
@@ -13,7 +17,7 @@ configs:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    SWIFT_STRICT_CONCURRENCY: minimal
+    SWIFT_STRICT_CONCURRENCY: complete
     MACOSX_DEPLOYMENT_TARGET: "14.0"
     # 画面の言葉を String Catalog（.xcstrings）から引く。SwiftUI の文字・String(localized:)・LocalizedStringResource の文字を、訳す対象として書き出す
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
@@ -72,9 +76,6 @@ targets:
         SUScheduledCheckInterval: 3600
         # 不具合の報告・改善の依頼の中継の URL（下の settings の PINSHOT_FEEDBACK_ENDPOINT。空のビルドでは、メニューに項目を出さない）
         NexyFeedbackEndpoint: $(PINSHOT_FEEDBACK_ENDPOINT)
-        # 開発のビルドで、手元で動かした中継（http://127.0.0.1:8787）に送れるようにする（手元の通信だけを許す）
-        NSAppTransportSecurity:
-          NSAllowsLocalNetworking: true
     entitlements:
       path: Pinshot/Pinshot.entitlements
       properties:
@@ -116,6 +117,8 @@ targets:
             PINSHOT_UPDATE_PUBLIC_KEY: ""
             CODE_SIGN_IDENTITY: nexy Dev Signing
           ENABLE_HARDENED_RUNTIME: NO
+          # 手元で動かした中継（http://127.0.0.1:8787）へ送るため、Debug だけ NSAllowsLocalNetworking を入れた Info.plist を使う
+          INFOPLIST_FILE: build/Info-Debug.plist
           # 開発のビルドは、手元で動かした中継（feedback のリポジトリで npm run dev）に送る
           PINSHOT_FEEDBACK_ENDPOINT: "http://127.0.0.1:8787"
         # make install: 配る版と同じ作り（最適化・Hardened Runtime・get-task-allow なし）で、ID・名前・データのフォルダ・証明書は開発のビルドと同じ
@@ -146,6 +149,7 @@ targets:
       - path: Pinshot/Editor/AnnotationStyles.swift
       - path: Pinshot/Editor/Annotation.swift
       - path: Pinshot/Editor/EditorStyle.swift
+      - path: Pinshot/Editor/StylePreset.swift
       - path: Pinshot/Editor/EditHistory.swift
       - path: Pinshot/Editor/AnnotationDocument.swift
       - path: Pinshot/Editor/EditHandle.swift

@@ -50,27 +50,6 @@ struct ShapeStyle: Codable, Equatable {
     var fill: FillStyle = .none
 }
 
-/// 文字の大きさの決まり
-enum FontSizes {
-    static let presets: [CGFloat] = [12, 14, 16, 20, 24, 32, 40, 48, 64, 80, 96]
-    static let range: ClosedRange<CGFloat> = 8...200
-    static let `default`: CGFloat = 20
-
-    /// 表示用（整数ならそのまま、小数があれば 1 桁）
-    static func format(_ size: CGFloat) -> String {
-        size.truncatingRemainder(dividingBy: 1) == 0 ? "\(Int(size))" : String(format: "%.1f", size)
-    }
-
-    /// いまの大きさから、次に大きい（小さい）大きさ
-    static func step(_ size: CGFloat, up: Bool) -> CGFloat {
-        if up {
-            return presets.first { $0 > size + 0.5 } ?? min(size + 16, range.upperBound)
-        } else {
-            return presets.last { $0 < size - 0.5 } ?? max(size - 2, range.lowerBound)
-        }
-    }
-}
-
 // MARK: - 矢印のスタイル
 
 /// 矢じりの大きさ
@@ -339,6 +318,48 @@ struct TextStyle: Codable, Equatable {
 struct TextRun: Codable, Equatable {
     var text: String
     var fontSize: CGFloat
+}
+
+/// 文字の大きさの決まり
+enum FontSizes {
+    static let presets: [CGFloat] = [12, 14, 16, 20, 24, 32, 40, 48, 64, 80, 96]
+    static let range: ClosedRange<CGFloat> = 8...200
+    static let `default`: CGFloat = 20
+
+    /// 表示用（整数ならそのまま、小数があれば 1 桁）
+    static func format(_ size: CGFloat) -> String {
+        size.truncatingRemainder(dividingBy: 1) == 0 ? "\(Int(size))" : String(format: "%.1f", size)
+    }
+
+    /// いまの大きさから、次に大きい（小さい）大きさ
+    static func step(_ size: CGFloat, up: Bool) -> CGFloat {
+        if up {
+            return presets.first { $0 > size + 0.5 } ?? min(size + 16, range.upperBound)
+        } else {
+            return presets.last { $0 < size - 0.5 } ?? max(size - 2, range.lowerBound)
+        }
+    }
+
+    /// 受け付ける範囲に収める
+    static func clamped(_ size: CGFloat) -> CGFloat {
+        min(max(size, range.lowerBound), range.upperBound)
+    }
+
+    /// 0.5pt 単位に丸める
+    static func rounded(_ size: CGFloat) -> CGFloat {
+        (size * 2).rounded() / 2
+    }
+
+    /// 手入力の文字サイズを解釈する（全角数字や末尾の「pt」を受け付け、無効な値や NaN/無限大は nil）
+    static func parse(_ text: String) -> CGFloat? {
+        var normalized = (text.applyingTransform(.fullwidthToHalfwidth, reverse: false) ?? text)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        if normalized.lowercased().hasSuffix("pt") {
+            normalized = String(normalized.dropLast(2)).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        guard let value = Double(normalized), value.isFinite else { return nil }
+        return rounded(clamped(CGFloat(value)))
+    }
 }
 
 // MARK: - 文字マーカー

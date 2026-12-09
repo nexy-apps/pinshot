@@ -17,7 +17,7 @@ enum FontMenu {
         let menu = NSMenu()
         menu.autoenablesItems = false
 
-        let system = ClosureMenuItem(title: String(localized: "\(systemName)（システムのフォント）")) { onSelect(nil) }
+        let system = ClosureMenuItem(title: String(localized: "標準（システムのフォント）")) { onSelect(nil) }
         system.state = current == nil ? .on : .off
         menu.addItem(system)
         menu.addItem(.separator())

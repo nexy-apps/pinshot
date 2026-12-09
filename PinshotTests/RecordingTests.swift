@@ -128,6 +128,64 @@ final class RecordingRulesTests: XCTestCase {
         // マイクを使えないときは、マイクを除いて録る
         XCTAssertEqual(RecordingAudio.allCases.map(\.withoutMicrophone), [.none, .system, .none, .system])
     }
+
+    /// GIF を作っている間の知らせ
+    func testGIFMakingTextShowsPercentWhenProgressIsKnown() {
+        XCTAssertEqual(RecordingRules.gifMakingText(), "GIF を作っています…")
+        XCTAssertEqual(RecordingRules.gifMakingText(progress: 0.426), "GIF を作っています… 43%")
+        // 範囲の外は、0〜100% に収める
+        XCTAssertEqual(RecordingRules.gifMakingText(progress: 1.2), "GIF を作っています… 100%")
+        XCTAssertEqual(RecordingRules.gifMakingText(progress: -0.1), "GIF を作っています… 0%")
+    }
+
+    /// 録画から作る GIF のファイル名（保存するときと、クリップボードに入れるときで同じ）
+    func testGIFFileNameReplacesExtensionWithGIF() {
+        let url = URL(fileURLWithPath: "/tmp/Recordings/Pinshot 2026-11-28 10.00.00.mp4")
+        XCTAssertEqual(RecordingRules.gifFileName(forMovieAt: url), "Pinshot 2026-11-28 10.00.00.gif")
+    }
+}
+
+/// テスト用の短い MP4 動画を作る共通ヘルパー
+private enum TestVideo {
+    static func makeWriter(
+        url: URL,
+        size: CGSize,
+        extraInputs: [AVAssetWriterInput] = []
+    ) throws -> (writer: AVAssetWriter, video: AVAssetWriterInput, adaptor: AVAssetWriterInputPixelBufferAdaptor, inputs: [AVAssetWriterInput]) {
+        let writer = try AVAssetWriter(outputURL: url, fileType: .mp4)
+        let video = AVAssetWriterInput(mediaType: .video, outputSettings: [
+            AVVideoCodecKey: AVVideoCodecType.h264,
+            AVVideoWidthKey: Int(size.width),
+            AVVideoHeightKey: Int(size.height),
+        ])
+        let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: video, sourcePixelBufferAttributes: [
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+            kCVPixelBufferWidthKey as String: Int(size.width),
+            kCVPixelBufferHeightKey as String: Int(size.height),
+        ])
+        let inputs = [video] + extraInputs
+        for input in inputs {
+            if !extraInputs.isEmpty { input.expectsMediaDataInRealTime = true }
+            writer.add(input)
+        }
+        return (writer, video, adaptor, inputs)
+    }
+
+    static func makeGrayFrame(adaptor: AVAssetWriterInputPixelBufferAdaptor, grayValue: Int32) throws -> CVPixelBuffer {
+        var buffer: CVPixelBuffer?
+        CVPixelBufferPoolCreatePixelBuffer(nil, adaptor.pixelBufferPool!, &buffer)
+        let pixel = try XCTUnwrap(buffer)
+        CVPixelBufferLockBaseAddress(pixel, [])
+        memset(CVPixelBufferGetBaseAddress(pixel), grayValue, CVPixelBufferGetDataSize(pixel))
+        CVPixelBufferUnlockBaseAddress(pixel, [])
+        return pixel
+    }
+
+    static func waitUntilReady(_ input: AVAssetWriterInput) async throws {
+        while !input.isReadyForMoreMediaData {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+    }
 }
 
 /// 録画（MP4）から GIF を作る
@@ -135,33 +193,17 @@ final class GIFExporterTests: XCTestCase {
     /// テスト用に、色が変わっていく短い MP4 を作る
     private func makeVideo(seconds: Int, fps: Int32, size: CGSize) async throws -> URL {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).mp4")
-        let writer = try AVAssetWriter(outputURL: url, fileType: .mp4)
-        let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
-            AVVideoCodecKey: AVVideoCodecType.h264,
-            AVVideoWidthKey: Int(size.width),
-            AVVideoHeightKey: Int(size.height),
-        ])
-        let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [
-            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
-            kCVPixelBufferWidthKey as String: Int(size.width),
-            kCVPixelBufferHeightKey as String: Int(size.height),
-        ])
-        writer.add(input)
-        XCTAssertTrue(writer.startWriting())
-        writer.startSession(atSourceTime: .zero)
+        let setup = try TestVideo.makeWriter(url: url, size: size)
+        XCTAssertTrue(setup.writer.startWriting())
+        setup.writer.startSession(atSourceTime: .zero)
         for frame in 0..<(seconds * Int(fps)) {
-            while !input.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(5)) }
-            var buffer: CVPixelBuffer?
-            CVPixelBufferPoolCreatePixelBuffer(nil, adaptor.pixelBufferPool!, &buffer)
-            let pixel = try XCTUnwrap(buffer)
-            CVPixelBufferLockBaseAddress(pixel, [])
-            memset(CVPixelBufferGetBaseAddress(pixel), Int32(frame * 8 % 255), CVPixelBufferGetDataSize(pixel))
-            CVPixelBufferUnlockBaseAddress(pixel, [])
-            adaptor.append(pixel, withPresentationTime: CMTime(value: CMTimeValue(frame), timescale: fps))
+            try await TestVideo.waitUntilReady(setup.video)
+            let pixel = try TestVideo.makeGrayFrame(adaptor: setup.adaptor, grayValue: Int32(frame * 8 % 255))
+            setup.adaptor.append(pixel, withPresentationTime: CMTime(value: CMTimeValue(frame), timescale: fps))
         }
-        input.markAsFinished()
-        await writer.finishWriting()
-        XCTAssertEqual(writer.status, .completed)
+        setup.video.markAsFinished()
+        await setup.writer.finishWriting()
+        XCTAssertEqual(setup.writer.status, .completed)
         return url
     }
 
@@ -184,7 +226,6 @@ final class GIFExporterTests: XCTestCase {
     }
 
     /// 一時フォルダに GIF を作って場所を返す（消すのは呼ぶ側）。最初のコマは、上げたものの一覧の縮小画像に使う
-    @MainActor
     func testTemporaryGIFAndFirstFrame() async throws {
         let video = try await makeVideo(seconds: 1, fps: 10, size: CGSize(width: 64, height: 48))
         defer { try? FileManager.default.removeItem(at: video) }
@@ -227,6 +268,8 @@ final class AudioMixdownTests: XCTestCase {
 
     override func tearDown() {
         files.forEach { try? FileManager.default.removeItem(at: $0) }
+        files.removeAll()
+        super.tearDown()
     }
 
     private func temporaryURL() -> URL {
@@ -268,49 +311,35 @@ final class AudioMixdownTests: XCTestCase {
     /// withAudio なら、Mac の音（ステレオ）を 0〜1 秒、マイク（モノラル）を 1〜2 秒に書く
     private func makeRecording(withAudio: Bool) async throws -> URL {
         let url = temporaryURL()
-        let writer = try AVAssetWriter(outputURL: url, fileType: .mp4)
-        let size = CGSize(width: 64, height: 48)
-        let video = AVAssetWriterInput(mediaType: .video, outputSettings: [
-            AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: Int(size.width), AVVideoHeightKey: Int(size.height),
-        ])
-        let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: video, sourcePixelBufferAttributes: [
-            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
-            kCVPixelBufferWidthKey as String: Int(size.width),
-            kCVPixelBufferHeightKey as String: Int(size.height),
-        ])
         let system = AVAssetWriterInput(mediaType: .audio, outputSettings: RecordingAudioFormat.aacSettings(channels: 2))
         let microphone = AVAssetWriterInput(mediaType: .audio, outputSettings: RecordingAudioFormat.aacSettings(channels: 1))
-        let inputs = withAudio ? [video, system, microphone] : [video]
-        for input in inputs {
-            input.expectsMediaDataInRealTime = true
-            writer.add(input)
-        }
-        XCTAssertTrue(writer.startWriting())
-        writer.startSession(atSourceTime: base)
+        let setup = try TestVideo.makeWriter(
+            url: url,
+            size: CGSize(width: 64, height: 48),
+            extraInputs: withAudio ? [system, microphone] : []
+        )
+        setup.video.expectsMediaDataInRealTime = true
+        XCTAssertTrue(setup.writer.startWriting())
+        setup.writer.startSession(atSourceTime: base)
         let chunk = sampleRate / 10
         var last: CVPixelBuffer?
         for step in 0..<20 {
-            while !video.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(5)) }
-            var pixel: CVPixelBuffer?
-            CVPixelBufferPoolCreatePixelBuffer(nil, adaptor.pixelBufferPool!, &pixel)
-            let frame = try XCTUnwrap(pixel)
-            CVPixelBufferLockBaseAddress(frame, [])
-            memset(CVPixelBufferGetBaseAddress(frame), Int32(step * 10), CVPixelBufferGetDataSize(frame))
-            CVPixelBufferUnlockBaseAddress(frame, [])
-            XCTAssertTrue(adaptor.append(frame, withPresentationTime: base + CMTime(value: CMTimeValue(step), timescale: 10)))
+            try await TestVideo.waitUntilReady(setup.video)
+            let frame = try TestVideo.makeGrayFrame(adaptor: setup.adaptor, grayValue: Int32(step * 10))
+            XCTAssertTrue(setup.adaptor.append(frame, withPresentationTime: base + CMTime(value: CMTimeValue(step), timescale: 10)))
             last = frame
             guard withAudio else { continue }
             let input = step < 10 ? system : microphone
-            while !input.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(5)) }
+            try await TestVideo.waitUntilReady(input)
             XCTAssertTrue(input.append(try tone(frames: chunk, channels: step < 10 ? 2 : 1, startFrame: step * chunk)))
         }
         let stopTime = base + CMTime(seconds: 2.5, preferredTimescale: 600)
-        while !video.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(5)) }
-        XCTAssertTrue(adaptor.append(try XCTUnwrap(last), withPresentationTime: stopTime - CMTime(value: 1, timescale: RecordingRules.framesPerSecond)))
-        inputs.forEach { $0.markAsFinished() }
-        writer.endSession(atSourceTime: stopTime)
-        await writer.finishWriting()
-        XCTAssertEqual(writer.status, .completed, writer.error?.localizedDescription ?? "")
+        try await TestVideo.waitUntilReady(setup.video)
+        XCTAssertTrue(setup.adaptor.append(try XCTUnwrap(last), withPresentationTime: stopTime - CMTime(value: 1, timescale: RecordingRules.framesPerSecond)))
+        setup.inputs.forEach { $0.markAsFinished() }
+        setup.writer.endSession(atSourceTime: stopTime)
+        await setup.writer.finishWriting()
+        XCTAssertEqual(setup.writer.status, .completed, setup.writer.error?.localizedDescription ?? "")
         return url
     }
 
@@ -397,39 +426,6 @@ final class AudioMixdownTests: XCTestCase {
     }
 }
 
-/// 保存したものを置く場所（保存先の中を、種類ごと・月ごとに分ける）
-final class SaveLocationTests: XCTestCase {
-    private let base = URL(fileURLWithPath: "/Users/me/Desktop", isDirectory: true)
-    private var date: Date {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "Asia/Tokyo")!
-        return calendar.date(from: DateComponents(year: 2026, month: 3, day: 9, hour: 12))!
-    }
-    private var calendar: Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "Asia/Tokyo")!
-        return calendar
-    }
-
-    func testNotSeparatedUsesBase() {
-        // 初期設定は分けない（保存先にそのまま置く）
-        for kind in ExportKind.allCases {
-            XCTAssertEqual(SaveLocation.folder(base: base, kind: kind, byKind: false, byMonth: false, date: date, calendar: calendar).path, "/Users/me/Desktop")
-        }
-    }
-
-    func testSeparatedByKind() {
-        let paths = ExportKind.allCases.map { SaveLocation.folder(base: base, kind: $0, byKind: true, byMonth: false, date: date, calendar: calendar).path }
-        XCTAssertEqual(paths, ["/Users/me/Desktop/Images", "/Users/me/Desktop/GIF", "/Users/me/Desktop/Videos"])
-    }
-
-    func testSeparatedByKindAndMonth() {
-        // 種類の中を、月ごとに分ける（月は 2 けた。並べたとき古い順）
-        XCTAssertEqual(SaveLocation.folder(base: base, kind: .movie, byKind: true, byMonth: true, date: date, calendar: calendar).path, "/Users/me/Desktop/Videos/2026-03")
-        XCTAssertEqual(SaveLocation.folder(base: base, kind: .image, byKind: false, byMonth: true, date: date, calendar: calendar).path, "/Users/me/Desktop/2026-03")
-    }
-}
-
 /// 履歴のウィンドウの「録画」の一覧の決まり
 final class RecordingHistoryTests: XCTestCase {
     private func file(_ name: String, minute: Int, bytes: Int64 = 100) -> RecordingFile {
@@ -478,24 +474,5 @@ final class RecordingHistoryTests: XCTestCase {
             sourceName: entry.name
         )
         XCTAssertEqual(UploadHistoryRules.latest(forSource: entry.name, destination: .gyazo, in: [upload])?.id, upload.id)
-    }
-}
-
-/// GIF を作っている間の知らせ
-final class GIFMakingTextTests: XCTestCase {
-    func testShowsPercentWhenProgressIsKnown() {
-        XCTAssertEqual(RecordingRules.gifMakingText(), "GIF を作っています…")
-        XCTAssertEqual(RecordingRules.gifMakingText(progress: 0.426), "GIF を作っています…（42%）")
-        // 範囲の外は、0〜100% に収める
-        XCTAssertEqual(RecordingRules.gifMakingText(progress: 1.2), "GIF を作っています…（100%）")
-        XCTAssertEqual(RecordingRules.gifMakingText(progress: -0.1), "GIF を作っています…（0%）")
-    }
-}
-
-/// 録画から作る GIF のファイル名（保存するときと、クリップボードに入れるときで同じ）
-final class GIFFileNameTests: XCTestCase {
-    func testReplacesExtensionWithGIF() {
-        let url = URL(fileURLWithPath: "/tmp/Recordings/Pinshot 2026-11-28 10.00.00.mp4")
-        XCTAssertEqual(RecordingRules.gifFileName(forMovieAt: url), "Pinshot 2026-11-28 10.00.00.gif")
     }
 }

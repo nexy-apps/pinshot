@@ -25,7 +25,7 @@ struct ShareSettingsView: View {
                     selection: $settings.shareLinkFormat
                 )
                 Toggle(isOn: autoUploadBinding) {
-                    SettingTitle("撮ったら自動で上げる", info: "撮るたびに、撮ったままの画像（書き込み前）をすぐ上げて、共有リンクをコピーします。初期設定はオフです。\n\n撮った画像が外のサービスに送られるので、パスワードや個人情報が写っていないか気をつけてください。「撮ったらクリップボードにもコピー」もオンのときは、上げ終えたらリンクに置き換わります。")
+                    SettingTitle("撮ったら自動で上げる", info: "撮るたびに、撮ったままの画像（書き込み前）をすぐ上げて、共有リンクをコピーします。初期設定はオフです。\n\n撮った画像が外のサービスに送られるので、パスワードや個人情報が写っていないか気をつけてください。「撮ったら（録画は止めたら）、クリップボードにもコピーする」もオンのときは、上げ終えたらリンクに置き換わります。")
                 }
                 .disabled(settings.uploadDestination == nil)
                 Toggle(isOn: notifyBinding) {
@@ -33,6 +33,7 @@ struct ShareSettingsView: View {
                 }
                 LabeledContent("上げたもの") {
                     Button("一覧を開く…") { CaptureHistoryWindowController.shared.show(tab: .uploads) }
+                        .hoverRole()
                 }
             } header: {
                 Text("上げ方")
@@ -62,7 +63,7 @@ struct ShareSettingsView: View {
                     settings.autoUploadCaptures = false
                     return
                 }
-                let label = settings.uploadDestination?.label ?? String(localized: "上げる先")
+                let label = UploadDestinations.currentLabel
                 AppAlert.confirm(
                     String(localized: "撮るたびに、\(label) に自動で上げますか？"),
                     detail: String(localized: "撮った画像は、すぐ \(label) に送られ、リンクを知っている人なら誰でも見られるようになります。パスワードや個人情報が写っていないか気をつけてください。設定でいつでも止められます。"),
@@ -99,7 +100,8 @@ struct ShareSettingsView: View {
 
     /// ログインの状態と、ログイン・ログアウトのボタン
     private func accountRow(_ id: UploadDestinationID, style: UploadSignInStyle) -> some View {
-        LabeledContent(id.label) {
+        let isPasted = style == .pastedToken
+        return LabeledContent(id.label) {
             HStack(spacing: 8) {
                 if account.isWorking {
                     ProgressView().controlSize(.small)
@@ -108,14 +110,17 @@ struct ShareSettingsView: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                 if account.isSignedIn {
-                    Button(account.usesPastedToken ? "外す" : "ログアウト") { account.signOut() }
+                    Button(isPasted ? "外す" : "ログアウト") { account.signOut() }
                         .disabled(account.isWorking)
-                } else if style == .pastedToken {
+                        .hoverRole(account.isWorking ? .inactive : .pressable)
+                } else if isPasted {
                     // 許可証の作り方から貼るまでを、案内の窓で 1 つずつ進めてもらう
-                    Button("\(id.label) につなぐ…") { GyazoSetupWindowController.shared.show() }
+                    Button("\(id.label) につなぐ…") { UploadDestinations.destination(for: id)?.presentSetup() }
+                        .hoverRole(account.isWorking ? .inactive : .pressable)
                 } else {
                     Button("ログイン…") { account.signIn() }
                         .disabled(account.isWorking)
+                        .hoverRole(account.isWorking ? .inactive : .pressable)
                 }
             }
         }
@@ -131,6 +136,7 @@ final class UploadAccountModel: ObservableObject {
     /// ログイン・ログアウトの途中なら、その知らせ
     @Published private(set) var workingText: LocalizedStringResource?
     private var destinationID: UploadDestinationID?
+    private var refreshTask: Task<Void, Never>?
 
     /// 許可証を貼る保存先か（Gyazo）
     var usesPastedToken: Bool { destination?.signInStyle == .pastedToken }
@@ -140,6 +146,9 @@ final class UploadAccountModel: ObservableObject {
     var statusText: LocalizedStringResource {
         if let workingText { return workingText }
         guard isSignedIn else { return usesPastedToken ? "つながっていません" : "ログインしていません" }
+        if usesPastedToken {
+            return accountName.map { name -> LocalizedStringResource in "\(name) につながっています" } ?? "つながっています"
+        }
         return accountName.map { name -> LocalizedStringResource in "\(name) でログイン中" } ?? "ログイン中"
     }
 
@@ -148,12 +157,15 @@ final class UploadAccountModel: ObservableObject {
     }
 
     func refresh(for id: UploadDestinationID?) {
+        refreshTask?.cancel()
+        refreshTask = nil
         destinationID = id
         isSignedIn = destination?.isSignedIn ?? false
         accountName = nil
         guard isSignedIn, let destination else { return }
-        Task {
+        refreshTask = Task {
             let name = try? await destination.accountName()
+            guard !Task.isCancelled else { return }
             if destination.id == self.destinationID { self.accountName = name ?? nil }
         }
     }
@@ -178,7 +190,8 @@ final class UploadAccountModel: ObservableObject {
 
     func signOut() {
         guard let destination else { return }
-        workingText = "ログアウトしています…"
+        let message: LocalizedStringResource = usesPastedToken ? "外しています…" : "ログアウトしています…"
+        workingText = message
         Task {
             await destination.signOut()
             workingText = nil

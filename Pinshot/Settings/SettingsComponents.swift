@@ -95,7 +95,7 @@ struct SettingTitle: View {
 /// 押すと、説明を吹き出しで出す ⓘ のボタン
 struct InfoButton: View {
     let text: LocalizedStringResource
-    @StateObject private var popover = InfoPopoverState()
+    @State private var isShown = false
 
     init(_ text: LocalizedStringResource) {
         self.text = text
@@ -103,7 +103,7 @@ struct InfoButton: View {
 
     var body: some View {
         Button {
-            popover.isShown.toggle()
+            isShown.toggle()
         } label: {
             Image(systemName: "info.circle")
                 .foregroundStyle(.secondary)
@@ -111,7 +111,7 @@ struct InfoButton: View {
         .buttonStyle(.borderless)
         .help("説明を見る")
         .hoverRole()
-        .popover(isPresented: $popover.isShown, arrowEdge: .bottom) {
+        .popover(isPresented: $isShown, arrowEdge: .bottom) {
             Text(text)
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
@@ -119,10 +119,4 @@ struct InfoButton: View {
                 .padding(14)
         }
     }
-}
-
-/// ⓘ の説明を出しているか
-@MainActor
-final class InfoPopoverState: ObservableObject {
-    @Published var isShown = false
 }

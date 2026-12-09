@@ -12,6 +12,8 @@ enum TextFieldInsets {
 extension PinCanvasView {
     // MARK: - 文字の入力
 
+    private static let lineHeightLayoutManager = NSLayoutManager()
+
     /// caret: 書いた文字を直すとき、入力カーソルを置く場所（ウィンドウの座標。クリックした場所）。nil なら全体を選ぶ
     func beginTextInput(at point: CGPoint, runs: [TextRun], color: RGBAColor, style: TextStyle, caret: NSPoint? = nil) {
         textOrigin = point
@@ -80,9 +82,8 @@ extension PinCanvasView {
                     queue: .main
                 ) { [weak self] _ in
                     // 文字の入れ物を直している最中に枠を変えないよう、次の回にずらす
-                    DispatchQueue.main.async {
-                        guard let self, let field = self.textField else { return }
-                        self.resizeTextField(field)
+                    MainActor.assumeIsolated {
+                        self?.scheduleResizeTextField()
                     }
                 }
             }
@@ -103,16 +104,23 @@ extension PinCanvasView {
             pixelSize = (editor.typingAttributes[.font] as? NSFont)?.pointSize
         }
         guard let pixelSize else { return }
-        let size = ((pixelSize / max(scaleFactor, 0.01)) * 2).rounded() / 2
+        let size = FontSizes.rounded(pixelSize / max(scaleFactor, 0.01))
         textFontSize = size
-        setFontSizeSilently(size)
+        if abs(size - state.fontSize) > 0.01 {
+            state.syncFromSelection { state.fontSize = size }
+        }
     }
 
-    /// 文字は変えずに、ツールバーの文字の大きさの表示だけを合わせる
-    func setFontSizeSilently(_ size: CGFloat) {
-        guard abs(size - state.fontSize) > 0.01 else { return }
-        silentFontSizeChanges += 1
-        state.fontSize = size
+    /// 入力欄リサイズを 1 RunLoop に 1 回へまとめる
+    private func scheduleResizeTextField() {
+        guard !isResizeTextFieldScheduled else { return }
+        isResizeTextFieldScheduled = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.isResizeTextFieldScheduled = false
+            guard let field = self.textField else { return }
+            self.resizeTextField(field)
+        }
     }
 
     func typingAttributes(size: CGFloat) -> [NSAttributedString.Key: Any] {
@@ -133,7 +141,7 @@ extension PinCanvasView {
             content = field.attributedStringValue
         }
         let typingFont = inputFont(size: textFontSize)
-        let lineHeight = NSLayoutManager().defaultLineHeight(for: typingFont)
+        let lineHeight = Self.lineHeightLayoutManager.defaultLineHeight(for: typingFont)
         // 空のときは、案内の文字が入る幅にする
         let minWidth = content.length == 0
             ? (String(localized: "文字を入力") as NSString).size(withAttributes: [.font: typingFont]).width
@@ -168,10 +176,12 @@ extension PinCanvasView {
         reEditIndex = index
         reEditOriginal = original
         selectedID = nil
-        setFontSizeSilently(Annotation.maxFontSize(runs))
-        state.color = original.color.withAlpha(1)
-        state.opacity = Double(original.color.a)
-        state.textStyle = style
+        state.syncFromSelection {
+            state.fontSize = Annotation.maxFontSize(runs)
+            state.color = original.color.withAlpha(1)
+            state.opacity = Double(original.color.a)
+            state.textStyle = style
+        }
         needsDisplay = true
         beginTextInput(at: origin, runs: runs, color: original.color, style: style, caret: caret)
     }
@@ -183,8 +193,7 @@ extension PinCanvasView {
     }
 
     func controlTextDidChange(_ obj: Notification) {
-        guard let field = textField else { return }
-        resizeTextField(field)
+        scheduleResizeTextField()
     }
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
@@ -262,7 +271,7 @@ extension PinCanvasView {
         attributed.enumerateAttribute(.font, in: NSRange(location: 0, length: attributed.length)) { value, range, _ in
             let pointSize = (value as? NSFont)?.pointSize ?? fallbackSize * scale
             // 0.5pt 単位にそろえる
-            let size = ((pointSize / max(scale, 0.01)) * 2).rounded() / 2
+            let size = FontSizes.rounded(pointSize / max(scale, 0.01))
             let text = string.substring(with: range)
             if let last = runs.last, abs(last.fontSize - size) < 0.01 {
                 runs[runs.count - 1].text += text

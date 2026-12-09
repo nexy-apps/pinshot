@@ -1,14 +1,8 @@
-import AppKit
 import SwiftUI
 
-/// 浮かせた画像の下側に出す、よく使う操作のバー（不透明度・拡大率・コピー・リンク・文字 | 保存・保存先を開く | 履歴・そのほか・編集）。
-/// 左端に動かすつまみ ✙ を置く。編集モードでも、ツールバーの上のバーとしてこのバーをそのまま出し（isEditing）、
-/// 違うのは「編集」が「完了」になることだけ（編集に入る前と後で、同じ場所に同じ見た目・同じ役割のボタンがある）。
-/// 閉じるボタン（×）は、画像の左上の外側に別に出す
-/// 画像を隠さないよう、いつも画像の外（下）に出す（PinCanvasView+Outside.swift）
-struct QuickActionBar: View {
-    @ObservedObject var appearance: PinAppearance
-    var edit: () -> Void
+/// 浮かせた画像の操作バー（通常時・編集中）で共通に使う操作の束
+@MainActor
+struct PinQuickActions {
     var setOpacity: (Double) -> Void
     var setZoom: (Double) -> Void
     var copy: () -> Void
@@ -19,13 +13,24 @@ struct QuickActionBar: View {
     var copyLink: () -> Void
     var more: () -> Void
     /// 撮った画像の履歴を開く
-    var history: () -> Void
-    /// 編集中の形にする（「編集」の代わりに「完了」。edit は編集を終える）
-    var isEditing = false
+    var openHistory: () -> Void
     /// ✙ のドラッグで動かす
     var move: () -> Void
     var endMove: () -> Void
+}
+
+/// 浮かせた画像の下側に出す、よく使う操作のバー（不透明度・拡大率・コピー・リンク・文字 | 保存・保存先を開く | 履歴・そのほか・編集）。
+/// 左端に動かすつまみ ✙ を置く。編集モードでも、ツールバーの上のバーとしてこのバーをそのまま出し（isEditing）、
+/// 違うのは「編集」が「完了」になることだけ（編集に入る前と後で、同じ場所に同じ見た目・同じ役割のボタンがある）。
+/// 閉じるボタン（×）は、画像の左上の外側に別に出す
+/// 画像を隠さないよう、いつも画像の外（下）に出す（PinCanvasView+Outside.swift）
+struct QuickActionBar: View {
+    @ObservedObject var appearance: PinAppearance
+    let actions: PinQuickActions
+    /// 編集中の形にする（「編集」の代わりに「完了」。onToggleEdit は編集を終える）
+    var isEditing = false
     var moveHelp: LocalizedStringResource = "ドラッグで画像を移動"
+    var onToggleEdit: () -> Void
 
     private static let editHelp: LocalizedStringResource = "編集する（ダブルクリック・⌘E でも入れる）"
 
@@ -34,21 +39,21 @@ struct QuickActionBar: View {
             moveHandle
             divider
             // 画像の不透明度と表示の拡大率（編集モードのツールバーにも、同じ位置に同じ形で出す）
-            ViewControls(appearance: appearance, setOpacity: setOpacity, setZoom: setZoom)
+            ViewControls(appearance: appearance, setOpacity: actions.setOpacity, setZoom: actions.setZoom)
                 .padding(.leading, 2)
 
             divider
             // 画像を渡すもの。録画の窓の操作バーと同じ並び（コピー・保存・共有リンク）にし、画像だけの「文字をコピー」をその後ろに置く
-            QuickActionButton(symbol: "doc.on.doc", help: "コピー（⌘C）", action: copy)
-            QuickActionButton(symbol: "square.and.arrow.down", help: "保存（⌘S）", action: save)
-            QuickActionButton(symbol: "link", help: "\(UploadDestinations.currentLabel) に上げ、共有リンクをコピー（⌘U。上げる先は設定の「共有」）", action: copyLink)
-            QuickActionButton(symbol: "text.viewfinder", help: "文字をコピー（⇧⌘T）：画像の文字を読み取る。範囲を選ぶときは「…」から", action: copyText)
+            QuickActionButton(symbol: "doc.on.doc", help: "コピー（⌘C）", action: actions.copy)
+            QuickActionButton(symbol: "square.and.arrow.down", help: "保存（⌘S）", action: actions.save)
+            QuickActionButton(symbol: "link", help: "\(UploadDestinations.currentLabel) に上げ、共有リンクをコピー（⌘U。上げる先は設定の「共有」）", action: actions.copyLink)
+            QuickActionButton(symbol: "text.viewfinder", help: "文字をコピー（⇧⌘T）：画像の文字を読み取る。範囲を選ぶときは「…」から", action: actions.copyText)
             divider
             // 保存した画像を見に行けるよう、保存先のフォルダを開く（どの画像からでも同じフォルダ。録画の窓の「Finder で表示」と同じ位置）
             QuickActionButton(symbol: "folder", help: "保存先のフォルダを Finder で開く", action: { ImageSaver.openSaveFolder() })
             divider
-            QuickActionButton(symbol: "clock.arrow.circlepath", help: "履歴（撮った画像・読み取った文字・上げたもの）", action: history)
-            QuickActionButton(symbol: "ellipsis", help: "そのほかの操作", action: more)
+            QuickActionButton(symbol: "clock.arrow.circlepath", help: "履歴（撮った画像・読み取った文字・録画・上げたもの）", action: actions.openHistory)
+            QuickActionButton(symbol: "ellipsis", help: "そのほかの操作", action: actions.more)
             editButton
         }
         .quickActionBarBackground()
@@ -60,8 +65,8 @@ struct QuickActionBar: View {
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 0, coordinateSpace: .global)
-                    .onChanged { _ in move() }
-                    .onEnded { _ in endMove() }
+                    .onChanged { _ in actions.move() }
+                    .onEnded { _ in actions.endMove() }
             )
             .hoverHint(moveHelp)
             .hoverRole(.movable)
@@ -69,7 +74,7 @@ struct QuickActionBar: View {
 
     /// 編集モードに入るボタン（文字も付けて分かりやすくする）。編集中は、同じ位置・形の「完了」
     private var editButton: some View {
-        Button(action: edit) {
+        Button(action: onToggleEdit) {
             Label(isEditing ? "完了" : "編集", systemImage: isEditing ? "checkmark" : "pencil")
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(.white)

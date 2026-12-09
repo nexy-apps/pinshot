@@ -26,6 +26,8 @@ final class SelectionController {
     /// キャプチャ中は、マウスが動くたびにキャプチャ用のカーソルを出し直す
     private var mouseMonitors: [Any] = []
     private var cancellables = Set<AnyCancellable>()
+    private var hasPresentedScreens = false
+    private var didPushCursor = false
 
     /// existingWindows: すでに画面にかぶせてあるウィンドウ（CaptureShield から渡す）。同じ画面のものがあれば、それを使う
     init(
@@ -106,6 +108,8 @@ final class SelectionController {
     /// 撮った画面を、すべての画面に出し切る（まだキーにはしない）。
     /// 開いていたメニューを閉じる前に呼ぶ。撮った画面が実際に映ってから閉じれば、メニューが一瞬消えて見えない
     func presentScreens() {
+        guard !hasPresentedScreens else { return }
+        hasPresentedScreens = true
         for window in windows {
             // 描き終えてから出す（出した瞬間に、描きかけの画面が見えないように）
             window.contentView?.layoutSubtreeIfNeeded()
@@ -126,7 +130,10 @@ final class SelectionController {
         }
 
         let index = windows.firstIndex { NSMouseInRect(mouse, $0.frame, false) } ?? 0
-        guard windows.indices.contains(index) else { return }
+        guard windows.indices.contains(index) else {
+            finish(nil)
+            return
+        }
         windows[index].makeKeyAndOrderFront(nil)
         windows[index].makeFirstResponder(overlays[index])
         // どのモードで撮るかが分かるよう、モードバーはいつも出す
@@ -134,23 +141,24 @@ final class SelectionController {
         activeWindowIndex = index
         // マウスを動かさなくても、モードバー・カーソルが外れたままにならないよう、短い間隔で見回る
         followTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
-            Task { @MainActor in
+            MainActor.assumeIsolated {
                 self?.followMouse()
                 self?.applyCaptureCursor()
             }
         }
 
-        // 範囲を選べる状態になったこのときに、初めて十字にする（それまではカーソルを変えない）。
+        // 範囲を選べる状態になったこのときに、モードに合ったカーソルへ切り替える（それまではカーソルを変えない）。
         // 画面をキーにした直後は macOS がカーソルを戻すことがあるので、しばらくは毎フレーム出し直す。
         // そのあとも、マウスが動くたびと見回りのタイマーで出し直す
-        CaptureCursors.selection.push()
+        CaptureCursors.cursor(for: options).push()
+        didPushCursor = true
         applyCaptureCursor()
         cursorBurstEnd = Date().addingTimeInterval(0.35)
         cursorBurstTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 60.0, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.burstCursor() }
+            MainActor.assumeIsolated { self?.burstCursor() }
         }
         let handler: (NSEvent) -> Void = { [weak self] _ in
-            Task { @MainActor in
+            MainActor.assumeIsolated {
                 self?.followMouse()
                 self?.applyCaptureCursor()
             }
@@ -306,7 +314,10 @@ final class SelectionController {
         followTimer = nil
         cursorBurstTimer?.invalidate()
         cursorBurstTimer = nil
-        NSCursor.pop()
+        if didPushCursor {
+            NSCursor.pop()
+            didPushCursor = false
+        }
         NSCursor.arrow.set()
         cancellables.removeAll()
         for window in windows {
@@ -320,18 +331,11 @@ final class SelectionController {
 
 /// 範囲を選ぶ画面のウィンドウ。アプリ全体を前に出さずにキー入力（esc・space）を受けられるパネルにする
 /// （アプリを前に出すと、前に撮った画像まで一緒に前に出てしまうため）
-final class SelectionWindow: NSPanel {
+final class SelectionWindow: OverlayPanel {
     init(screen: NSScreen) {
-        super.init(contentRect: screen.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        super.init(contentRect: screen.frame, level: .screenSaver, hasShadow: false)
         becomesKeyOnlyIfNeeded = false
-        hidesOnDeactivate = false
         setFrame(screen.frame, display: false)
-        level = .screenSaver
-        // 画像が描かれる前の一瞬も黒く見えないよう、下地は透明にする（下に見えるのは撮ったときと同じ画面）
-        isOpaque = false
-        backgroundColor = .clear
-        hasShadow = false
-        isReleasedWhenClosed = false
         acceptsMouseMovedEvents = true
         animationBehavior = .none
         // フルスクリーンのアプリの上にも出す
