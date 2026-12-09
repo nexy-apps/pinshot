@@ -81,6 +81,16 @@
         }
       }
     },
+    "%@ につながっています" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected as %@"
+          }
+        }
+      }
+    },
     "%@ につなぎ直してください" : {
       "localizations" : {
         "en" : {
@@ -211,22 +221,22 @@
         }
       }
     },
-    "%@ の画面に出た文字列を貼ってください" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Paste the code shown by %@"
-          }
-        }
-      }
-    },
     "%@ の返事を読めませんでした。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn’t read the response from %@."
+          }
+        }
+      }
+    },
+    "%@ を終了" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quit %@"
           }
         }
       }
@@ -271,12 +281,44 @@
         }
       }
     },
-    "%@をコピー%@" : {
+    "%@をコピー" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Copy %1$@%2$@"
+            "value" : "Copy %@"
+          }
+        }
+      }
+    },
+    "%@をコピー（%lld 件）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy %1$@ (%#@items@)"
+          },
+          "substitutions" : {
+            "items" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg item"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg items"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -387,16 +429,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ (%2$lld)"
-          }
-        }
-      }
-    },
-    "%@（システムのフォント）" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ (System Font)"
           }
         }
       }
@@ -1145,12 +1177,46 @@
         }
       }
     },
-    "Finder で表示%@" : {
+    "Finder で表示（%lld 本）" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show in Finder%@"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Show %lld Recording in Finder"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Show %lld Recordings in Finder"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Finder で表示（%lld 枚）" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Show %lld Image in Finder"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Show %lld Images in Finder"
+                }
+              }
+            }
           }
         }
       }
@@ -1335,16 +1401,6 @@
         }
       }
     },
-    "GIF を作っています…（%lld%%）" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Creating GIF… (%lld%%)"
-          }
-        }
-      }
-    },
     "GIF を作ってクリップボードにコピー（GIF の画像としても、ファイルとしても貼り付けられる。音は入らない）" : {
       "localizations" : {
         "en" : {
@@ -1360,7 +1416,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Make a GIF and copy it to the clipboard (paste as a GIF image or as a file)"
+            "value" : "Create a GIF and copy it to the clipboard (pastes as a GIF image or as a file)"
           }
         }
       }
@@ -1625,22 +1681,12 @@
         }
       }
     },
-    "Pinshot を再起動" : {
+    "Pinshot を開き直す" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Restart Pinshot"
-          }
-        }
-      }
-    },
-    "Pinshot を終了" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quit Pinshot"
+            "value" : "Reopen Pinshot"
           }
         }
       }
@@ -1710,7 +1756,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Press esc to cancel"
+            "value" : "Press Esc to cancel"
           }
         }
       }
@@ -1787,7 +1833,7 @@
         }
       }
     },
-    "「決めたフォルダにすぐ保存」のときは、保存先（分けるときは、その中のフォルダ。なければ作る）にすぐ書き出します。「毎回聞く」のときは、保存するたびに場所を聞き、最初は保存先を開きます。\n\n名前は「Pinshot 日付 時刻」、録画とその GIF は「Pinshot Recording 日付 時刻」の形で付くので、分けなくても種類が分かります。保存したものを Pinshot が削除することはありません。" : {
+    "「決めたフォルダにすぐ保存」のときは、保存先（分けるときは、その中のフォルダ。なければ作る）にすぐ書き出します。「毎回、保存先を聞く」のときは、保存するたびに場所を聞き、最初は保存先を開きます。\n\n名前は「Pinshot 日付 時刻」、録画とその GIF は「Pinshot Recording 日付 時刻」の形で付くので、分けなくても種類が分かります。保存したものを Pinshot が削除することはありません。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1887,32 +1933,12 @@
         }
       }
     },
-    "くわしく" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Detailed"
-          }
-        }
-      }
-    },
     "ここに保存" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Save Here"
-          }
-        }
-      }
-    },
-    "ここに貼る" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Paste here"
           }
         }
       }
@@ -2117,6 +2143,16 @@
         }
       }
     },
+    "つながっています" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected"
+          }
+        }
+      }
+    },
     "つながっていません" : {
       "localizations" : {
         "en" : {
@@ -2157,12 +2193,24 @@
         }
       }
     },
-    "つなげてコピー%@" : {
+    "つなげてコピー（%lld 件）" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Join and Copy%@"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Join and Copy %lld Item"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Join and Copy %lld Items"
+                }
+              }
+            }
           }
         }
       }
@@ -2502,7 +2550,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "When off (the default), the bubble stays open until you click “Close” in it or press esc. Clicking elsewhere doesn’t close it, so you can compare while you edit."
+            "value" : "When off (the default), the popover stays open until you click “Close” in it or press Esc. Clicking elsewhere doesn’t close it, so you can compare while you edit."
           }
         }
       }
@@ -2532,7 +2580,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "When on, clicking outside the popover closes it. When off, it stays open until you click Close or press esc (same as the setting in Images)."
+            "value" : "When on, clicking outside the popover closes it. When off, it stays open until you click “Close” or press Esc (same as the setting in Images)."
           }
         }
       }
@@ -2633,26 +2681,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Click to record the full screen  %lld × %lld"
-          }
-        }
-      }
-    },
-    "クリックで選ぶ（⌘・shift で複数）・ダブルクリックでブラウザで開く" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Click to select (⌘ or Shift for multiple) · Double-click to open in browser"
-          }
-        }
-      }
-    },
-    "クリックで選ぶ（⌘・shift で複数）・ダブルクリックで浮かせて再生" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Click to select (⌘ or Shift for multiple) · Double-click to pin and play"
           }
         }
       }
@@ -2807,22 +2835,22 @@
         }
       }
     },
-    "システム設定で Pinshot をオンにしたら、Pinshot を再起動してください。" : {
+    "システム設定で Pinshot をオンにしたら、Pinshot を開き直してください。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "After turning on Pinshot in System Settings, restart Pinshot."
+            "value" : "After turning on Pinshot in System Settings, reopen Pinshot."
           }
         }
       }
     },
-    "システム設定の画面収録の一覧で Pinshot を選んで「−」で削除し、もう一度「許可する…」を押してから再起動してください。新しい版に入れ替えたときも、取り直しが必要です。" : {
+    "システム設定の画面収録の一覧で Pinshot を選んで「−」で削除し、もう一度「許可する…」を押してから開き直してください。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In the Screen Recording list in System Settings, select Pinshot and remove it with “−”, then click “Allow…” again and restart. You also need to allow it again after updating to a new version."
+            "value" : "In the Screen Recording list in System Settings, select Pinshot and remove it with “−”, then click “Allow…” again and reopen Pinshot."
           }
         }
       }
@@ -2867,7 +2895,7 @@
         }
       }
     },
-    "シンプル：画面はそのままで、カーソルの横に座標を出します。\nくわしく：画面を暗くして、ルーペと十字線を出します。1 ピクセル単位で合わせたいときに。" : {
+    "シンプル：画面はそのままで、カーソルの横に座標を出します。\n詳しく：画面を暗くして、ルーペと十字線を出します。1 ピクセル単位で合わせたいときに。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2983,6 +3011,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Double-click to copy · ⌘ / Shift-click to select multiple"
+          }
+        }
+      }
+    },
+    "ダブルクリックでブラウザで開く・⌘ / shift + クリックで複数選ぶ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Double-click to open in browser · ⌘ or Shift-click to select multiple"
+          }
+        }
+      }
+    },
+    "ダブルクリックで浮かせて再生・⌘ / shift + クリックで複数選ぶ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Double-click to pin and play · ⌘ or Shift-click to select multiple"
           }
         }
       }
@@ -3267,16 +3315,6 @@
         }
       }
     },
-    "ブラウザで %@ にログインして「許可」を押すと、文字列が出ます。それをコピーして、ここに貼ってください。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sign in to %@ in your browser and click “Authorize” to get a code. Copy the code and paste it here."
-          }
-        }
-      }
-    },
     "ブラウザで開く" : {
       "localizations" : {
         "en" : {
@@ -3287,12 +3325,24 @@
         }
       }
     },
-    "ブラウザで開く%@" : {
+    "ブラウザで開く（%lld 件）" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open in Browser%@"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Open %lld Item in Browser"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Open %lld Items in Browser"
+                }
+              }
+            }
           }
         }
       }
@@ -3353,16 +3403,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Microphone"
-          }
-        }
-      }
-    },
-    "マイクが見つかりません" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No microphone found"
           }
         }
       }
@@ -3482,7 +3522,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Record from “Record” in the menu bar, and recordings appear here when you stop. Set how long, how many, and how much to keep in Settings > History."
+            "value" : "Record from “Recording” in the menu bar, and recordings appear here when you stop. Set how long, how many, and how much to keep in Settings > History."
           }
         }
       }
@@ -3583,16 +3623,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Signing out…"
-          }
-        }
-      }
-    },
-    "ログイン" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sign In"
           }
         }
       }
@@ -4067,16 +4097,6 @@
         }
       }
     },
-    "保存…%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Save…%@"
-          }
-        }
-      }
-    },
     "保存される場所の例" : {
       "localizations" : {
         "en" : {
@@ -4143,6 +4163,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open the save folder in Finder"
+          }
+        }
+      }
+    },
+    "保存（%lld 枚）…" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Save %lld Image…"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Save %lld Images…"
+                }
+              }
+            }
           }
         }
       }
@@ -4327,16 +4369,6 @@
         }
       }
     },
-    "切り取り" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cut"
-          }
-        }
-      }
-    },
     "初期設定" : {
       "localizations" : {
         "en" : {
@@ -4387,12 +4419,46 @@
         }
       }
     },
-    "削除…%@" : {
+    "削除（%lld 件）…" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete…%@"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Delete %lld Item…"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Delete %lld Items…"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "削除（%lld 本）…" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Delete %lld Recording…"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Delete %lld Recordings…"
+                }
+              }
+            }
           }
         }
       }
@@ -4507,22 +4573,34 @@
         }
       }
     },
-    "動画（MP4）をコピー%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copy Video (MP4)%@"
-          }
-        }
-      }
-    },
     "動画（MP4）をコピーしました" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Copied video (MP4)"
+          }
+        }
+      }
+    },
+    "動画（MP4）をコピー（%lld 本）" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Copy %lld Video (MP4)"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Copy %lld Videos (MP4)"
+                }
+              }
+            }
           }
         }
       }
@@ -4667,6 +4745,16 @@
         }
       }
     },
+    "外しています…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnecting…"
+          }
+        }
+      }
+    },
     "外す" : {
       "localizations" : {
         "en" : {
@@ -4757,16 +4845,6 @@
         }
       }
     },
-    "実寸に戻す（100%）" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Actual Size (100%)"
-          }
-        }
-      }
-    },
     "実際のサイズ（100%）" : {
       "localizations" : {
         "en" : {
@@ -4837,22 +4915,56 @@
         }
       }
     },
-    "履歴から削除%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete from History%@"
-          }
-        }
-      }
-    },
     "履歴から削除しました" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deleted from history"
+          }
+        }
+      }
+    },
+    "履歴から削除（%lld 件）" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Delete %lld Item from History"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Delete %lld Items from History"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "履歴から削除（%lld 枚）" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Delete %lld Image from History"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Delete %lld Images from History"
+                }
+              }
+            }
           }
         }
       }
@@ -4907,12 +5019,12 @@
         }
       }
     },
-    "履歴（撮った画像・読み取った文字・上げたもの）" : {
+    "履歴（撮った画像・読み取った文字・録画・上げたもの）" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "History (captured images, recognized text, and uploads)"
+            "value" : "History (captured images, recognized text, recordings, and uploads)"
           }
         }
       }
@@ -4983,16 +5095,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Required"
-          }
-        }
-      }
-    },
-    "押すたびに なし → 3 秒 → 5 秒 → 10 秒" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Click to cycle: none → 3 s → 5 s → 10 s"
           }
         }
       }
@@ -5147,12 +5249,12 @@
         }
       }
     },
-    "撮るたびに、撮ったままの画像（書き込み前）をすぐ上げて、共有リンクをコピーします。初期設定はオフです。\n\n撮った画像が外のサービスに送られるので、パスワードや個人情報が写っていないか気をつけてください。「撮ったらクリップボードにもコピー」もオンのときは、上げ終えたらリンクに置き換わります。" : {
+    "撮るたびに、撮ったままの画像（書き込み前）をすぐ上げて、共有リンクをコピーします。初期設定はオフです。\n\n撮った画像が外のサービスに送られるので、パスワードや個人情報が写っていないか気をつけてください。「撮ったら（録画は止めたら）、クリップボードにもコピーする」もオンのときは、上げ終えたらリンクに置き換わります。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Every time you capture, the image as captured (before annotations) is uploaded right away and its share link is copied. Off by default.\n\nCaptured images are sent to an external service, so make sure no passwords or personal information are visible. If “Also copy to the clipboard after capture” is also on, the image is replaced with the link once the upload finishes."
+            "value" : "Every time you capture, the image as captured (before annotations) is uploaded right away and its share link is copied. Off by default.\n\nCaptured images are sent to an external service, so make sure no passwords or personal information are visible. If “Also copy to the clipboard after capture (or when recording stops)” is also on, the image is replaced with the link once the upload finishes."
           }
         }
       }
@@ -5402,7 +5504,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Drag over the area to recognize (esc to cancel)"
+            "value" : "Drag over the area to recognize (Esc to cancel)"
           }
         }
       }
@@ -5657,12 +5759,22 @@
         }
       }
     },
-    "次に入力する文字の見え方（%lld pt）" : {
+    "標準（システムのフォント）" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "How the next text you type will look (%lld pt)"
+            "value" : "Default (System Font)"
+          }
+        }
+      }
+    },
+    "次に入力する文字の見え方（%@ pt）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How the next text you type will look (%@ pt)"
           }
         }
       }
@@ -5847,12 +5959,24 @@
         }
       }
     },
-    "浮かせて再生%@" : {
+    "浮かせて再生（%lld 本）" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pin and Play%@"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Pin and Play %lld Recording"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Pin and Play %lld Recordings"
+                }
+              }
+            }
           }
         }
       }
@@ -5867,12 +5991,24 @@
         }
       }
     },
-    "浮かせる%@" : {
+    "浮かせる（%lld 枚）" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pin%@"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Pin %lld Image"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Pin %lld Images"
+                }
+              }
+            }
           }
         }
       }
@@ -6112,7 +6248,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Required to capture the screen. Captured images stay on your Mac. They’re sent over the internet only when you upload them as share links (Share in Settings) or attach them to a bug report or feature request."
+            "value" : "Required to capture the screen. Captured images stay on your Mac. They’re sent over the internet only when you upload them as share links (Settings > Sharing) or attach them to a bug report or feature request."
           }
         }
       }
@@ -6652,7 +6788,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Finish editing (esc or ⌘E)"
+            "value" : "Finish editing (Esc or ⌘E)"
           }
         }
       }
@@ -7047,22 +7183,22 @@
         }
       }
     },
-    "設定の「履歴」で「撮った画像を履歴に残す」をオンにすると、撮った画像がここに並びます。" : {
+    "設定の「履歴」で「撮った画像」のスイッチをオンにすると、撮った画像がここに並びます。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Turn on “Keep captured images in history” in Settings > History, and captured images appear here."
+            "value" : "Turn on “Captured images” in Settings > History, and captured images appear here."
           }
         }
       }
     },
-    "設定の「履歴」で「読み取った文字を履歴に残す」をオンにすると、読み取った文字がここに並びます。" : {
+    "設定の「履歴」で「読み取った文字」のスイッチをオンにすると、読み取った文字がここに並びます。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Turn on “Keep recognized text in history” in Settings > History, and recognized text appears here."
+            "value" : "Turn on “Recognized Text” in Settings > History, and recognized text appear here."
           }
         }
       }
@@ -7172,7 +7308,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Close the recognized text bubble when clicking outside it"
+            "value" : "Close the recognized text popover when clicking outside it"
           }
         }
       }
@@ -7513,32 +7649,12 @@
         }
       }
     },
-    "録画の音を選ぶ（次の録画でも使う）" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose recording audio (also used for future recordings)"
-          }
-        }
-      }
-    },
     "録画の音（%@）" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recording Audio (%@)"
-          }
-        }
-      }
-    },
-    "録画の音（録画のときに選べる）" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recording audio (available when recording)"
           }
         }
       }
@@ -7663,12 +7779,12 @@
         }
       }
     },
-    "閉じる（録画は ~/Library/Application Support/Pinshot/Recordings に残る）" : {
+    "閉じる（録画は %@ に残る）" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Close (the recording stays in ~/Library/Application Support/Pinshot/Recordings)"
+            "value" : "Close (the recording stays in %@)"
           }
         }
       }
@@ -7779,72 +7895,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Black Outline"
-          }
-        }
-      }
-    },
-    "（%lld 件）" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : " (%lld item)"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : " (%lld items)"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "（%lld 本）" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : " (%lld recording)"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : " (%lld recordings)"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "（%lld 枚）" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : " (%lld image)"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : " (%lld images)"
-                }
-              }
-            }
           }
         }
       }

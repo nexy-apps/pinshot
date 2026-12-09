@@ -1,3 +1,4 @@
+import AppKit
 import Carbon.HIToolbox
 import XCTest
 
@@ -32,6 +33,14 @@ final class ResizeEdgesTests: XCTestCase {
         XCTAssertEqual(target.width, 260, accuracy: 0.001)
         XCTAssertEqual(target.anchor, NSPoint(x: 0, y: 0))
     }
+
+    func testZeroSizedFrameDoesNotProduceNaN() {
+        let zeroFrame = NSRect(x: 10, y: 20, width: 0, height: 0)
+        let target = ResizeEdges([.top, .right]).resizeTarget(startFrame: zeroFrame, dx: 15, dy: 25)
+        XCTAssertTrue(target.width.isFinite)
+        XCTAssertTrue(target.anchor.x.isFinite)
+        XCTAssertTrue(target.anchor.y.isFinite)
+    }
 }
 
 /// ショートカット
@@ -58,6 +67,25 @@ final class ShortcutTests: XCTestCase {
         let grouped = ShortcutAction.captureActions + ShortcutAction.recordActions + ShortcutAction.pinActions + ShortcutAction.historyActions
         XCTAssertEqual(Set(grouped), Set(ShortcutAction.allCases))
         XCTAssertEqual(grouped.count, ShortcutAction.allCases.count)
+    }
+
+    func testMenuKeyEquivalent() {
+        func shortcut(_ keyCode: Int, _ key: String = "") -> Shortcut {
+            Shortcut(keyCode: UInt32(keyCode), modifiers: UInt32(cmdKey), key: key)
+        }
+        XCTAssertEqual(shortcut(kVK_Space, "Space").menuKeyEquivalent, " ")
+        XCTAssertEqual(shortcut(kVK_Return, "↩").menuKeyEquivalent, "\r")
+        XCTAssertEqual(shortcut(kVK_Tab, "⇥").menuKeyEquivalent, "\t")
+        XCTAssertEqual(shortcut(kVK_Delete, "⌫").menuKeyEquivalent, "\u{08}")
+        XCTAssertEqual(shortcut(kVK_ForwardDelete, "⌦").menuKeyEquivalent, String(UnicodeScalar(NSDeleteFunctionKey)!))
+        XCTAssertEqual(shortcut(kVK_Escape, "⎋").menuKeyEquivalent, "\u{1b}")
+        XCTAssertEqual(shortcut(kVK_LeftArrow, "←").menuKeyEquivalent, String(UnicodeScalar(NSLeftArrowFunctionKey)!))
+        XCTAssertEqual(shortcut(kVK_RightArrow, "→").menuKeyEquivalent, String(UnicodeScalar(NSRightArrowFunctionKey)!))
+        XCTAssertEqual(shortcut(kVK_DownArrow, "↓").menuKeyEquivalent, String(UnicodeScalar(NSDownArrowFunctionKey)!))
+        XCTAssertEqual(shortcut(kVK_UpArrow, "↑").menuKeyEquivalent, String(UnicodeScalar(NSUpArrowFunctionKey)!))
+        XCTAssertEqual(shortcut(kVK_F1, "F1").menuKeyEquivalent, String(UnicodeScalar(NSF1FunctionKey)!))
+        XCTAssertEqual(shortcut(kVK_F12, "F12").menuKeyEquivalent, String(UnicodeScalar(NSF12FunctionKey)!))
+        XCTAssertEqual(shortcut(kVK_ANSI_A, "A").menuKeyEquivalent, "a")
     }
 }
 
@@ -102,6 +130,32 @@ final class ImageExporterTests: XCTestCase {
         try Data([2]).write(to: second)
 
         XCTAssertEqual(ImageExporter.uniqueURL(in: folder, fileName: "Pinshot.png").lastPathComponent, "Pinshot 3.png")
+    }
+
+    func testZeroImageSizeReturnsNil() {
+        let image = TestImages.make(width: 20, height: 20) { _, _ in 128 }
+        XCTAssertNil(ImageExporter.render(base: image, imageSize: .zero, annotations: [], effects: EffectImages()))
+        XCTAssertNil(ImageExporter.render(base: image, imageSize: CGSize(width: 20, height: 0), annotations: [], effects: EffectImages()))
+    }
+
+    func testRenderWithoutAnnotationsPreservesPixels() throws {
+        let image = TestImages.make(width: 20, height: 10) { x, _ in x < 10 ? 40 : 210 }
+        let uncropped = try XCTUnwrap(
+            ImageExporter.render(base: image, imageSize: CGSize(width: 20, height: 10), annotations: [], effects: EffectImages())
+        )
+        XCTAssertEqual(TestImages.pixels(of: uncropped)[0], 40)
+
+        let cropped = try XCTUnwrap(
+            ImageExporter.render(
+                base: image,
+                imageSize: CGSize(width: 20, height: 10),
+                annotations: [],
+                effects: EffectImages(),
+                crop: CGRect(x: 10, y: 0, width: 10, height: 10)
+            )
+        )
+        XCTAssertEqual(cropped.width, 10)
+        XCTAssertEqual(TestImages.pixels(of: cropped)[0], 210)
     }
 }
 
@@ -187,5 +241,40 @@ final class CaptureOptionsTests: XCTestCase {
         let options = CaptureOptions(mode: .region, timer: 0, recordsWindowOnly: true)
         XCTAssertFalse(options.recordsWindowOnly)
         XCTAssertTrue(options.selectsRegion)
+    }
+}
+
+/// 割合（%）の表記
+final class PercentTextTests: XCTestCase {
+    func testPercentText() {
+        XCTAssertEqual(0.8.percentText, "80%")
+        XCTAssertEqual(CGFloat(1.5).percentText, "150%")
+        XCTAssertEqual(0.666.percentText, "67%")
+    }
+}
+
+/// 保存したものを置く場所（保存先の中を、種類ごと・月ごとに分ける）
+final class SaveLocationTests: XCTestCase {
+    private let base = URL(fileURLWithPath: "/Users/me/Desktop", isDirectory: true)
+    private var date: Date {
+        Calendar.tokyo.date(from: DateComponents(year: 2026, month: 3, day: 9, hour: 12))!
+    }
+
+    func testNotSeparatedUsesBase() {
+        // 初期設定は分けない（保存先にそのまま置く）
+        for kind in ExportKind.allCases {
+            XCTAssertEqual(SaveLocation.folder(base: base, kind: kind, byKind: false, byMonth: false, date: date, calendar: .tokyo).path, "/Users/me/Desktop")
+        }
+    }
+
+    func testSeparatedByKind() {
+        let paths = ExportKind.allCases.map { SaveLocation.folder(base: base, kind: $0, byKind: true, byMonth: false, date: date, calendar: .tokyo).path }
+        XCTAssertEqual(paths, ["/Users/me/Desktop/Images", "/Users/me/Desktop/GIF", "/Users/me/Desktop/Videos"])
+    }
+
+    func testSeparatedByKindAndMonth() {
+        // 種類の中を、月ごとに分ける（月は 2 けた。並べたとき古い順）
+        XCTAssertEqual(SaveLocation.folder(base: base, kind: .movie, byKind: true, byMonth: true, date: date, calendar: .tokyo).path, "/Users/me/Desktop/Videos/2026-03")
+        XCTAssertEqual(SaveLocation.folder(base: base, kind: .image, byKind: false, byMonth: true, date: date, calendar: .tokyo).path, "/Users/me/Desktop/2026-03")
     }
 }

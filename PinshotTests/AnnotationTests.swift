@@ -47,6 +47,35 @@ final class AnnotationTests: XCTestCase {
         XCTAssertEqual(mosaic.restyled(with: style()), mosaic)
     }
 
+    func testRestyleSeparatesTextMarkAndLinePosition() {
+        let initialMark = TextMarkStyle(kind: .highlight, padding: .small, linePosition: .high)
+        let mark = Annotation(
+            shape: .textMark([CGRect(x: 10, y: 10, width: 60, height: 14)], style: initialMark),
+            color: .red,
+            lineWidth: 2
+        )
+        var nextStyle = style()
+        nextStyle.textMark = TextMarkStyle(kind: .underline, padding: .large, linePosition: .lower)
+
+        if case .textMark(_, style: let updated) = mark.restyled(with: nextStyle, aspects: .textMark).shape {
+            XCTAssertEqual(updated, TextMarkStyle(kind: .underline, padding: .large, linePosition: .high))
+        } else {
+            XCTFail("textMark のまま種類と余白のみ更新されるべき")
+        }
+
+        if case .textMark(_, style: let updated) = mark.restyled(with: nextStyle, aspects: .textMarkLinePosition).shape {
+            XCTAssertEqual(updated, TextMarkStyle(kind: .highlight, padding: .small, linePosition: .lower))
+        } else {
+            XCTFail("textMark のまま行位置のみ更新されるべき")
+        }
+
+        if case .textMark(_, style: let updated) = mark.restyled(with: nextStyle, aspects: .all).shape {
+            XCTAssertEqual(updated, nextStyle.textMark)
+        } else {
+            XCTFail("textMark のまま全スタイルが反映されるべき")
+        }
+    }
+
     func testWithFontSizeScalesRunsProportionally() {
         let text = Annotation(
             shape: .text(runs: [TextRun(text: "大", fontSize: 40), TextRun(text: "小", fontSize: 20)], origin: .zero, style: TextStyle()),
@@ -109,12 +138,6 @@ final class AnnotationTests: XCTestCase {
         XCTAssertEqual(diagonal.x - 10, diagonal.y - 10, accuracy: 0.001)
     }
 
-    func testPercentText() {
-        XCTAssertEqual(0.8.percentText, "80%")
-        XCTAssertEqual(CGFloat(1.5).percentText, "150%")
-        XCTAssertEqual(0.666.percentText, "67%")
-    }
-
     func testTranslated() {
         let moved = arrow.translated(by: CGVector(dx: 5, dy: -3))
         guard case .arrow(let from, let to, _) = moved.shape else { return XCTFail() }
@@ -136,6 +159,64 @@ final class AnnotationTests: XCTestCase {
         ]
         let data = try JSONEncoder().encode(annotations)
         XCTAssertEqual(try JSONDecoder().decode([Annotation].self, from: data), annotations)
+    }
+
+    func testFontSizesParseRejectsNaNAndHandlesUnits() {
+        XCTAssertNil(FontSizes.parse("nan"))
+        XCTAssertNil(FontSizes.parse("NaN"))
+        XCTAssertNil(FontSizes.parse("inf"))
+        XCTAssertNil(FontSizes.parse("-inf"))
+        XCTAssertNil(FontSizes.parse("pt"))
+        XCTAssertNil(FontSizes.parse(""))
+        XCTAssertNil(FontSizes.parse("abc"))
+
+        XCTAssertEqual(FontSizes.parse("24"), 24)
+        XCTAssertEqual(FontSizes.parse("24 pt"), 24)
+        XCTAssertEqual(FontSizes.parse("24PT"), 24)
+        XCTAssertEqual(FontSizes.parse("２０.３"), 20.5)
+        XCTAssertEqual(FontSizes.parse("300"), FontSizes.range.upperBound)
+        XCTAssertEqual(FontSizes.parse("2"), FontSizes.range.lowerBound)
+    }
+
+    func testEmptyTextMarkBoundsIsZero() {
+        let empty = Annotation(shape: .textMark([], style: TextMarkStyle()), color: .yellow, lineWidth: 4)
+        XCTAssertEqual(empty.bounds, .zero)
+    }
+
+    func testTranslucentFillScalesWithAnnotationAlpha() {
+        let base = TestImages.make(width: 80, height: 60) { _, _ in 255 }
+        let shape = Annotation(
+            shape: .rectangle(CGRect(x: 10, y: 10, width: 60, height: 40), style: ShapeStyle(corner: .none, fill: .translucent)),
+            color: .red.withAlpha(0.2),
+            lineWidth: 2
+        )
+        let rendered = ImageExporter.render(base: base, imageSize: CGSize(width: 80, height: 60), annotations: [shape], effects: EffectImages(), shadow: false)!
+        let pixels = TestImages.pixels(of: rendered)
+        let center = (30 * 80 + 40) * 4
+        // 0.2 * 0.25 = 0.05 相当で薄く塗られる（25% 固定の 191 前後まで暗くならない）
+        XCTAssertGreaterThan(pixels[center + 1], 230)
+    }
+
+    func testTextHighlightMarkerUsesMultiplyEvenWithShadow() {
+        let base = TestImages.make(width: 120, height: 60) { _, _ in 200 }
+        var style = TextStyle()
+        style.marker = .highlight
+        style.markerColor = .yellow
+        let text = Annotation(
+            shape: .text(runs: [TextRun(text: "     ", fontSize: 24)], origin: CGPoint(x: 10, y: 10), style: style),
+            color: .black,
+            lineWidth: 0
+        )
+        let withShadow = ImageExporter.render(base: base, imageSize: CGSize(width: 120, height: 60), annotations: [text], effects: EffectImages(), shadow: true)!
+        let withoutShadow = ImageExporter.render(base: base, imageSize: CGSize(width: 120, height: 60), annotations: [text], effects: EffectImages(), shadow: false)!
+        let pShadow = TestImages.pixels(of: withShadow)
+        let pNoShadow = TestImages.pixels(of: withoutShadow)
+        let sample = (22 * 120 + 24) * 4
+        // 乗算合成なので背景の灰色が黄色く染まり（B < R）、影の有無で同じ色になる
+        XCTAssertLessThan(pShadow[sample + 2], pShadow[sample])
+        XCTAssertEqual(pShadow[sample], pNoShadow[sample])
+        XCTAssertEqual(pShadow[sample + 1], pNoShadow[sample + 1])
+        XCTAssertEqual(pShadow[sample + 2], pNoShadow[sample + 2])
     }
 }
 
@@ -172,5 +253,59 @@ final class ArrowStyleCodingTests: XCTestCase {
         style.endHead = false
         let data = try JSONEncoder().encode(style)
         XCTAssertEqual(try JSONDecoder().decode(ArrowStyle.self, from: data), style)
+    }
+}
+
+/// 編集つまみ（11 種類の書き込みそれぞれの範囲とつまみの形）
+final class EditHandleTests: XCTestCase {
+    private let baseColor = RGBAColor.red
+
+    func testRectangularAnnotationsExposeEditableRectAndEightHandles() {
+        let rect = CGRect(x: 10, y: 20, width: 80, height: 40)
+        let targetRect = CGRect(x: 15, y: 25, width: 120, height: 60)
+        let shapes: [Annotation.Shape] = [
+            .rectangle(rect, style: ShapeStyle()),
+            .ellipse(rect, style: ShapeStyle()),
+            .mosaic(rect),
+            .blur(rect),
+            .spotlight(rect),
+        ]
+        for shape in shapes {
+            let annotation = Annotation(shape: shape, color: baseColor, lineWidth: 3)
+            XCTAssertEqual(annotation.editableRect, rect)
+            XCTAssertEqual(annotation.editHandles.count, 8)
+            let updated = annotation.withEditableRect(targetRect)
+            XCTAssertEqual(updated.editableRect, targetRect)
+        }
+    }
+
+    func testArrowExposesStartAndEndHandlesOnly() {
+        let from = CGPoint(x: 10, y: 20)
+        let to = CGPoint(x: 90, y: 70)
+        let arrow = Annotation(shape: .arrow(from: from, to: to, style: ArrowStyle()), color: baseColor, lineWidth: 4)
+        XCTAssertNil(arrow.editableRect)
+        XCTAssertEqual(arrow.editHandles.count, 2)
+        XCTAssertEqual(arrow.editHandles[0].0, .arrowStart)
+        XCTAssertEqual(arrow.editHandles[0].1, from)
+        XCTAssertEqual(arrow.editHandles[1].0, .arrowEnd)
+        XCTAssertEqual(arrow.editHandles[1].1, to)
+        XCTAssertEqual(arrow.withEditableRect(CGRect(x: 0, y: 0, width: 10, height: 10)), arrow)
+    }
+
+    func testNonRectangularAnnotationsHaveNoEditableRectOrHandles() {
+        let freehand = [CGPoint(x: 0, y: 0), CGPoint(x: 20, y: 30)]
+        let samples: [Annotation.Shape] = [
+            .pen(freehand),
+            .highlight(freehand),
+            .text(runs: [TextRun(text: "A", fontSize: 20)], origin: .zero, style: TextStyle()),
+            .counter(1, center: CGPoint(x: 20, y: 20), radius: 14, style: CounterStyle()),
+            .textMark([], style: TextMarkStyle()),
+        ]
+        for shape in samples {
+            let annotation = Annotation(shape: shape, color: baseColor, lineWidth: 4)
+            XCTAssertNil(annotation.editableRect)
+            XCTAssertTrue(annotation.editHandles.isEmpty)
+            XCTAssertEqual(annotation.withEditableRect(CGRect(x: 0, y: 0, width: 50, height: 50)), annotation)
+        }
     }
 }

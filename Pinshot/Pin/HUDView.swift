@@ -21,17 +21,23 @@ final class HUDView: NSView {
     private let label = NSTextField(labelWithString: "")
     private let gauge = HUDGaugeView(frame: .zero)
     private var generation = 0
+    private var fadeTask: Task<Void, Never>?
     /// 出している（消え終わっていない）か
     private var isShowing = false
     /// 消え終わったとき（画像の外に出しているときに、その窓を片付けるのに使う）
     var onFadeOut: (() -> Void)?
 
+    private static let measureLabel: NSTextField = {
+        let label = NSTextField(labelWithString: "")
+        label.font = labelFont
+        return label
+    }()
+
     /// text と progress を出すときの大きさ
     static func size(for text: String, progress: Double?) -> NSSize {
-        let label = NSTextField(labelWithString: text)
-        label.font = labelFont
-        label.sizeToFit()
-        return size(labelSize: label.frame.size, hasGauge: progress != nil)
+        measureLabel.stringValue = text
+        measureLabel.sizeToFit()
+        return size(labelSize: measureLabel.frame.size, hasGauge: progress != nil)
     }
 
     private static let labelFont = NSFont.systemFont(ofSize: 12, weight: .semibold)
@@ -86,6 +92,8 @@ final class HUDView: NSView {
             gauge.progress = progress
         }
 
+        fadeTask?.cancel()
+        fadeTask = nil
         generation += 1
         let current = generation
         isShowing = true
@@ -94,9 +102,10 @@ final class HUDView: NSView {
             animator().alphaValue = 1
         }, completionHandler: nil)
         guard !sticky else { return }
-        Task { @MainActor [weak self] in
+        fadeTask = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(0.9))
-            guard let self, self.generation == current else { return }
+            guard let self, !Task.isCancelled, self.generation == current else { return }
+            self.fadeTask = nil
             NSAnimationContext.runAnimationGroup({ context in
                 context.duration = 0.3
                 self.animator().alphaValue = 0
@@ -112,6 +121,8 @@ final class HUDView: NSView {
 
     /// 出している知らせを、待たずにすぐ消す（画像の中と外のどちらに出すかが変わったとき、前の側に残さないため）
     func hideNow() {
+        fadeTask?.cancel()
+        fadeTask = nil
         guard isShowing else { return }
         generation += 1
         isShowing = false

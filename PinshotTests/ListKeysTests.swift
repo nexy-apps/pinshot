@@ -1,7 +1,7 @@
 import AppKit
 import XCTest
 
-/// 一覧のキー操作の決まり（画像・文字・共有の一覧で同じ）
+/// 一覧のキー操作の決まり（画像・文字・録画・共有の一覧で同じ）
 final class ListKeysTests: XCTestCase {
     private func action(
         _ keyCode: UInt16,
@@ -50,5 +50,15 @@ final class ListKeysTests: XCTestCase {
         XCTAssertEqual(action(KeyCode.return), .activate)
         XCTAssertEqual(action(KeyCode.keypadEnter), .activate)
         XCTAssertNil(action(KeyCode.space))
+    }
+
+    func testModifiedSpecialKeysAreIgnored() {
+        // ⌘ / ⌥ / ⌃ が付いた矢印・Escape・Delete・Return は一覧で消費しない
+        XCTAssertNil(action(KeyCode.leftArrow, nil, .option))
+        XCTAssertNil(action(KeyCode.downArrow, nil, .command))
+        XCTAssertNil(action(KeyCode.escape, nil, .shift))
+        XCTAssertNil(action(KeyCode.delete, nil, .option))
+        XCTAssertNil(action(KeyCode.forwardDelete, nil, .control))
+        XCTAssertNil(action(KeyCode.return, nil, .command))
     }
 }

@@ -8,6 +8,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
 
     private var window: NSWindow?
     private var tabs: NSTabViewController?
+    private var loginItem: LoginItemModel?
     private var shortcutRecorder: ShortcutRecorderModel?
 
     /// 設定のタブ（ほかの場所から、決まったタブを開くときに使う。タブの名前は訳すので、名前ではなくこれで選ぶ）
@@ -28,9 +29,10 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
             let settings = AppSettings.shared
             let tabs = SettingsTabViewController()
             tabs.tabStyle = .toolbar
+            let loginItem = LoginItemModel()
             tabs.addTabViewItem(makeTab(.general, String(localized: "一般"), symbol: "gearshape", view: GeneralSettingsView(
                 settings: settings,
-                loginItem: LoginItemModel(),
+                loginItem: loginItem,
                 permission: .shared,
                 updates: .shared
             )))
@@ -54,14 +56,15 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
             recorder.window = window
             self.window = window
             self.tabs = tabs
+            self.loginItem = loginItem
             shortcutRecorder = recorder
         }
+        loginItem?.refresh()
+        AppUpdates.shared.refresh()
         if let tab, let tabs, let index = tabs.tabViewItems.firstIndex(where: { ($0.identifier as? String) == tab.rawValue }) {
             tabs.selectedTabViewItemIndex = index
         }
-        if let window { DockIcon.show(for: window) }
-        NSApp.activate()
-        window?.makeKeyAndOrderFront(nil)
+        if let window { DockIcon.present(window) }
     }
 
     private func makeTab<Content: View>(_ tab: Tab, _ label: String, symbol: String, view: Content) -> NSTabViewItem {

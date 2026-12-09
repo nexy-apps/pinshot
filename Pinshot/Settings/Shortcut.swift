@@ -1,5 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
+import Combine
 
 /// ショートカットを割り当てられる操作
 enum ShortcutAction: String, CaseIterable, Identifiable {
@@ -112,6 +113,41 @@ struct Shortcut: Codable, Equatable {
         }
     }
 
+    /// メニュー項目に載せるキー文字列（特殊キーは AppKit の対応文字に直す）
+    var menuKeyEquivalent: String {
+        if let special = Self.specialMenuKeyEquivalents[keyCode] { return special }
+        return key.count == 1 ? key.lowercased() : ""
+    }
+
+    private static let specialMenuKeyEquivalents: [UInt32: String] = [
+        UInt32(kVK_Space): " ",
+        UInt32(kVK_Return): "\r",
+        UInt32(kVK_Tab): "\t",
+        UInt32(kVK_Delete): "\u{08}",
+        UInt32(kVK_ForwardDelete): functionKey(NSDeleteFunctionKey),
+        UInt32(kVK_Escape): "\u{1b}",
+        UInt32(kVK_LeftArrow): functionKey(NSLeftArrowFunctionKey),
+        UInt32(kVK_RightArrow): functionKey(NSRightArrowFunctionKey),
+        UInt32(kVK_DownArrow): functionKey(NSDownArrowFunctionKey),
+        UInt32(kVK_UpArrow): functionKey(NSUpArrowFunctionKey),
+        UInt32(kVK_F1): functionKey(NSF1FunctionKey),
+        UInt32(kVK_F2): functionKey(NSF2FunctionKey),
+        UInt32(kVK_F3): functionKey(NSF3FunctionKey),
+        UInt32(kVK_F4): functionKey(NSF4FunctionKey),
+        UInt32(kVK_F5): functionKey(NSF5FunctionKey),
+        UInt32(kVK_F6): functionKey(NSF6FunctionKey),
+        UInt32(kVK_F7): functionKey(NSF7FunctionKey),
+        UInt32(kVK_F8): functionKey(NSF8FunctionKey),
+        UInt32(kVK_F9): functionKey(NSF9FunctionKey),
+        UInt32(kVK_F10): functionKey(NSF10FunctionKey),
+        UInt32(kVK_F11): functionKey(NSF11FunctionKey),
+        UInt32(kVK_F12): functionKey(NSF12FunctionKey),
+    ]
+
+    private static func functionKey(_ scalar: Int) -> String {
+        String(UnicodeScalar(scalar)!)
+    }
+
     /// キーを押したイベントからショートカットを作る。⌘・⌥・⌃ のどれも押していなければ nil
     init?(event: NSEvent) {
         let flags = event.modifierFlags.intersection([.command, .option, .control, .shift])
@@ -169,4 +205,14 @@ struct Shortcut: Codable, Equatable {
         guard status == noErr, length > 0 else { return "?" }
         return String(utf16CodeUnits: characters, count: length).uppercased()
     }
+}
+
+/// ショートカット記録中・登録失敗の一時状態（永続化せず、設定画面・ショートカット管理・報告だけで共有する）
+@MainActor
+final class ShortcutRuntimeState: ObservableObject {
+    static let shared = ShortcutRuntimeState()
+
+    @Published var recordingAction: ShortcutAction?
+    var isRecordingShortcut: Bool { recordingAction != nil }
+    @Published var unavailableShortcuts: Set<ShortcutAction> = []
 }

@@ -1,5 +1,4 @@
 import AppKit
-import Carbon.HIToolbox
 
 /// メニューを開いている間（Pinshot のメニュー・ほかのアプリのメニューバーのメニュー）も、ショートカットを効かせる。
 ///
@@ -15,19 +14,49 @@ final class ShortcutKeyTap {
 
     private var tap: CFMachPort?
     private var source: CFRunLoopSource?
-    private var retryTimer: Timer?
+    /// 許可されたあとにアプリへ戻ったときに再試行するための監視
+    private var activationObserver: NSObjectProtocol?
 
-    /// アクセシビリティを許可していれば、キーを見始める。まだなら、許可されるまで数秒ごとに試す
+    /// アクセシビリティを許可していれば、キーを見始める。まだならアプリがアクティブになったときに試す
     func start() {
         guard tap == nil else { return }
-        if install() { return }
-        guard retryTimer == nil else { return }
-        retryTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
+        if install() {
+            removeActivationObserver()
+            return
+        }
+        observeActivationIfNeeded()
+    }
+
+    func stop() {
+        removeActivationObserver()
+        if let tap {
+            CGEvent.tapEnable(tap: tap, enable: false)
+            CFMachPortInvalidate(tap)
+            self.tap = nil
+        }
+        if let source {
+            CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes)
+            self.source = nil
+        }
+    }
+
+    private func observeActivationIfNeeded() {
+        guard activationObserver == nil else { return }
+        activationObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
             MainActor.assumeIsolated {
-                guard let self, self.install() else { return }
-                self.retryTimer?.invalidate()
-                self.retryTimer = nil
+                self?.start()
             }
+        }
+    }
+
+    private func removeActivationObserver() {
+        if let activationObserver {
+            NotificationCenter.default.removeObserver(activationObserver)
+            self.activationObserver = nil
         }
     }
 
@@ -61,17 +90,21 @@ final class ShortcutKeyTap {
 
     /// キーが押された（メインスレッドで呼ばれる）
     nonisolated private func received(type: CGEventType, event: CGEvent) {
-        let keyCode = UInt32(event.getIntegerValueField(.keyboardEventKeycode))
+        // 長く止まると macOS が止めるので、また動かす（属性を読む前に種別だけ先に見る）
+        if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
+            MainActor.assumeIsolated {
+                if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
+            }
+            return
+        }
+        guard type == .keyDown else { return }
+        let isRepeat = event.getIntegerValueField(.keyboardEventAutorepeat) != 0
+        guard !isRepeat else { return }
         // CGEvent の修飾キーは、AppKit の修飾キーと同じ値
         let modifiers = Shortcut.carbonModifiers(from: NSEvent.ModifierFlags(rawValue: UInt(event.flags.rawValue)))
-        let isRepeat = event.getIntegerValueField(.keyboardEventAutorepeat) != 0
+        guard modifiers != 0 else { return }
+        let keyCode = UInt32(event.getIntegerValueField(.keyboardEventKeycode))
         MainActor.assumeIsolated {
-            // 長く止まると macOS が止めるので、また動かす
-            if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
-                if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
-                return
-            }
-            guard type == .keyDown, !isRepeat, modifiers != 0 else { return }
             guard let action = shortcuts.first(where: { $0.value.keyCode == keyCode && $0.value.modifiers == modifiers })?.key else { return }
             onShortcut?(action)
         }

@@ -26,20 +26,30 @@ enum ImageSaver {
     /// いくつかの PNG をまとめて保存する。決めたフォルダにすぐ保存する設定ならそこへ、そうでなければ保存先のフォルダを聞く。
     /// 同じ名前があれば「名前 2.png」のようにする。保存できた数を onSaved に渡す
     static func saveAll(_ files: [(data: Data, name: String)], onSaved: ((Int) -> Void)? = nil) {
+        guard !files.isEmpty else { return }
         let settings = AppSettings.shared
         let writeAll: (URL) -> Void = { folder in
             var saved = 0
+            var firstError: Error?
             for file in files {
                 let url = ImageExporter.uniqueURL(in: folder, fileName: file.name)
-                if (try? file.data.write(to: url)) != nil { saved += 1 }
+                do {
+                    try file.data.write(to: url)
+                    saved += 1
+                } catch {
+                    firstError = firstError ?? error
+                }
             }
             if saved < files.count {
-                AppAlert.inform(String(localized: "\(files.count - saved) 枚を保存できませんでした"))
+                AppAlert.inform(
+                    String(localized: "\(files.count - saved) 枚を保存できませんでした"),
+                    detail: firstError?.localizedDescription ?? ""
+                )
             }
             if saved > 0 { onSaved?(saved) }
         }
         if settings.saveMode == .folder {
-            writeAll(preparedFolder(for: .image))
+            writeAll(settings.prepareSaveFolder(for: .image))
             return
         }
         let panel = NSOpenPanel()
@@ -48,7 +58,7 @@ enum ImageSaver {
         panel.canCreateDirectories = true
         panel.prompt = String(localized: "ここに保存")
         panel.message = String(localized: "\(files.count) 枚の画像を保存するフォルダを選んでください")
-        panel.directoryURL = preparedFolder(for: .image)
+        panel.directoryURL = settings.prepareSaveFolder(for: .image)
         panel.level = .modalPanel
         NSApp.activate()
         panel.begin { response in
@@ -79,7 +89,7 @@ enum ImageSaver {
     /// 保存する場所を決めて then に渡す（やめたときは nil）。
     /// 決めたフォルダにすぐ保存する設定ならその種類のフォルダの重ならない名前、そうでなければ保存先を聞く
     private static func chooseDestination(for kind: ExportKind, suggestedName: String, then: @escaping (URL?) -> Void) {
-        let folder = preparedFolder(for: kind)
+        let folder = AppSettings.shared.prepareSaveFolder(for: kind)
         if AppSettings.shared.saveMode == .folder {
             then(ImageExporter.uniqueURL(in: folder, fileName: suggestedName))
             return
@@ -93,10 +103,5 @@ enum ImageSaver {
         savePanel.begin { response in
             then(response == .OK ? savePanel.url : nil)
         }
-    }
-
-    /// kind を保存するフォルダ（保存先・種類ごと・月ごとのフォルダがなければ作る）
-    private static func preparedFolder(for kind: ExportKind) -> URL {
-        AppSettings.shared.prepareSaveFolder(for: kind)
     }
 }

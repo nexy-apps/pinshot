@@ -95,7 +95,7 @@ struct EditableText: NSViewRepresentable {
     }
 }
 
-/// 右クリックで、短い日本語のメニューを出す文字の欄
+/// 右クリックで、短い編集メニューを出す文字の欄
 private final class MenuTextView: NSTextView {
     var extraMenuItems: [EditableTextMenuItem] = []
     /// いま開いているメニューに足した項目（開いている間に extraMenuItems が変わっても、押した項目の処理を呼ぶ）
@@ -103,8 +103,8 @@ private final class MenuTextView: NSTextView {
 
     override func menu(for event: NSEvent) -> NSMenu? {
         let menu = NSMenu()
-        // 標準の項目は、文字の欄に送る（選んでいなければ「切り取り」「コピー」は押せない。NSTextView が決める）
-        menu.addItem(editItem(String(localized: "切り取り"), action: #selector(cut(_:)), key: "x"))
+        // 標準の項目は、文字の欄に送る（選んでいなければ「カット」「コピー」は押せない。NSTextView が決める）
+        menu.addItem(editItem(String(localized: "カット"), action: #selector(cut(_:)), key: "x"))
         menu.addItem(editItem(String(localized: "コピー"), action: #selector(copy(_:)), key: "c"))
         menu.addItem(editItem(String(localized: "ペースト"), action: #selector(pasteAsPlainText(_:)), key: "v"))
         menu.addItem(editItem(String(localized: "すべてを選択"), action: #selector(selectAll(_:)), key: "a"))

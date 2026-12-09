@@ -10,13 +10,19 @@ final class ColorPanelController: NSObject {
     private weak var state: EditorState?
     /// このパネルを開いてから、最近使った色にもう入れたか（2 回目からは先頭を差し替える）
     private var addedInThisSession = false
+    /// パネルへ色を書き戻している最中（値代入時の不要な変更通知を防ぐ）
+    private var isUpdatingPanel = false
     private weak var previousKeyWindow: NSWindow?
     private var closeObserver: Any?
 
     func open(for state: EditorState) {
         self.state = state
         addedInThisSession = false
-        previousKeyWindow = NSApp.keyWindow
+        let panel = NSColorPanel.shared
+        // カラーパネル自身が開いたまま再オープンされても、元の画像ウィンドウへの復帰先を失わない
+        if let key = NSApp.keyWindow, key !== panel {
+            previousKeyWindow = key
+        }
         if closeObserver == nil {
             // 閉じたら、ほかのアプリより前に残らないよう階層を戻し、画像のウィンドウにキー操作を戻す
             closeObserver = NotificationCenter.default.addObserver(
@@ -30,10 +36,11 @@ final class ColorPanelController: NSObject {
                 }
             }
         }
-        let panel = NSColorPanel.shared
         panel.showsAlpha = false
         panel.isContinuous = true
+        isUpdatingPanel = true
         panel.color = state.color.nsColor
+        isUpdatingPanel = false
         panel.setTarget(self)
         panel.setAction(#selector(colorDidChange(_:)))
         // 浮かせた画像やツールバーより前に出す
@@ -44,26 +51,11 @@ final class ColorPanelController: NSObject {
     }
 
     @objc private func colorDidChange(_ sender: NSColorPanel) {
-        guard let state, let color = RGBAColor(nsColor: sender.color) else { return }
+        guard !isUpdatingPanel, let state, let color = RGBAColor(nsColor: sender.color) else { return }
         state.color = color
         state.rememberCustomColor(color, replacingFirst: addedInThisSession)
-        addedInThisSession = !RGBAColor.palette.contains(color)
-    }
-}
-
-extension RGBAColor {
-    /// メニューに出す、色の丸い見本
-    func swatchImage(diameter: CGFloat) -> NSImage {
-        let size = NSSize(width: diameter + 2, height: diameter + 2)
-        let image = NSImage(size: size, flipped: false) { rect in
-            let circle = NSBezierPath(ovalIn: rect.insetBy(dx: 1, dy: 1))
-            self.nsColor.setFill()
-            circle.fill()
-            NSColor.black.withAlphaComponent(0.25).setStroke()
-            circle.lineWidth = 1
-            circle.stroke()
-            return true
+        if !RGBAColor.palette.contains(color) {
+            addedInThisSession = true
         }
-        return image
     }
 }

@@ -1,8 +1,9 @@
-import AppKit
+import Foundation
+import os
 import Vision
 
 /// 読み取った結果
-struct TextRecognitionResult: Equatable {
+struct TextRecognitionResult: Equatable, Sendable {
     /// 読み取った文字（行ごとに改行でつなぐ）。文字がなければ空
     var text: String
     /// 読み取った文字のかたまりの位置（0〜1。Vision と同じく左下が原点）
@@ -13,6 +14,8 @@ struct TextRecognitionResult: Equatable {
 
 /// 画像の文字を読み取る（macOS の Vision。ネットにつながず、Mac の中で読む。日本語と英語）
 enum TextRecognizer {
+    private static let logger = Logger(pinshot: "ocr")
+
     /// 読み取る（読み取った文字と、かたまりの位置）。読めなければ空
     static func recognize(_ image: CGImage) async -> TextRecognitionResult {
         await inBackground(fallback: .empty) { try recognizeNow(image) }
@@ -23,24 +26,19 @@ enum TextRecognizer {
         copiedCount > 0 ? String(localized: "✓ 文字をコピーしました（\(copiedCount) 文字）") : String(localized: "文字が見つかりませんでした")
     }
 
-    /// 読み取る（その場で。Vision が使えないときはエラー）
-    static func recognizeText(_ image: CGImage) throws -> String {
-        try recognizeNow(image).text
-    }
-
     /// 文字の行と、1 文字ずつの位置を読み取る（文字マーカーで使う）。読めなければ空
     static func recognizeLines(_ image: CGImage) async -> [RecognizedLine] {
         await inBackground(fallback: []) { try recognizeLinesNow(image) }
     }
 
     /// 読み取りは重いので、画面を止めないよう裏で行う。読めなければ記録を残して fallback を返す
-    private static func inBackground<T>(fallback: T, _ work: @escaping () throws -> T) async -> T {
+    private static func inBackground<T: Sendable>(fallback: T, _ work: @escaping @Sendable () throws -> T) async -> T {
         await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async {
                 do {
                     continuation.resume(returning: try work())
                 } catch {
-                    NSLog("Pinshot: 文字を読み取れませんでした: \(error.localizedDescription)")
+                    logger.error("文字を読み取れませんでした: \(error.localizedDescription, privacy: .public)")
                     continuation.resume(returning: fallback)
                 }
             }
@@ -69,7 +67,7 @@ enum TextRecognizer {
         return request.results ?? []
     }
 
-    private static func recognizeNow(_ image: CGImage) throws -> TextRecognitionResult {
+    static func recognizeNow(_ image: CGImage) throws -> TextRecognitionResult {
         let pieces = try observations(in: image).compactMap { observation -> RecognizedText? in
             guard let text = observation.topCandidates(1).first?.string, !text.isEmpty else { return nil }
             return RecognizedText(text: text, box: observation.boundingBox)
@@ -79,13 +77,13 @@ enum TextRecognizer {
 }
 
 /// 読み取った文字の 1 行と、1 文字ずつの位置（0〜1。Vision と同じく左下が原点）
-struct RecognizedLine: Equatable {
+struct RecognizedLine: Equatable, Sendable {
     var box: CGRect
     var characters: [CGRect]
 }
 
 /// 読み取った文字のかたまり 1 つ
-struct RecognizedText: Equatable {
+struct RecognizedText: Equatable, Sendable {
     var text: String
     /// 画像の中の位置（0〜1。Vision と同じく左下が原点）
     var box: CGRect
@@ -104,7 +102,7 @@ enum RecognizedTextLayout {
     }
 
     /// 同じ高さにあるかたまりを 1 行にまとめる（上の行から。行の中は左から）
-    static func lines(_ pieces: [RecognizedText]) -> [[RecognizedText]] {
+    private static func lines(_ pieces: [RecognizedText]) -> [[RecognizedText]] {
         var lines: [[RecognizedText]] = []
         for piece in pieces.sorted(by: { $0.box.midY > $1.box.midY }) {
             if let last = lines.last?.last, sameLine(last.box, piece.box) {

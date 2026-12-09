@@ -8,9 +8,6 @@ import Combine
 final class RecordingStore: ObservableObject {
     static let shared = RecordingStore()
 
-    /// いま残している本数と、容量の合計（バイト）
-    @Published private(set) var count = 0
-    @Published private(set) var totalBytes: Int64 = 0
     /// 残している録画（新しい順。履歴のウィンドウの「録画」に並べる）
     @Published private(set) var entries: [RecordingHistoryEntry] = []
     /// 一覧の 1 本ごとの ID（ファイル名ごとに 1 つ。数え直しても変えず、選んでいるものが外れないようにする）
@@ -18,6 +15,10 @@ final class RecordingStore: ObservableObject {
 
     let folder = AppFolders.recordings
     private var cancellables = Set<AnyCancellable>()
+
+    /// いま残している本数と、容量の合計（バイト）
+    var count: Int { entries.count }
+    var totalBytes: Int64 { entries.reduce(0) { $0 + $1.bytes } }
 
     /// 本数と容量（例: 「12 本・340 MB」。なければ「なし」）
     var summaryText: LocalizedStringResource { RecordingRules.summaryText(count: count, bytes: totalBytes) }
@@ -55,7 +56,7 @@ final class RecordingStore: ObservableObject {
             maxBytes: settings.recordingSizeLimit.bytes
         )
         let playing = RecordingPlayer.openURLs
-        for url in expired where !playing.contains(url) {
+        for url in expired where !playing.contains(url.standardizedFileURL) {
             try? FileManager.default.removeItem(at: url)
         }
         recount()
@@ -119,10 +120,7 @@ final class RecordingStore: ObservableObject {
     }
 
     private func recount() {
-        let files = recordings()
-        count = files.count
-        totalBytes = files.reduce(0) { $0 + $1.bytes }
-        let list = RecordingRules.historyEntries(from: files, ids: &ids)
+        let list = RecordingRules.historyEntries(from: recordings(), ids: &ids)
         if list != entries { entries = list }
     }
 }

@@ -7,7 +7,7 @@ final class WelcomeWindowController: NSObject, NSWindowDelegate {
     static let shared = WelcomeWindowController()
 
     private var window: NSWindow?
-    private var hosting: NSHostingView<WelcomeView>?
+    private var hosting: NSHostingController<WelcomeView>?
     private let permission = PermissionModel.shared
 
     /// firstLaunch: 初めての起動のとき（見出しを「ようこそ」にする）
@@ -23,30 +23,21 @@ final class WelcomeWindowController: NSObject, NSWindowDelegate {
         if let hosting {
             hosting.rootView = view
         } else {
-            let hosting = NSHostingView(rootView: view)
-            let window = NSWindow(
-                contentRect: NSRect(origin: .zero, size: hosting.fittingSize),
-                styleMask: [.titled, .closable, .fullSizeContentView],
-                backing: .buffered,
-                defer: false
-            )
+            let hosting = NSHostingController(rootView: view)
+            hosting.sizingOptions = [.preferredContentSize]
+            let window = NSWindow(contentViewController: hosting)
+            window.styleMask = [.titled, .closable, .fullSizeContentView]
             window.title = String(localized: "使い方と許可")
             window.titlebarAppearsTransparent = true
             window.titleVisibility = .hidden
             window.isMovableByWindowBackground = true
-            window.contentView = hosting
             window.isReleasedWhenClosed = false
             window.delegate = self
             window.center()
             self.window = window
             self.hosting = hosting
         }
-        if let window, let hosting {
-            window.setContentSize(hosting.fittingSize)
-        }
-        if let window { DockIcon.show(for: window) }
-        NSApp.activate()
-        window?.makeKeyAndOrderFront(nil)
+        if let window { DockIcon.present(window) }
     }
 
     func windowWillClose(_ notification: Notification) {
@@ -105,24 +96,22 @@ struct WelcomeView: View {
             ) {
                 if !permission.granted, permission.requested {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("システム設定で Pinshot をオンにしたら、Pinshot を再起動してください。")
+                        Text("システム設定で Pinshot をオンにしたら、Pinshot を開き直してください。")
                             .font(.callout)
                         HStack(spacing: 8) {
-                            Button("Pinshot を再起動") { AppRelaunch.relaunch() }
+                            Button("Pinshot を開き直す") { AppRelaunch.relaunch() }
                                 .buttonStyle(.borderedProminent)
                                 .hoverRole()
                             Button("システム設定を開く") { ScreenPermission.openSettings() }
                                 .hoverRole()
                         }
                         DisclosureGroup("許可しているのに撮れないとき") {
-                            Text("システム設定の画面収録の一覧で Pinshot を選んで「−」で削除し、もう一度「許可する…」を押してから再起動してください。新しい版に入れ替えたときも、取り直しが必要です。")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
+                            SettingsNote("システム設定の画面収録の一覧で Pinshot を選んで「−」で削除し、もう一度「許可する…」を押してから開き直してください。")
                                 .padding(.top, 4)
                         }
                         .font(.caption)
                     }
+                    .padding(.leading, 38)
                 }
             }
             PermissionCard(
@@ -180,10 +169,7 @@ struct WelcomeView: View {
                     detail: "撮った画像は履歴に残ります。メニューバーやツールバーから開けます。"
                 )
             }
-            Text("画像の下のバーでコピー・保存、左上の外の × で閉じられます。閉じた画像は「閉じた画像を戻す」で戻せます。")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            SettingsNote("画像の下のバーでコピー・保存、左上の外の × で閉じられます。閉じた画像は「閉じた画像を戻す」で戻せます。")
         }
     }
 
@@ -222,7 +208,7 @@ private struct PermissionCard<Extra: View>: View {
 
         var text: LocalizedStringResource {
             switch self {
-            case .granted: "許可済み"
+            case .granted: PermissionText.status(true)
             case .required: "必要"
             case .optional: "任意"
             }
@@ -285,7 +271,6 @@ private struct PermissionCard<Extra: View>: View {
                 }
             }
             extra
-                .padding(.leading, 38)
         }
         .padding(14)
         .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.04)))
@@ -310,10 +295,7 @@ private struct UsageTile: View {
                 .frame(width: 22)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.subheadline.weight(.semibold))
-                Text(detail)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                SettingsNote(detail)
             }
         }
     }

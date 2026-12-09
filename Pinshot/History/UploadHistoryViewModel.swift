@@ -93,7 +93,7 @@ final class UploadHistoryViewModel: ObservableObject, HistoryListModel {
     }
 
     private func removeNow(_ entries: [UploadHistoryEntry], fromDestination: Bool, labels: String) {
-        if fromDestination { notice.show(String(localized: "\(labels) から削除しています…")) }
+        if fromDestination { notice.show(String(localized: "\(labels) から削除しています…"), working: true) }
         Task {
             do {
                 try await history.remove(entries, fromDestination: fromDestination)
@@ -102,6 +102,7 @@ final class UploadHistoryViewModel: ObservableObject, HistoryListModel {
             } catch {
                 // 消せたものは一覧から外れ、消せなかったものは残る
                 selection.remove(Set(entries.map(\.id)).subtracting(history.entries.map(\.id)))
+                notice.clear()
                 AppAlert.inform(String(localized: "\(labels) から削除できなかったものがあります"), detail: error.localizedDescription)
             }
         }

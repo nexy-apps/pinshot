@@ -12,7 +12,7 @@ Pinshot/
 │   ├── SparkleUpdater        更新（Sparkle）。新しい版を確かめる・知らせる・入れ替える。Sparkle を読み込むのは、このファイルだけ
 │   ├── FeedbackReporter      「不具合の報告・改善の依頼…」のフォームを開く（フォームと送る処理は Pin シリーズ共通の部品 FeedbackKit）。付ける設定・使っている様子を集める。中継の URL は Info.plist の NexyFeedbackEndpoint（project.yml の PINSHOT_FEEDBACK_ENDPOINT。開発のビルドは手元の中継）
 │   ├── DockIcon              設定・履歴などのウィンドウ（と Sparkle の更新の画面）を開いている間だけ、Dock にアイコンを出す
-│   ├── AppInfo               記録（Logger の subsystem）と、版・ビルド番号の読み出し
+│   ├── AppInfo               記録（Logger の subsystem）と、版・表示表記（versionText）・ビルド番号の読み出し
 │   ├── AppRelaunch           開き直す（言語を変えたとき・画面収録を許可したあと）。新しい Pinshot は、前の Pinshot が浮かせている画像を保存して終わるのを待ってから動き始める
 │   ├── InterfaceLanguage     画面の言語を起動したときに決める（自動なら、Mac のいちばん上の言語が日本語なら日本語、ほかは英語）
 │   ├── AppLanguage           画面の言語の設定（自動・日本語・English。アプリの設定の AppleLanguages に書く）と、画面に出す言語の決め方（テストあり）
@@ -24,7 +24,7 @@ Pinshot/
 │   ├── CaptureShield         ショートカットを押した瞬間に画面にかぶせる透明なウィンドウ（そのまま範囲を選ぶ画面になる）
 │   ├── SelectionController   範囲を選ぶ画面（画面ごとのウィンドウ・モードの切り替え）
 │   ├── SelectionView(+Drawing)  選ぶ操作（マウス）と、範囲・ルーペ・座標の描画
-│   ├── CaptureModeBar・CountdownPanel  モードとタイマーを選ぶバー（SwiftUI）、タイマーの秒読み
+│   ├── CaptureModeBar・CountdownPanel  モード・録画の音・タイマーを選ぶバー（SwiftUI）、タイマーの秒読み
 │   └── CaptureCursors        キャプチャ中のカーソル
 ├── Recording/      画面の録画
 │   ├── RecordingRules        録画の決まり（大きさを偶数に・座標・時間の表示・ファイル名・GIF のコマ数と大きさ・古い録画の整理・録画の音の選択肢 RecordingAudio。テストあり）
@@ -32,7 +32,7 @@ Pinshot/
 │   ├── RecordingController   録画を始める・止める入口（赤い点線の枠・操作パネル・上限）
 │   ├── RecordingStore        アプリの中に残す録画（期間・数・容量の上限で古いものを削除・本数と容量・履歴のウィンドウの「録画」に並べる一覧）
 │   ├── RecordingActions      録画のファイルへの操作（コピー・MP4 / GIF で保存・大きさと長さ・履歴から浮かせる。録画の窓と録画の一覧で同じものを使う）
-│   ├── RecordingPlayer       録画を浮かせてくり返し再生する窓（見た目は浮かせた画像にそろえる：左上の外の ×・下の 2 行の操作バーと左端の ✙。1 行目は再生・一時停止・位置のつまみ・音を出す / 消す、2 行目はコピー（MP4 | GIF）・保存（MP4 | GIF）・GIF にして上げてリンクをコピー・Finder で表示・履歴（録画の一覧でこの録画を選ぶ））
+│   ├── RecordingPlayer・RecordingPlayerView  録画を浮かせてくり返し再生する窓（見た目は浮かせた画像にそろえる：左上の外の ×・下の 2 行の操作バーと左端の ✙。1 行目は再生・一時停止・位置のつまみ・音を出す / 消す、2 行目はコピー（MP4 | GIF）・保存（MP4 | GIF）・GIF にして上げてリンクをコピー・Finder で表示・履歴（録画の一覧でこの録画を選ぶ））と操作バーの UI
 │   ├── MicrophoneCapture     マイクの音を受け取る（AVCaptureSession。時刻を画面のコマと同じホストの時計に直す）
 │   ├── AudioMixdown          Mac の音とマイクの 2 本の音を 1 本に混ぜて書き直す（映像はそのまま。テストあり）
 │   ├── GIFExporter           録画から GIF を作る（テストあり）
@@ -47,8 +47,8 @@ Pinshot/
 │   │                         （+Cursor・+Mouse・+Keyboard・+Selection・+History・+Text・+TextRecognition・+TextMark・+Outside）
 │   ├── PinAccessory          部品を画像の外に出す子ウィンドウ（閉じるボタンと操作バーはいつも。ほかは画像が小さくて中に入らないとき）
 │   ├── PinBackdropView       画像のまわりの背景（余白・影）
-│   ├── QuickActionBar・PinCloseButton  画像の下の操作バー（編集中はツールバーの上のバーとしても使う）と選んだ書き込みのバー、左上の外の閉じるボタン
-│   ├── HUDView・HintBubble   「コピーしました」などのお知らせ、ボタンの説明のポップアップ（HoverHints。Pinshot が前面になくても出る。操作バー・編集ツールバー・録画の窓など、どのバーも .hoverHint で出す）
+│   ├── QuickActionBar・PinCloseButton・ViewControls  画像の下の操作バー（編集中はツールバーの上のバーとしても使う）と選んだ書き込みのバー、左上の外の閉じるボタン、不透明度と拡大率
+│   ├── HUDView               「コピーしました」などのお知らせ
 │   ├── TextScanOverlay・RecognizedTextPopover  文字を読み取っている間・読み取ったあとの見た目と、読み取った文字の吹き出し（直してコピーし直せる）
 │   └── ResizeEdges           端のドラッグで大きさを変える計算（テストあり）
 ├── Upload/         アップロードして共有リンク（いまは Gyazo。ほかの保存先を足せるように分けてある）
@@ -70,7 +70,7 @@ Pinshot/
 │   ├── TextHistoryViewModel・TextHistoryView  文字の一覧と右の全文の欄（探す・複数選択・コピー・消す・直す・読み取った画像を浮かせる）
 │   ├── RecordingHistoryViewModel・RecordingHistoryView  録画の一覧（撮った画像と同じ 3 つの表示・複数選択・浮かせて再生・コピー・GIF にして上げる（上げてあれば前のリンク）・保存・消す）。一覧のファイルは持たず、RecordingStore がフォルダの中身から作る。上げた GIF とは、上げたものの履歴の sourceName（元の録画のファイル名）で結び付けて印を出す
 │   ├── UploadHistoryViewModel・UploadHistoryView  上げたものの一覧（撮った画像と同じ 3 つの表示・複数選択・リンクをコピー・ブラウザで開く・Gyazo からも削除）
-│   ├── HistoryComponents     画像・文字・共有の一覧で同じ部品（日付ごとの並べ方（サムネイル・リスト）・日付の見出し・空のときの案内・小さな画像・サムネイルの 1 件と列・行の背景・乗せたときのボタン・「GIF」「PNG」や長さの印・下の帯）
+│   ├── HistoryComponents     画像・文字・録画・共有の一覧で同じ部品（日付ごとの並べ方（サムネイル・リスト）・日付の見出し・空のときの案内・小さな画像・サムネイルの 1 件と列・行の背景・乗せたときのボタン・「GIF」「PNG」や長さの印・下の帯）
 │   └── HistoryNotice         一覧の下に出す短い知らせ（「コピーしました」など。アップロードの途中は消さずに出す）
 ├── Editor/         書き込みのデータ、描画、書き出し
 │   ├── Annotation・AnnotationStyles・Tool・ToolGroup・RGBAColor   書き込みのデータ（Windows 版と形式をそろえる）と、ツールの組
@@ -83,7 +83,6 @@ Pinshot/
 │   └── Toolbar/              ツールバー（SwiftUI）と、その部品
 │       ├── EditorToolbar(+Options)・ToolbarComponents・ToolbarMenuButtons  ツールバー本体（+Options は 2 行目のツールごとのオプション）、共通の部品、メニューを開くボタン
 │       ├── TextStylePreview  文字ツールのオプションの見本（書き込みと同じ描き方で、次に入力する文字の見え方を出す）
-│       ├── ViewControls      不透明度と拡大率（操作バーに出す。編集中もツールバーの上のバーとして同じ操作バーを出す）
 │       └── FontMenu・TextInputController・ColorPanelController  フォントのメニュー、数字や名前の入力欄、カラーパネル
 ├── Localizable.xcstrings  画面の言葉の翻訳表（日本語が元で、英語の訳を書く。make l10n-check で抜けを確かめる）
 ├── InfoPlist.xcstrings    Info.plist の画面に出る文の翻訳表（マイクの許可の説明）
@@ -100,9 +99,9 @@ Pinshot/
     ├── PopupMenu・OpenMenus  項目の並びからメニューを作る、開いているメニューを覚えて閉じる
     ├── AppAlert              確かめる・知らせるダイアログ（アプリのアイコン・ウィンドウのシート）
     ├── ScreenGeometry        画面の座標の変換・部品を画面に収める位置・ツールバーと操作バーを画像の下に置く位置・操作パネルを置く位置（テストあり）
-    ├── Permissions           画面収録・アクセシビリティの許可
+    ├── Permissions           画面収録・アクセシビリティ・マイクの許可
     ├── GraphicsHelpers       画像の描き先を作る・画像のファイルを読む（読んだ時点で展開する。あとでファイルが消えても描ける）・縮める
-    ├── EditableText          直せる文字の欄（右クリックは、短い日本語のメニューと、呼ぶ側が足す項目）
+    ├── EditableText          直せる文字の欄（右クリックは、短い編集メニューと、呼ぶ側が足す項目）
     ├── HoverCursor           部品の種類（押せる・動かせる・操作できない）で決めるカーソル
     ├── KeyCode・PercentText  キーの番号の名前、「80%」の表示
     ├── ImageSaver            PNG と録画のファイルを設定に合わせて保存する（浮かせた画像・履歴・録画から使う）
@@ -111,6 +110,7 @@ Pinshot/
     ├── SaveLocation          保存したもの（画像・GIF・動画）を置く場所の決まり（保存先の中を種類ごと（Images・GIF・Videos）・月ごとに分ける。テストあり）
     ├── FeedbackContext       不具合の報告・改善の依頼に自動で付ける情報の並べ方（いつも送る設定 → 使っている様子 → 初期値から変えた設定。中身は画面の言語によらず日本語。テストあり）
     ├── Localization          画面の言葉を、決めた言語で引く（報告用の日本語 LocalizedStringResource.japanese・「開き直す」の案内を選んだ言語で出す localized(in:)）
+    ├── HintBubble            ボタンの説明のポップアップ（HoverHints。Pinshot が前面になくても出る。操作バー・編集ツールバー・録画の窓など、どのバーも .hoverHint で出す）
     └── ViewHelpers           前に出ていなくても押せるビュー・マウスの追跡・角の丸い枠（framedBox）・ドラッグで窓を動かす所（WindowDragArea）
 
 PinshotTests/       画面に関係ない処理のテスト（make test）
@@ -121,7 +121,8 @@ scripts/            ビルドと配る手順の道具（Makefile から使う）
 ├── vault.sh                 金庫を開けてコマンドを流し、必ず閉める（make dist・make publish）
 ├── signing-check.sh         配る版用の証明書が使えるか・アプリがその証明書で署名されたかを、指紋（SHA-1）で確かめる（make dist）
 ├── make-appcast.sh          更新ファイル（zip）に署名して、版の一覧（appcast.xml）を作る。更新の説明は日本語と英語を出し分ける（make publish・make update-test）
-├── check-localizations.swift  画面の言葉の訳の抜けを、ビルドが書き出す一覧と翻訳表を比べて確かめる（make l10n-check）
+├── push-appcast.sh          最新版を取り直してから版の一覧（appcast.xml）を送り、競合時は最大 3 回やり直す（make publish）
+├── check-localizations.swift  画面の言葉の訳の抜け・未翻訳・書式指定子・InfoPlist.xcstrings を、ビルドが書き出す一覧と翻訳表を比べて確かめる（make l10n-check）
 ├── publish-check.sh         公開の前に、Git の状態・タグと更新の鍵を確かめる（make publish）
 ├── update-test.sh           更新を手元で通しで試す準備をする（make update-test。update-test-key.swift は、その試験用の鍵を作る）
 ├── update-test-log.sh       更新の試験のあいだの macOS の記録を書き出す（make update-test-log）
@@ -210,7 +211,7 @@ Developer ID に登録しない前提で、[Sparkle](https://sparkle-project.org
 
 - 日本語が元の言語で、英語の訳を String Catalog（`Pinshot/Localizable.xcstrings`）に書く。キーは日本語の文そのもの。Info.plist の画面に出る文（マイクの許可の説明 `NSMicrophoneUsageDescription`）は `Pinshot/InfoPlist.xcstrings` で訳す
 - 画面の言語は、起動したときに Pinshot が決める（`InterfaceLanguage`。`main` の最初）。初めは「自動」で、Mac のいちばん上の言語が日本語なら日本語、ほかは英語。macOS に任せると、「ドイツ語、日本語」のように対応していない言語の次に日本語を置いた人も日本語になるので、決めた言語を、起動したときだけ効く設定（引数のドメイン。`UserDefaults.setVolatileDomain`。保存はしない）に入れる。起動の引数で `-AppleLanguages` を渡したとき（英語の画面を確かめるときなど）は、それを使う
-- 設定の「一般」→「言語」で、自動・日本語・English を選べる（`AppLanguage`）。選んだ言語は、アプリの設定の `AppleLanguages` に書く（自動なら消す）。macOS のシステム設定でアプリごとに選んだ言語と同じ置き場所なので、どちらで変えても食い違わない。macOS は起動したときに言語を決めるので、選んだ言語がいまの言語と違えば「開き直す」ボタンを出す（案内とボタンは、選んだ言語で出す。いまの画面の言語が読めない人が、自分の言語を選んだときにも読めるように。`locale` を決めて引く `localized(in:)`。`Localization`）。開き直すときは、新しい Pinshot を開いてからいまの Pinshot を終了し（終了するときに浮かせている画像を保存する）、新しい Pinshot は前の Pinshot が終わるのを待ってから動き始める（`AppRelaunch`。保存し終える前の画像を読まない・ショートカットやメニューバーのアイコンが 2 つ同時に動かないように。待っている間に終わるときは保存しない）。画面収録を許可したあとの「Pinshot を再起動」も同じ仕組みで開き直す
+- 設定の「一般」→「言語」で、自動・日本語・English を選べる（`AppLanguage`）。選んだ言語は、アプリの設定の `AppleLanguages` に書く（自動なら消す）。macOS のシステム設定でアプリごとに選んだ言語と同じ置き場所なので、どちらで変えても食い違わない。macOS は起動したときに言語を決めるので、選んだ言語がいまの言語と違えば「開き直す」ボタンを出す（案内とボタンは、選んだ言語で出す。いまの画面の言語が読めない人が、自分の言語を選んだときにも読めるように。`locale` を決めて引く `localized(in:)`。`Localization`）。開き直すときは、新しい Pinshot を開いてからいまの Pinshot を終了し（終了するときに浮かせている画像を保存する）、新しい Pinshot は前の Pinshot が終わるのを待ってから動き始める（`AppRelaunch`。保存し終える前の画像を読まない・ショートカットやメニューバーのアイコンが 2 つ同時に動かないように。待っている間に終わるときは保存しない）。画面収録を許可したあとの「Pinshot を開き直す」も同じ仕組みで開き直す
 - SwiftUI に文字をそのまま書いたところは自動で訳の対象になる。自前の部品（`SettingTitle`・`SettingsNote`・`OptionPicker`・履歴の部品・ツールバーの部品など）と選択肢の名前（`label`）は `LocalizedStringResource` で受け渡す。AppKit（メニュー・ポップアップの説明・ウィンドウの題名・ダイアログ・通知）と、`String` を返すところは `String(localized:)` で書く。訳の対象として書き出されるのは、リテラルを直接書いたときだけ。訳さずにそのまま出す文字（訳したあとの `String`・記号）を受ける部品は、`hoverHint(verbatim:)`・`SegmentButton(verbatim:)` のように別の名前にする（同じ名前で `String` と `LocalizedStringResource` を重ねると、引数によっては `String` の方が選ばれ、リテラルが訳されないまま気づけないため）
 - 「3 枚」などの件数は、翻訳表の複数形の書き分けで英語の 1 image / 2 images を分ける（数が 2 つある「%lld 文字・%lld 行」は、置き換え（substitutions）で分ける）。語順が変わる文は、つなぎ合わせずに文ごと訳す
 - テストで流すファイル（`project.yml` の PinshotTests の sources）にも画面の言葉があるが、テストのバンドルには翻訳表を入れないので、テストでは画面の言葉がいつも日本語（翻訳表のキー）で返る。日本語の文を確かめるテストは、これを前提にしている（`InterfaceTextTests`）

@@ -70,7 +70,10 @@ final class CaptureController {
 
     /// 一覧から選んだウィンドウを、範囲選択の画面を出さずに撮る
     func captureWindow(id: CGWindowID) {
-        guard !isCapturing, !RecordingController.shared.isRecording else { return }
+        guard !isCapturing, !RecordingController.shared.isRecording else {
+            if RecordingController.shared.isRecording { NSSound.beep() }
+            return
+        }
         guard let info = WindowList.visibleWindows().first(where: { $0.id == id }) else {
             NSSound.beep()
             return
@@ -99,7 +102,7 @@ final class CaptureController {
     func recordWindow(id: CGWindowID) {
         guard !isCapturing, !RecordingController.shared.isRecording,
               let info = WindowList.visibleWindows().first(where: { $0.id == id }),
-              let screen = ScreenGeometry.screen(intersecting: info.frame, orMain: false) else {
+              let screen = ScreenGeometry.screen(forPartsOf: info.frame, orMain: false) else {
             NSSound.beep()
             return
         }
@@ -127,7 +130,7 @@ final class CaptureController {
                 if let captured = try await ScreenCapturer.captureWindow(id: info.id, content: content) {
                     let frame = NSRect(origin: info.frame.origin, size: captured.size)
                     PinManager.shared.pin(image: captured.image, imageSize: captured.size, frame: frame)
-                } else if let screen = ScreenGeometry.screen(intersecting: info.frame, orMain: false),
+                } else if let screen = ScreenGeometry.screen(forPartsOf: info.frame, orMain: false),
                           let shot = try await shot(of: screen, shots: shots, fresh: true, content: content),
                           let cropped = ScreenCapturer.crop(shot, to: info.frame) {
                     // ウィンドウだけを撮れなかったときは、画面から切り抜く
@@ -175,7 +178,7 @@ final class CaptureController {
         case .region(let screen, _), .screen(let screen), .record(let screen, _):
             return screen
         case .window(let info):
-            return ScreenGeometry.screen(intersecting: info.frame, orMain: false)
+            return ScreenGeometry.screen(forPartsOf: info.frame, orMain: false)
         }
     }
 

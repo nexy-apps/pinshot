@@ -188,10 +188,15 @@ final class TextMarkStyleTests: XCTestCase {
     }
 
     func testOuterIncludesMovedLine() {
-        // 取り消し線を高めにしても、線が範囲に入る（選ぶ・当たりを見るため）
-        let style = TextMarkStyle(kind: .underline, linePosition: .lower)
-        let outer = TextMarkGeometry.outer(rect, style: style, lineWidth: 2)
-        XCTAssertGreaterThanOrEqual(outer.maxY, TextMarkGeometry.underlineY(rect, lineWidth: 2, position: .lower) + 1)
+        // 下線を低めにしても、線が範囲に入る（選ぶ・当たりを見るため）
+        let underline = TextMarkStyle(kind: .underline, linePosition: .lower)
+        let underlineOuter = TextMarkGeometry.outer(rect, style: underline, lineWidth: 2)
+        XCTAssertGreaterThanOrEqual(underlineOuter.maxY, TextMarkGeometry.underlineY(rect, lineWidth: 2, position: .lower) + 1)
+
+        // 取り消し線を高めにしても、線が範囲に入る
+        let strike = TextMarkStyle(kind: .strikethrough, linePosition: .higher)
+        let strikeOuter = TextMarkGeometry.outer(rect, style: strike, lineWidth: 2)
+        XCTAssertLessThanOrEqual(strikeOuter.minY, TextMarkGeometry.strikethroughY(rect, position: .higher) - 1)
     }
 
     func testOldStyleWithoutPaddingAndPositionStillDecodes() throws {

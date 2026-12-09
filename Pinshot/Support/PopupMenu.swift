@@ -62,6 +62,7 @@ enum PopupMenu {
 }
 
 /// 押したときに、渡した処理を呼ぶメニュー項目
+@MainActor
 final class ClosureMenuItem: NSMenuItem {
     private let handler: @MainActor () -> Void
 
@@ -78,11 +79,10 @@ final class ClosureMenuItem: NSMenuItem {
     }
 
     @available(*, unavailable)
-    required init(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+    nonisolated required init(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
     @objc private func run() {
-        // メニューの項目はメインスレッドで押される
-        MainActor.assumeIsolated { handler() }
+        handler()
     }
 }
 

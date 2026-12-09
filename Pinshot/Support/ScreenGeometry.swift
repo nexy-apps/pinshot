@@ -22,9 +22,11 @@ enum ScreenGeometry {
     /// ツールバーなどの部品を画面の端から離す幅
     nonisolated static let edgeMargin: CGFloat = 4
 
-    /// 幅 width の部品の左端 x を、画面（visible）の左右の中に収める（端から edgeMargin 離す）
-    nonisolated static func clampedX(_ x: CGFloat, width: CGFloat, in visible: NSRect) -> CGFloat {
-        min(max(x, visible.minX + edgeMargin), visible.maxX - width - edgeMargin)
+    /// 幅 width の部品の左端 x を、画面（visible）の左右の中に収める（端から edgeGap 離す）
+    nonisolated static func clampedX(_ x: CGFloat, width: CGFloat, in visible: NSRect, edgeGap: CGFloat = edgeMargin) -> CGFloat {
+        let minX = visible.minX + edgeGap
+        let maxX = max(minX, visible.maxX - width - edgeGap)
+        return min(max(x, minX), maxX)
     }
 
     /// 操作パネルなどを置く位置。candidates の中で、size が visible に収まる最初の位置
@@ -32,7 +34,7 @@ enum ScreenGeometry {
     nonisolated static func firstFittingOrigin(_ candidates: [NSPoint], size: NSSize, in visible: NSRect, edgeGap: CGFloat = 8) -> NSPoint {
         var origin = candidates.first { visible.contains(NSRect(origin: $0, size: size)) }
             ?? NSPoint(x: visible.maxX - size.width - 16, y: visible.minY + 16)
-        origin.x = min(max(origin.x, visible.minX + edgeGap), visible.maxX - size.width - edgeGap)
+        origin.x = clampedX(origin.x, width: size.width, in: visible, edgeGap: edgeGap)
         return origin
     }
 
@@ -54,10 +56,10 @@ enum ScreenGeometry {
 
     /// 画像 frame のまわりの部品（編集ツールバー・操作バー・閉じるボタン・お知らせ）を置く画面。
     /// 画像が 2 つの画面の境目にあっても、ツールバーと操作バーが同じ画面に出るよう、決まりをここにそろえる
-    /// （編集に入る前と後で、同じ場所に同じバーを出すため）。見つからなければメインの画面
-    static func screen(forPartsOf frame: NSRect) -> NSScreen? {
+    /// （編集に入る前と後で、同じ場所に同じバーを出すため）。orMain なら、見つからないときはメインの画面
+    static func screen(forPartsOf frame: NSRect, orMain: Bool = true) -> NSScreen? {
         let screens = NSScreen.screens
-        return screenIndex(forPartsOf: frame, in: screens.map(\.frame)).map { screens[$0] } ?? NSScreen.main
+        return screenIndex(forPartsOf: frame, in: screens.map(\.frame)).map { screens[$0] } ?? (orMain ? NSScreen.main : nil)
     }
 
     /// screens（画面の枠）のうち、frame のまわりの部品を置く画面の番号。

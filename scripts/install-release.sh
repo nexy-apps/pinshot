@@ -42,8 +42,8 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "${WORK}"' EXIT
 gh release download "${TAG}" --repo "${REPO}" --pattern '*.zip' --pattern '*.sha256' --dir "${WORK}"
 
-ZIP_PATH="$(ls "${WORK}"/Pinshot-*.zip 2>/dev/null | head -1)"
-SUM_PATH="$(ls "${WORK}"/Pinshot-*.sha256 2>/dev/null | head -1)"
+ZIP_PATH="$(ls "${WORK}"/Pinshot-*.zip 2>/dev/null | head -1 || true)"
+SUM_PATH="$(ls "${WORK}"/Pinshot-*.sha256 2>/dev/null | head -1 || true)"
 if [ -z "${ZIP_PATH}" ] || [ -z "${SUM_PATH}" ]; then
   echo "${TAG} に、zip か .sha256 がありません。" >&2
   exit 1

@@ -19,13 +19,15 @@ extension ResizeEdges {
         if contains(.top) { height = frame.height + dy }
         if contains(.bottom) { height = frame.height - dy }
 
-        let aspect = frame.width / max(frame.height, 1)
+        let safeWidth = max(frame.width, 1)
+        let safeHeight = max(frame.height, 1)
+        let aspect = frame.width / safeHeight
         let horizontal = contains(.left) || contains(.right)
         let vertical = contains(.top) || contains(.bottom)
         let newWidth: CGFloat
         if horizontal, vertical {
             // 角は、大きく動かしたほうに合わせる
-            newWidth = abs(width / frame.width - 1) >= abs(height / frame.height - 1) ? width : height * aspect
+            newWidth = abs(width / safeWidth - 1) >= abs(height / safeHeight - 1) ? width : height * aspect
         } else if horizontal {
             newWidth = width
         } else {
@@ -83,6 +85,7 @@ struct EdgeResizeDrag {
     let startMouse: NSPoint
 
     /// つかんだ端があれば、いまのウィンドウとマウスの位置を覚えて始める
+    @MainActor
     init?(edges: ResizeEdges, window: NSWindow?) {
         guard !edges.isEmpty, let window else { return nil }
         self.edges = edges

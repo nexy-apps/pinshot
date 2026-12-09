@@ -1,11 +1,13 @@
 import AppKit
 import Combine
+import os
 
 /// 読み取った文字の履歴。一覧（JSON）と、読み取った範囲の画像（PNG）を、撮った画像の履歴と同じフォルダに置く。
 /// 残す期間と数は、文字の履歴の設定（撮った画像の履歴とは別）に合わせる
 @MainActor
 final class TextHistory: ObservableObject {
     static let shared = TextHistory()
+    private nonisolated static let logger = Logger(pinshot: "history")
 
     /// 履歴（新しい順）
     @Published private(set) var entries: [RecognizedTextEntry] = []
@@ -46,7 +48,7 @@ final class TextHistory: ObservableObject {
             let size = pointSize ?? CGSize(width: image.width, height: image.height)
             entry.imageFileName = fileName
             entry.pointSize = size
-            writeImage(image, pointSize: size, to: imageURL(fileName: fileName))
+            writeImage(image, pointSize: size, to: imageURL(fileName: fileName), entryID: id)
         }
         let replaced = entries.filter { $0.text == text }
         entries = TextHistoryRules.adding(entry, to: entries)
@@ -69,9 +71,7 @@ final class TextHistory: ObservableObject {
 
     /// クリップボードにコピーする
     func copy(_ text: String) {
-        let pasteboard = NSPasteboard.general
-        pasteboard.clearContents()
-        pasteboard.setString(text, forType: .string)
+        NSPasteboard.copyString(text)
     }
 
     // MARK: - 読み取った範囲の画像
@@ -113,18 +113,34 @@ final class TextHistory: ObservableObject {
     }
 
     /// 画像を書く（大きいときは縮める。重いので裏で行い、書き終えたら一覧を描き直す）
-    private func writeImage(_ image: CGImage, pointSize: CGSize, to url: URL) {
+    private func writeImage(_ image: CGImage, pointSize: CGSize, to url: URL, entryID: UUID) {
         let folder = folder
         let maxSide = Self.maxImageSide
         io.async { [weak self] in
             let pixelSize = CGSize(width: image.width, height: image.height)
             let size = pixelSize.fittingLongestSide(maxSide)
             let stored = size == pixelSize ? image : (image.scaled(to: size) ?? image)
-            guard let png = ImageExporter.pngData(stored, pointSize: pointSize) else { return }
-            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try? png.write(to: url, options: .atomic)
-            DispatchQueue.main.async { self?.objectWillChange.send() }
+            guard let png = ImageExporter.pngData(stored, pointSize: pointSize) else {
+                if let owner = self { Task { @MainActor in owner.clearImageMetadata(for: entryID) } }
+                return
+            }
+            do {
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                try png.write(to: url, options: .atomic)
+                if let owner = self { Task { @MainActor in owner.objectWillChange.send() } }
+            } catch {
+                Self.logger.error("文字履歴の画像を保存できませんでした: \(error.localizedDescription, privacy: .public)")
+                if let owner = self { Task { @MainActor in owner.clearImageMetadata(for: entryID) } }
+            }
         }
+    }
+
+    /// 画像ファイルの保存に失敗したときに、存在しない画像名だけが履歴に残らないよう消す
+    private func clearImageMetadata(for id: UUID) {
+        guard let index = entries.firstIndex(where: { $0.id == id }), entries[index].imageFileName != nil else { return }
+        entries[index].imageFileName = nil
+        entries[index].pointSize = nil
+        saveIndex()
     }
 
     // MARK: - 消す
@@ -139,6 +155,18 @@ final class TextHistory: ObservableObject {
 
     func removeAll() {
         remove(ids: Set(entries.map(\.id)))
+    }
+
+    /// 読み取った文字の履歴をすべて消す前に確かめる
+    func confirmRemoveAll() {
+        guard !entries.isEmpty else { return }
+        AppAlert.confirm(
+            String(localized: "読み取った文字の履歴をすべて削除しますか？"),
+            detail: String(localized: "\(entries.count) 件の文字を削除します。元に戻せません。"),
+            confirmTitle: String(localized: "すべて削除")
+        ) { [weak self] in
+            self?.removeAll()
+        }
     }
 
     /// 期間を過ぎたもの・数を超えた古いものを消す

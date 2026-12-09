@@ -29,6 +29,11 @@ enum AppFolders {
     /// 画面の録画（残す期間と数は、設定の「履歴」で決める。RecordingStore）
     static var recordings: URL { root.appendingPathComponent("Recordings", isDirectory: true) }
 
+    /// ツールチップ等に出す録画フォルダの表記（構築種別に応じたフォルダ名を反映する）
+    static var recordingsDisplayPath: String {
+        "~/Library/Application Support/\(folderName)/Recordings"
+    }
+
     /// 上げたものの履歴（共有リンクの一覧と、小さな縮小画像）
     static var uploads: URL { root.appendingPathComponent("Uploads", isDirectory: true) }
 }

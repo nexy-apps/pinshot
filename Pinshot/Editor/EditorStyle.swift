@@ -12,7 +12,8 @@ struct StyleAspects: OptionSet {
     static let counter = StyleAspects(rawValue: 1 << 6)
     static let text = StyleAspects(rawValue: 1 << 7)
     static let textMark = StyleAspects(rawValue: 1 << 8)
-    static let all: StyleAspects = [.color, .opacity, .lineWidth, .rectangle, .ellipse, .arrow, .counter, .text, .textMark]
+    static let textMarkLinePosition = StyleAspects(rawValue: 1 << 9)
+    static let all: StyleAspects = [.color, .opacity, .lineWidth, .rectangle, .ellipse, .arrow, .counter, .text, .textMark, .textMarkLinePosition]
 }
 
 /// ツールバーで選んでいる見た目の設定一式
@@ -32,5 +33,19 @@ struct EditorStyle: Equatable {
 
     func lineWidth(for tool: Tool) -> CGFloat {
         lineWidths[tool] ?? LineWidths.defaultWidth(for: tool)
+    }
+
+    /// 永続化・プリセット用の生辞書に変換する
+    var rawLineWidths: [String: Double] {
+        Dictionary(uniqueKeysWithValues: lineWidths.map { ($0.key.rawValue, Double($0.value)) })
+    }
+
+    /// 保存済みの太さ辞書を全ツール分（未指定は初期値）へ補完する
+    static func lineWidths(from raw: [String: Double]) -> [Tool: CGFloat] {
+        var widths: [Tool: CGFloat] = [:]
+        for tool in LineWidths.tools {
+            widths[tool] = raw[tool.rawValue].map { CGFloat($0) } ?? LineWidths.defaultWidth(for: tool)
+        }
+        return widths
     }
 }

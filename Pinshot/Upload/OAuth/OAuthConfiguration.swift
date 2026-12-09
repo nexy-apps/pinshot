@@ -25,12 +25,12 @@ struct OAuthConfiguration: Equatable {
     var clientID: String
     /// 求める権限の名前
     var scopes: [String]
-    /// 保存先ごとに足す値（リフレッシュトークンを求める token_access_type=offline など）
+    /// 保存先ごとに足す値（リフレッシュトークンを求める追加パラメータなど）
     var extraAuthorizeParameters: [String: String] = [:]
     var redirect: OAuthRedirect
 
-    /// ログインの画面の URL。redirectURI が nil なら戻り先を付けない（保存先の画面に出た文字列を、利用者が貼る形）
-    func authorizationURL(redirectURI: String?, state: String, pkce: PKCE) -> URL {
+    /// ログインの画面の URL（localhost の戻り先へ引換券を返してもらう）
+    func authorizationURL(redirectURI: String, state: String, pkce: PKCE) -> URL {
         var parts = URLComponents(url: authorizeURL, resolvingAgainstBaseURL: false) ?? URLComponents()
         var items = [
             URLQueryItem(name: "client_id", value: clientID),
@@ -38,10 +38,8 @@ struct OAuthConfiguration: Equatable {
             URLQueryItem(name: "code_challenge", value: pkce.challenge),
             URLQueryItem(name: "code_challenge_method", value: pkce.method),
             URLQueryItem(name: "state", value: state),
+            URLQueryItem(name: "redirect_uri", value: redirectURI),
         ]
-        if let redirectURI {
-            items.append(URLQueryItem(name: "redirect_uri", value: redirectURI))
-        }
         if !scopes.isEmpty {
             items.append(URLQueryItem(name: "scope", value: scopes.joined(separator: " ")))
         }
@@ -54,17 +52,14 @@ struct OAuthConfiguration: Equatable {
     }
 
     /// 引換券を許可証に替えるときの本文（application/x-www-form-urlencoded）
-    func tokenRequestBody(code: String, pkce: PKCE, redirectURI: String?) -> Data {
-        var fields = [
+    func tokenRequestBody(code: String, pkce: PKCE, redirectURI: String) -> Data {
+        OAuthForm.encode([
             ("grant_type", "authorization_code"),
             ("code", code),
             ("code_verifier", pkce.verifier),
             ("client_id", clientID),
-        ]
-        if let redirectURI {
-            fields.append(("redirect_uri", redirectURI))
-        }
-        return OAuthForm.encode(fields)
+            ("redirect_uri", redirectURI),
+        ])
     }
 
     /// 許可証を取り直すときの本文
@@ -79,12 +74,8 @@ struct OAuthConfiguration: Equatable {
 
 /// application/x-www-form-urlencoded の本文を作る
 enum OAuthForm {
-    /// 値に使ってよい文字（ほかは %XX にする）
-    private static let allowed: CharacterSet = {
-        var set = CharacterSet.alphanumerics
-        set.insert(charactersIn: "-._~")
-        return set
-    }()
+    /// 値に使ってよい文字（RFC 3986 非予約文字の ASCII のみ。ほかは %XX にする）
+    private static let allowed = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
 
     static func encode(_ fields: [(String, String)]) -> Data {
         let text = fields

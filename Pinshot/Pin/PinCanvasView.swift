@@ -1,5 +1,4 @@
 import AppKit
-import SwiftUI
 
 /// 浮かせた画像の中身。画像と書き込みを描き、マウス・キーの操作を受ける。
 ///
@@ -49,24 +48,35 @@ final class PinCanvasView: NSView, NSTextFieldDelegate, NSDraggingSource {
 
     var snapshot: EditSnapshot { document.snapshot }
 
-    // ドラッグ中の書き込み・トリミング
-    var drafting: Annotation?
-    var dragStart: CGPoint?
-    var cropDraft: CGRect?
-    /// 文字を読み取る範囲を選んでいるか（右クリックの「範囲を選んで文字をコピー」）と、ドラッグしている範囲
+    /// ドラッグ中の排他的な操作状態
+    enum CanvasInteraction {
+        case idle
+        case edgeResize(EdgeResizeDrag)
+        case handleDrag(handle: EditHandle, original: Annotation, changed: Bool)
+        case moveSelection(start: CGPoint, originals: [UUID: Annotation], moved: Bool)
+        case pickTextRegion(start: CGPoint, draft: CGRect)
+        case crop(start: CGPoint, draft: CGRect)
+        case drawAnnotation(start: CGPoint, draft: Annotation)
+        case drawTextMark(start: CGPoint, end: CGPoint, draft: Annotation)
+
+        var isActive: Bool {
+            if case .idle = self { return false }
+            return true
+        }
+    }
+
+    var interaction: CanvasInteraction = .idle
+    /// 文字を読み取る範囲を選んでいるか（右クリックの「範囲を選んで文字をコピー」）
     var isPickingTextRegion = false
-    var textRegionDraft: CGRect?
     /// 文字を読み取っている間・読み取ったあとの見た目
     var textScanOverlay: TextScanOverlay?
     /// 文字マーカーで使う、画像の文字の位置（調べ終えるまでは nil）と、調べているところか
     var textMarkLines: [TextLineBoxes]?
     var isFindingTextMarkLines = false
-    /// 文字マーカーを引いている途中の、マウスの位置
-    var textMarkDragEnd: CGPoint?
     /// 読み取った文字を見せている吹き出し
     var textResultPopover: RecognizedTextPopover?
 
-    // 選択ツールで選んでいる書き込みと、動かしている途中の情報
+    // 選択ツールで選んでいる書き込み
     /// 選んでいる書き込み（選んだ順）。⌘A・shift + クリックで複数選べる
     var selection: [UUID] = [] {
         didSet { selectionDidChange() }
@@ -77,10 +87,6 @@ final class PinCanvasView: NSView, NSTextFieldDelegate, NSDraggingSource {
         get { selection.count == 1 ? selection[0] : nil }
         set { selection = newValue.map { [$0] } ?? [] }
     }
-    var moveStart: CGPoint?
-    /// 動かし始めたときの、選んでいる書き込み
-    var moveOriginals: [UUID: Annotation] = [:]
-    var didMove = false
 
     // 文字の入力
     var textField: NSTextField?
@@ -88,8 +94,8 @@ final class PinCanvasView: NSView, NSTextFieldDelegate, NSDraggingSource {
     var textColor: RGBAColor = .red
     var textFontSize: CGFloat = FontSizes.default
     var textStyle = TextStyle()
-    /// ツールバーの文字の大きさを、表示を合わせるためだけに変えた回数（その通知では文字を変えない）
-    var silentFontSizeChanges = 0
+    /// 同一 RunLoop 内で重複する入力欄リサイズ要求を 1 回にまとめる
+    var isResizeTextFieldScheduled = false
     var selectionObserver: Any?
     /// 入力中の文字が変わったこと（全角の変換中も含む）を知る
     var textStorageObserver: Any?
@@ -101,13 +107,6 @@ final class PinCanvasView: NSView, NSTextFieldDelegate, NSDraggingSource {
     /// 書いた文字を直しているときの、元の位置と元の文字
     var reEditIndex: Int?
     var reEditOriginal: Annotation?
-
-    /// 選んだ書き込みのつまみをドラッグしているとき（つかんだつまみと、つかむ前の書き込み）
-    var handleDrag: (handle: EditHandle, original: Annotation)?
-    var handleChanged = false
-
-    /// 端をつかんで大きさを変えている間の状態
-    var edgeResize: EdgeResizeDrag?
 
     /// space を押している間はドラッグで画像を動かす
     var isSpaceHeld = false
@@ -121,6 +120,8 @@ final class PinCanvasView: NSView, NSTextFieldDelegate, NSDraggingSource {
     var outsideHUD: PinAccessory?
     var outsideHUDView: HUDView?
     var outsideSelectionBar: PinAccessory?
+    /// ドラッグ＆ドロップで外へ渡す一時 PNG のフォルダ（ドラッグごとに分ける）
+    var activeDragFolder: URL?
 
     init(image: CGImage, imageSize: CGSize, state: EditorState) {
         self.baseImage = image
@@ -134,9 +135,24 @@ final class PinCanvasView: NSView, NSTextFieldDelegate, NSDraggingSource {
         updateChrome()
     }
 
+    /// 進行中のドラッグ／編集操作を確定せずに破棄し、状態を初期値へ戻す
+    func cancelInteraction() {
+        switch interaction {
+        case .handleDrag, .moveSelection:
+            document.endChange(keep: false)
+        case .pickTextRegion:
+            isPickingTextRegion = false
+        case .idle, .edgeResize, .crop, .drawAnnotation, .drawTextMark:
+            break
+        }
+        interaction = .idle
+        updateSelectionBar()
+        needsDisplay = true
+    }
+
     /// 選んだ書き込みの上に、複製・前面・背面・削除のバーを出す（動かしている間・文字の入力中は隠す）
     func updateSelectionBar() {
-        let shouldShow = state.isEditing && !selection.isEmpty && moveStart == nil && handleDrag == nil && textField == nil
+        let shouldShow = state.isEditing && !selection.isEmpty && !interaction.isActive && textField == nil
         guard shouldShow else {
             selectionBar?.isHidden = true
             outsideSelectionBar?.hide()
@@ -315,6 +331,20 @@ final class PinCanvasView: NSView, NSTextFieldDelegate, NSDraggingSource {
 
     // MARK: - 描画
 
+    private var activeDraftAnnotation: Annotation? {
+        switch interaction {
+        case .drawAnnotation(_, let draft), .drawTextMark(_, _, let draft): draft
+        default: nil
+        }
+    }
+
+    private var activeDraftRect: CGRect? {
+        switch interaction {
+        case .crop(_, let draft), .pickTextRegion(_, let draft): draft
+        default: nil
+        }
+    }
+
     override func draw(_ dirtyRect: NSRect) {
         // トリミングしているときは、元の画像をずらして描き、はみ出した所はビューの外に出す
         baseNSImage.draw(
@@ -331,11 +361,11 @@ final class PinCanvasView: NSView, NSTextFieldDelegate, NSDraggingSource {
         ctx.saveGState()
         ctx.scaleBy(x: scaleFactor, y: scaleFactor)
         ctx.translateBy(x: -cropRect.minX, y: -cropRect.minY)
-        let all = drafting.map { annotations + [$0] } ?? annotations
+        let all = activeDraftAnnotation.map { annotations + [$0] } ?? annotations
         AnnotationRenderer.draw(all, in: ctx, imageSize: imageSize, effects: effects(for: all), shadow: shadow)
         ctx.restoreGState()
 
-        if let draft = cropDraft ?? textRegionDraft {
+        if let draft = activeDraftRect {
             drawCropDraft(viewRect(draft))
         }
 
@@ -386,7 +416,7 @@ final class PinCanvasView: NSView, NSTextFieldDelegate, NSDraggingSource {
         path.stroke()
     }
 
-    /// 入力欄の中の、文字の部分（入力欄は、左に約 2pt・右に 14pt・上下に 2pt の余白を持つ）
+    /// 入力欄の中の、文字の部分（入力欄は、左に約 2pt・右に 12pt・上下に 2pt の余白を持つ）
     private func textRect(of field: NSTextField) -> NSRect {
         let frame = field.frame
         return NSRect(

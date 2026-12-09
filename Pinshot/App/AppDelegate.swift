@@ -19,6 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// 終了の合図（killall など）を受けて、ふつうに終了する（浮かせている画像を保存してから止まる）
     private var terminateSignal: DispatchSourceSignal?
     private let settings = AppSettings.shared
+    private let shortcutRuntime = ShortcutRuntimeState.shared
     private var cancellables = Set<AnyCancellable>()
 
     private static let didShowWelcomeKey = "app.didShowWelcome"
@@ -93,9 +94,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .sink { mode in NSApp.appearance = mode.nsAppearance }
             .store(in: &cancellables)
 
+        // アクセシビリティ許可が設定画面等で有効になった瞬間にキーの見張りを始める
+        PermissionModel.shared.$accessibilityGranted
+            .dropFirst()
+            .filter { $0 }
+            .sink { [weak self] _ in self?.keyTap.start() }
+            .store(in: &cancellables)
+
         // ショートカットを変えたら登録し直す。記録している間はすべて止めておく
         settings.$shortcuts.dropFirst().map { _ in () }
-            .merge(with: settings.$recordingAction.dropFirst().map { _ in () })
+            .merge(with: shortcutRuntime.$recordingAction.map { $0 != nil }.removeDuplicates().dropFirst().map { _ in () })
             .receive(on: DispatchQueue.main)
             .sink { [weak self] in self?.registerHotKeys() }
             .store(in: &cancellables)
@@ -130,6 +138,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// 終了するとき（再起動・ログアウトも）、浮かせている画像を書き終えるまで待って保存する
     func applicationWillTerminate(_ notification: Notification) {
+        keyTap.stop()
         // 動き始める前（前の Pinshot を待っている間）に終わるときは、保存しない（読み込む前の空の状態で上書きしないように）
         guard isStarted else { return }
         PinManager.shared.saveSession(wait: true)
@@ -139,8 +148,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func registerHotKeys() {
         // 先に古い登録をすべて外す（同じキーのまま登録し直すこともあるため）
+        hotKeys.values.forEach { $0.unregister() }
         hotKeys.removeAll()
-        let recording = settings.isRecordingShortcut
+        let recording = shortcutRuntime.isRecordingShortcut
         var unavailable: Set<ShortcutAction> = []
 
         for action in ShortcutAction.allCases {
@@ -157,8 +167,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // メニューを開いている間の見張りにも、同じショートカットを渡す（記録中・ほかのアプリが使っているものは除く）
         keyTap.shortcuts = recording ? [:] : settings.shortcuts.filter { hotKeys[$0.key] != nil }
         // 登録できなかったものは、設定のショートカットの画面でも知らせる
-        if !recording, settings.unavailableShortcuts != unavailable {
-            settings.unavailableShortcuts = unavailable
+        if !recording, shortcutRuntime.unavailableShortcuts != unavailable {
+            shortcutRuntime.unavailableShortcuts = unavailable
         }
     }
 
@@ -167,7 +177,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func performFromShortcut(_ action: ShortcutAction) {
         // HotKey とキーの見張りの両方から届いたときは、1 回だけ行う
         let now = Date()
-        if let last = lastShortcutTimes[action], now.timeIntervalSince(last) < 0.5 { return }
+        if let last = lastShortcutTimes[action], now.timeIntervalSince(last) < 0.1 { return }
         lastShortcutTimes[action] = now
         // 撮る操作は、メニューを開いたまま画面を撮り、撮り終えてからメニューを閉じる（開いたメニューも写るように）
         guard OpenMenus.isAnyOpen, !ShortcutAction.screenActions.contains(action) else {

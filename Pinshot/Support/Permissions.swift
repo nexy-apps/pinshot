@@ -46,7 +46,7 @@ enum ScreenPermission {
 
 /// システム設定の「プライバシーとセキュリティ」のページ
 @MainActor
-enum PrivacySettings {
+private enum PrivacySettings {
     /// pane（Privacy_ScreenCapture・Privacy_Accessibility など）のページを開く
     static func open(_ pane: String) {
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)") {
@@ -64,7 +64,8 @@ enum AccessibilityPermission {
 
     /// 許可を求めるダイアログを出し、システム設定のページを開く
     static func request() {
-        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
+        // C ヘッダの kAXTrustedCheckOptionPrompt に const がなく Strict Concurrency 警告になるため、同値の文字列キーを使う
+        let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
         _ = AXIsProcessTrustedWithOptions(options)
         PrivacySettings.open("Privacy_Accessibility")
     }

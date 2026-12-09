@@ -5,7 +5,9 @@ import AppKit
 final class PinBackdropView: NSView {
     weak var controller: PinController?
     /// 中に置く画像（キャンバス）
-    weak var content: NSView?
+    weak var content: NSView? {
+        didSet { content?.wantsLayer = true }
+    }
 
     /// 付ける背景（nil なら付けない）
     var decoration: ExportDecoration? {
@@ -36,7 +38,6 @@ final class PinBackdropView: NSView {
         super.layout()
         guard let content else { return }
         content.frame = bounds.insetBy(dx: inset, dy: inset)
-        content.wantsLayer = true
         // 背景を付けるときは、書き出しと同じく画像の角を丸める
         let radius = decoration?.cornerRadius(for: content.frame, scale: zoom) ?? 0
         content.layer?.cornerRadius = radius
@@ -79,10 +80,18 @@ final class PinBackdropView: NSView {
 
     /// ツールバーのつまみで画像を動かしている間は、つかんだ手のままにする
     private func backdropCursor(at point: NSPoint) -> NSCursor? {
+        if edgeResize != nil { return nil }
         if controller?.isMovingWithToolbarHandle == true { return HoverRole.movable.draggingCursor }
         // 重なったツールバー・操作バーの上では、そちらのボタンがカーソルを決める
         guard isWindowFrontmostUnderMouse else { return nil }
         return cursor(at: point)
+    }
+
+    /// ドラッグ移動・リサイズ終了後に、余白上にあるカーソルを復元する
+    func updateCursorIfOutsideContent() {
+        guard let window else { return }
+        let point = convert(window.mouseLocationOutsideOfEventStream, from: nil)
+        backdropCursor(at: point)?.set()
     }
 
     override func mouseDown(with event: NSEvent) {
@@ -97,9 +106,7 @@ final class PinBackdropView: NSView {
             controller?.setEditing(true)
             return
         }
-        HoverRole.movable.draggingCursor.set()
-        window?.performDrag(with: event)
-        controller?.windowDidFinishMoving()
+        controller?.dragWindow(with: event)
     }
 
     override func mouseDragged(with event: NSEvent) {
@@ -108,7 +115,13 @@ final class PinBackdropView: NSView {
     }
 
     override func mouseUp(with event: NSEvent) {
+        guard edgeResize != nil else { return }
         edgeResize = nil
+        if let cursor = backdropCursor(at: convert(event.locationInWindow, from: nil)) {
+            cursor.set()
+        } else {
+            controller?.canvas.updateCursor()
+        }
     }
 
     override func scrollWheel(with event: NSEvent) {

@@ -150,6 +150,6 @@ enum UploadStatus {
 
     /// 出す文（割合が分かっていれば「Gyazo に上げています… 45%」のように添える）
     var displayText: String {
-        progress.map { "\(text) \(Int(($0 * 100).rounded()))%" } ?? text
+        progress.map { "\(text) \(min(max($0, 0), 1).percentText)" } ?? text
     }
 }

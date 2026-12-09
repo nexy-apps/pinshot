@@ -74,7 +74,7 @@ struct CalloutShape: Shape {
         let r = min(corner, body.height / 2, body.width / 2)
         var path = Path()
         path.move(to: CGPoint(x: body.minX + r, y: body.minY))
-        if let notchX {
+        if let notchX, body.width >= r * 2 + notch.width {
             // 角の丸みにかからない範囲に収める
             let half = notch.width / 2
             let x = min(max(rect.minX + notchX, body.minX + r + half), body.maxX - r - half)
@@ -117,22 +117,21 @@ struct FlowLayout: Layout {
         // 測ったときと同じ幅で行を分ける（違う幅で分けると、行の数が変わってはみ出すことがある）
         for row in arrange(subviews, maxWidth: proposal.width ?? bounds.width) {
             var x = bounds.minX
-            for index in row.indices {
-                let size = subviews[index].sizeThatFits(.unspecified)
+            for item in row.items {
                 // 行の中では、上下の真ん中にそろえる
-                subviews[index].place(
-                    at: CGPoint(x: x, y: y + (row.height - size.height) / 2),
+                subviews[item.index].place(
+                    at: CGPoint(x: x, y: y + (row.height - item.size.height) / 2),
                     anchor: .topLeading,
-                    proposal: ProposedViewSize(size)
+                    proposal: ProposedViewSize(item.size)
                 )
-                x += size.width + spacing
+                x += item.size.width + spacing
             }
             y += row.height + lineSpacing
         }
     }
 
     private struct Row {
-        var indices: [Int] = []
+        var items: [(index: Int, size: CGSize)] = []
         var width: CGFloat = 0
         var height: CGFloat = 0
     }
@@ -142,28 +141,17 @@ struct FlowLayout: Layout {
         var current = Row()
         for index in subviews.indices {
             let size = subviews[index].sizeThatFits(.unspecified)
-            let added = current.indices.isEmpty ? size.width : current.width + spacing + size.width
-            if !current.indices.isEmpty, added > maxWidth {
+            let added = current.items.isEmpty ? size.width : current.width + spacing + size.width
+            if !current.items.isEmpty, added > maxWidth {
                 rows.append(current)
                 current = Row()
             }
-            current.width = current.indices.isEmpty ? size.width : current.width + spacing + size.width
+            current.width = current.items.isEmpty ? size.width : current.width + spacing + size.width
             current.height = max(current.height, size.height)
-            current.indices.append(index)
+            current.items.append((index, size))
         }
-        if !current.indices.isEmpty { rows.append(current) }
+        if !current.items.isEmpty { rows.append(current) }
         return rows
-    }
-}
-
-/// ボタンの並び
-struct ToolbarSection<Content: View>: View {
-    @ViewBuilder var content: Content
-
-    var body: some View {
-        HStack(spacing: ToolbarMetrics.itemSpacing) {
-            content
-        }
     }
 }
 
@@ -205,6 +193,61 @@ struct SegmentedGroup<Content: View>: View {
         }
         .padding(2)
         .background(RoundedRectangle(cornerRadius: ToolbarMetrics.groupCorner).fill(ToolbarMetrics.groupFill))
+    }
+}
+
+/// OptionSection + SegmentedGroup の定型パターン
+struct SegmentedOptionSection<Options: RandomAccessCollection, Label: View>: View where Options.Element: Hashable {
+    let title: LocalizedStringResource
+    let options: Options
+    let selection: Options.Element
+    let hint: (Options.Element) -> LocalizedStringResource
+    let select: @MainActor (Options.Element) -> Void
+    @ViewBuilder let label: (Options.Element) -> Label
+
+    var body: some View {
+        OptionSection(label: title) {
+            SegmentedGroup {
+                ForEach(options, id: \.self) { option in
+                    SegmentButton(hint: hint(option), isSelected: selection == option) {
+                        select(option)
+                    } label: {
+                        label(option)
+                    }
+                }
+            }
+        }
+    }
+}
+
+extension SegmentedOptionSection where Label == SegmentTextLabel {
+    /// LocalizedStringResource（と任意シンボル）の選択肢
+    init(
+        _ title: LocalizedStringResource,
+        options: Options,
+        selection: Options.Element,
+        symbol: ((Options.Element) -> String)? = nil,
+        text: @escaping (Options.Element) -> LocalizedStringResource,
+        hint: @escaping (Options.Element) -> LocalizedStringResource,
+        select: @escaping @MainActor (Options.Element) -> Void
+    ) {
+        self.init(title: title, options: options, selection: selection, hint: hint, select: select) { option in
+            SegmentTextLabel(symbol: symbol?(option), text: Text(text(option)))
+        }
+    }
+
+    /// 訳さずにそのまま出す String の選択肢（記号・数値表記など）
+    init(
+        _ title: LocalizedStringResource,
+        options: Options,
+        selection: Options.Element,
+        verbatim: @escaping (Options.Element) -> String,
+        hint: @escaping (Options.Element) -> LocalizedStringResource,
+        select: @escaping @MainActor (Options.Element) -> Void
+    ) {
+        self.init(title: title, options: options, selection: selection, hint: hint, select: select) { option in
+            SegmentTextLabel(symbol: nil, text: Text(verbatim: verbatim(option)))
+        }
     }
 }
 

@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 
 /// 録画の一覧（履歴のウィンドウの「録画」）の選択と操作。
 /// 選び方は、ほかの一覧と同じ（クリック・⌘ + クリック・shift + クリック・⌘A・矢印キー）。
@@ -12,15 +13,25 @@ final class RecordingHistoryViewModel: ObservableObject, HistoryListModel {
     @Published var hovered: UUID?
     /// GIF を作って保存している録画（作っている間は、同じ録画でもう一度押せない）
     @Published private(set) var exporting: Set<UUID> = []
-    /// 読み込んだ縮小画像と長さ（1 本につき 1 回読む）
+    /// 読み込んだ縮小画像と長さ（1 本につき 1 回読む。削除された録画の分は掃除する）
     @Published private var thumbnails: [UUID: NSImage] = [:]
     @Published private var durations: [UUID: TimeInterval] = [:]
     private var loading: Set<UUID> = []
+    private var entriesObserver: AnyCancellable?
     let notice: HistoryNotice
 
     init(store: RecordingStore, notice: HistoryNotice) {
         self.store = store
         self.notice = notice
+        entriesObserver = store.$entries.sink { [weak self] entries in
+            self?.pruneCachedMetadata(keeping: Set(entries.map(\.id)))
+        }
+    }
+
+    /// 一覧から外れた録画の縮小画像・長さを手放す
+    private func pruneCachedMetadata(keeping ids: Set<UUID>) {
+        thumbnails = thumbnails.filter { ids.contains($0.key) }
+        durations = durations.filter { ids.contains($0.key) }
     }
 
     var listedEntries: [RecordingHistoryEntry] { store.entries }
@@ -49,10 +60,11 @@ final class RecordingHistoryViewModel: ObservableObject, HistoryListModel {
         guard thumbnails[entry.id] == nil, !loading.contains(entry.id) else { return }
         loading.insert(entry.id)
         Task {
-            async let frame = GIFExporter.firstFrame(of: entry.url)
+            async let frame = GIFExporter.firstFrame(of: entry.url, maxSide: 480)
             async let info = RecordingActions.info(of: entry.url)
             let (image, details) = await (frame, info)
             loading.remove(entry.id)
+            guard store.entries.contains(where: { $0.id == entry.id }) else { return }
             if let image { thumbnails[entry.id] = NSImage(cgImage: image, size: .zero) }
             if let details { durations[entry.id] = details.duration }
         }
@@ -124,7 +136,19 @@ final class RecordingHistoryViewModel: ObservableObject, HistoryListModel {
         RecordingActions.saveGIF(
             entry.url,
             progress: gifProgress,
-            finished: { [weak self] in self?.finishMakingGIF(entry, message: String(localized: "GIF を作りました")) },
+            finished: { [weak self] succeeded in
+                guard let self else { return }
+                if succeeded {
+                    if AppSettings.shared.saveMode == .ask {
+                        self.finishMakingGIF(entry, message: String(localized: "GIF を作りました"))
+                    } else {
+                        self.exporting.remove(entry.id)
+                    }
+                } else {
+                    self.exporting.remove(entry.id)
+                    self.notice.clear()
+                }
+            },
             onSaved: { [weak self] in self?.notice.show(String(localized: "GIF を保存しました")) }
         )
     }

@@ -149,6 +149,23 @@ final class AnnotationDocumentTests: XCTestCase {
         XCTAssertEqual(document.annotations.first?.bounds.minX ?? 0, rect.bounds.minX + 5, accuracy: 0.001)
     }
 
+    func testUpdateWithDifferentSelectionSetIsNotCoalesced() {
+        var document = AnnotationDocument(imageSize: imageSize)
+        let a = rectangle(10)
+        let b = rectangle(100)
+        document.add(a)
+        document.add(b)
+        let start = Date()
+
+        XCTAssertTrue(document.update(ids: [a.id], now: start, recolor(.yellow)))
+        XCTAssertTrue(document.update(ids: [a.id, b.id], now: start.addingTimeInterval(0.2), recolor(.green)))
+
+        // 1 回目の元に戻すでは [a, b] を緑にした変更だけを戻し、a の黄色は残る
+        XCTAssertTrue(document.undo())
+        XCTAssertEqual(document.annotations[0].color, .yellow)
+        XCTAssertEqual(document.annotations[1].color, .red)
+    }
+
     func testUpdateWithoutChangesIsNotRecorded() {
         var document = AnnotationDocument(imageSize: imageSize)
         let rect = rectangle()

@@ -20,37 +20,32 @@ extension EditorToolbar {
             }
         }
         if shown {
-            OptionSection(label: "色") {
-                SegmentedGroup {
-                    ForEach(ExportBackground.allCases) { background in
-                        SegmentButton(
-                            hint: "背景の色：\(background.label)",
-                            isSelected: decoration.background == background
-                        ) {
-                            state.updateBackdrop { $0.background = background }
-                        } label: {
-                            Image(nsImage: background.swatchImage(diameter: 12))
-                        }
-                    }
-                }
+            SegmentedOptionSection(
+                title: "色",
+                options: ExportBackground.allCases,
+                selection: decoration.background,
+                hint: { "背景の色：\($0.label)" },
+                select: { background in state.updateBackdrop { $0.background = background } }
+            ) { background in
+                Image(nsImage: background.swatchImage(diameter: 12))
             }
-            OptionSection(label: "余白") {
-                SegmentedGroup {
-                    ForEach(ExportPadding.allCases) { padding in
-                        SegmentButton(verbatim: padding.label, hint: "背景の余白：\(padding.label)", isSelected: decoration.padding == padding) {
-                            state.updateBackdrop { $0.padding = padding }
-                        }
-                    }
-                }
+            SegmentedOptionSection(
+                "余白",
+                options: ExportPadding.allCases,
+                selection: decoration.padding,
+                verbatim: \.label,
+                hint: { "背景の余白：\($0.label)" }
+            ) { padding in
+                state.updateBackdrop { $0.padding = padding }
             }
-            OptionSection(label: "角") {
-                SegmentedGroup {
-                    ForEach(ExportCorner.allCases) { corner in
-                        SegmentButton(verbatim: corner.label, hint: "画像の角の丸み：\(corner.label)", isSelected: decoration.corner == corner) {
-                            state.updateBackdrop { $0.corner = corner }
-                        }
-                    }
-                }
+            SegmentedOptionSection(
+                "角",
+                options: ExportCorner.allCases,
+                selection: decoration.corner,
+                verbatim: \.label,
+                hint: { "画像の角の丸み：\($0.label)" }
+            ) { corner in
+                state.updateBackdrop { $0.corner = corner }
             }
             OptionSection(label: "影") {
                 SegmentedGroup {
@@ -64,7 +59,7 @@ extension EditorToolbar {
             }
         }
         // いまの背景（付けない・付ける・見た目）を、これから浮かせる画像の初期設定にする（設定の画面には背景の項目を置かない）
-        let current = currentBackdrop
+        let current = state.backdropDecoration
         let isDefault = settings.exportDecoration == current
         OptionSection(label: "初期設定") {
             SegmentButton(
@@ -78,13 +73,6 @@ extension EditorToolbar {
         }
     }
 
-    /// この画像のいまの背景（付けているかも含めて）
-    private var currentBackdrop: ExportDecoration {
-        var decoration = state.backdropDecoration
-        decoration.isEnabled = state.backdropShown
-        return decoration
-    }
-
     /// いまのツール（入力中の文字・選んだ書き込み）のオプション
     @ViewBuilder
     var toolSections: some View {
@@ -92,15 +80,13 @@ extension EditorToolbar {
         switch tool {
         case .rectangle:
             lineWidthSection(for: tool)
-            OptionSection(label: "角") {
-                SegmentedGroup {
-                    ForEach(CornerStyle.allCases) { corner in
-                        SegmentButton(text: corner.label, hint: "四角の角の丸み：\(corner.label)", isSelected: state.rectangleStyle.corner == corner) {
-                            state.rectangleStyle.corner = corner
-                        }
-                    }
-                }
-            }
+            SegmentedOptionSection(
+                "角",
+                options: CornerStyle.allCases,
+                selection: state.rectangleStyle.corner,
+                text: \.label,
+                hint: { "四角の角の丸み：\($0.label)" }
+            ) { state.rectangleStyle.corner = $0 }
             fillSection(selection: state.rectangleStyle.fill) { state.rectangleStyle.fill = $0 }
             opacitySection
 
@@ -122,24 +108,21 @@ extension EditorToolbar {
                 }
             }
             if state.arrowStyle.hasHeads {
-                OptionSection(label: "形") {
-                    SegmentedGroup {
-                        ForEach(ArrowHeadShape.allCases) { shape in
-                            SegmentButton(symbol: shape.symbolName, text: shape.label, hint: "矢じりの形：\(shape.label)", isSelected: state.arrowStyle.shape == shape) {
-                                state.arrowStyle.shape = shape
-                            }
-                        }
-                    }
-                }
-                OptionSection(label: "矢じりの大きさ") {
-                    SegmentedGroup {
-                        ForEach(ArrowHead.allCases) { head in
-                            SegmentButton(text: head.label, hint: "矢じりの大きさ：\(head.label)", isSelected: state.arrowStyle.head == head) {
-                                state.arrowStyle.head = head
-                            }
-                        }
-                    }
-                }
+                SegmentedOptionSection(
+                    "形",
+                    options: ArrowHeadShape.allCases,
+                    selection: state.arrowStyle.shape,
+                    symbol: \.symbolName,
+                    text: \.label,
+                    hint: { "矢じりの形：\($0.label)" }
+                ) { state.arrowStyle.shape = $0 }
+                SegmentedOptionSection(
+                    "矢じりの大きさ",
+                    options: ArrowHead.allCases,
+                    selection: state.arrowStyle.head,
+                    text: \.label,
+                    hint: { "矢じりの大きさ：\($0.label)" }
+                ) { state.arrowStyle.head = $0 }
             }
             opacitySection
 
@@ -148,36 +131,31 @@ extension EditorToolbar {
             opacitySection
 
         case .textMark:
-            OptionSection(label: "種類") {
-                SegmentedGroup {
-                    ForEach(TextMarkKind.allCases) { kind in
-                        SegmentButton(symbol: kind.symbolName, text: kind.label, hint: "文字マーカーの種類：\(kind.label)", isSelected: state.textMarkStyle.kind == kind) {
-                            state.textMarkStyle.kind = kind
-                        }
-                    }
-                }
-            }
+            SegmentedOptionSection(
+                "種類",
+                options: TextMarkKind.allCases,
+                selection: state.textMarkStyle.kind,
+                symbol: \.symbolName,
+                text: \.label,
+                hint: { "文字マーカーの種類：\($0.label)" }
+            ) { state.textMarkStyle.kind = $0 }
             switch state.textMarkStyle.kind {
             case .highlight, .box:
-                OptionSection(label: "余白") {
-                    SegmentedGroup {
-                        ForEach(TextMarkPadding.allCases) { padding in
-                            SegmentButton(text: padding.label, hint: "文字からの余白：\(padding.label)（選んでいる文字マーカーにも反映）", isSelected: state.textMarkStyle.padding == padding) {
-                                state.textMarkStyle.padding = padding
-                            }
-                        }
-                    }
-                }
+                SegmentedOptionSection(
+                    "余白",
+                    options: TextMarkPadding.allCases,
+                    selection: state.textMarkStyle.padding,
+                    text: \.label,
+                    hint: { "文字からの余白：\($0.label)（選んでいる文字マーカーにも反映）" }
+                ) { state.textMarkStyle.padding = $0 }
             case .underline, .strikethrough:
-                OptionSection(label: "線の位置") {
-                    SegmentedGroup {
-                        ForEach(TextMarkLinePosition.allCases) { position in
-                            SegmentButton(text: position.label, hint: "線の位置：\(position.label)（この画像のすべての文字マーカーをそろえる）", isSelected: state.textMarkStyle.linePosition == position) {
-                                actions.setTextMarkLinePosition(position)
-                            }
-                        }
-                    }
-                }
+                SegmentedOptionSection(
+                    "線の位置",
+                    options: TextMarkLinePosition.allCases,
+                    selection: state.textMarkStyle.linePosition,
+                    text: \.label,
+                    hint: { "線の位置：\($0.label)（この画像のすべての文字マーカーをそろえる）" }
+                ) { actions.setTextMarkLinePosition($0) }
             }
             if state.textMarkStyle.kind.usesLineWidth {
                 lineWidthSection(for: tool)
@@ -185,24 +163,21 @@ extension EditorToolbar {
             opacitySection
 
         case .counter:
-            OptionSection(label: "大きさ") {
-                SegmentedGroup {
-                    ForEach(CounterSize.allCases) { size in
-                        SegmentButton(text: size.label, hint: "番号の大きさ：\(size.label)", isSelected: state.counterSize == size) {
-                            state.counterSize = size
-                        }
-                    }
-                }
-            }
-            OptionSection(label: "デザイン") {
-                SegmentedGroup {
-                    ForEach(CounterDesign.allCases) { design in
-                        SegmentButton(symbol: design.symbolName, text: design.label, hint: "番号のデザイン：\(design.label)", isSelected: state.counterStyle.design == design) {
-                            state.counterStyle.design = design
-                        }
-                    }
-                }
-            }
+            SegmentedOptionSection(
+                "大きさ",
+                options: CounterSize.allCases,
+                selection: state.counterSize,
+                text: \.label,
+                hint: { "番号の大きさ：\($0.label)" }
+            ) { state.counterSize = $0 }
+            SegmentedOptionSection(
+                "デザイン",
+                options: CounterDesign.allCases,
+                selection: state.counterStyle.design,
+                symbol: \.symbolName,
+                text: \.label,
+                hint: { "番号のデザイン：\($0.label)" }
+            ) { state.counterStyle.design = $0 }
             OptionSection(label: "表記") {
                 SegmentedGroup {
                     ForEach(CounterFormat.allCases) { format in
@@ -235,25 +210,21 @@ extension EditorToolbar {
                     state.textStyle.fontFamily = family
                 }
             }
-            OptionSection(label: "縁取り") {
-                SegmentedGroup {
-                    ForEach(TextDecoration.allCases) { decoration in
-                        SegmentButton(text: decoration.label, hint: "文字の縁取り：\(decoration.label)", isSelected: state.textStyle.decoration == decoration) {
-                            state.textStyle.decoration = decoration
-                        }
-                    }
-                }
-            }
+            SegmentedOptionSection(
+                "縁取り",
+                options: TextDecoration.allCases,
+                selection: state.textStyle.decoration,
+                text: \.label,
+                hint: { "文字の縁取り：\($0.label)" }
+            ) { state.textStyle.decoration = $0 }
             if state.textStyle.decoration == .whiteOutline || state.textStyle.decoration == .blackOutline {
-                OptionSection(label: "縁取りの太さ") {
-                    SegmentedGroup {
-                        ForEach(OutlineWeight.allCases) { weight in
-                            SegmentButton(text: weight.label, hint: "文字の縁取りの太さ：\(weight.label)", isSelected: state.textStyle.outline == weight) {
-                                state.textStyle.outline = weight
-                            }
-                        }
-                    }
-                }
+                SegmentedOptionSection(
+                    "縁取りの太さ",
+                    options: OutlineWeight.allCases,
+                    selection: state.textStyle.outline,
+                    text: \.label,
+                    hint: { "文字の縁取りの太さ：\($0.label)" }
+                ) { state.textStyle.outline = $0 }
             }
             OptionSection(label: "マーカー") {
                 SegmentedGroup {
@@ -268,19 +239,14 @@ extension EditorToolbar {
                 }
             }
             if state.textStyle.marker != nil {
-                OptionSection(label: "マーカーの色") {
-                    SegmentedGroup {
-                        ForEach(RGBAColor.palette, id: \.self) { color in
-                            SegmentButton(hint: "マーカーの色", isSelected: state.textStyle.resolvedMarkerColor == color) {
-                                state.textStyle.markerColor = color
-                            } label: {
-                                Circle()
-                                    .fill(Color(nsColor: color.nsColor))
-                                    .frame(width: 12, height: 12)
-                                    .overlay(Circle().strokeBorder(Color.primary.opacity(0.25)))
-                            }
-                        }
-                    }
+                SegmentedOptionSection(
+                    title: "マーカーの色",
+                    options: RGBAColor.palette,
+                    selection: state.textStyle.resolvedMarkerColor,
+                    hint: { _ in "マーカーの色" },
+                    select: { state.textStyle.markerColor = $0 }
+                ) { color in
+                    ColorSwatchView(color: color, size: 12)
                 }
             }
             opacitySection
@@ -314,16 +280,15 @@ extension EditorToolbar {
     }
 
     /// 塗り（四角・楕円）
-    private func fillSection(selection: FillStyle, set: @escaping (FillStyle) -> Void) -> some View {
-        OptionSection(label: "塗り") {
-            SegmentedGroup {
-                ForEach(FillStyle.allCases) { fill in
-                    SegmentButton(text: fill.label, hint: "塗り：\(fill.label)", isSelected: selection == fill) {
-                        set(fill)
-                    }
-                }
-            }
-        }
+    private func fillSection(selection: FillStyle, set: @escaping @MainActor (FillStyle) -> Void) -> some View {
+        SegmentedOptionSection(
+            "塗り",
+            options: FillStyle.allCases,
+            selection: selection,
+            text: \.label,
+            hint: { "塗り：\($0.label)" },
+            select: set
+        )
     }
 
     /// 書き込みの不透明度（選んでいる書き込みにも反映）

@@ -25,6 +25,9 @@ final class RecordingController {
         didSet { if isActive != oldValue { onStateChange?(isActive) } }
     }
     private var isStopping = false
+    /// 録画開始の非同期処理と世代番号（停止・やり直し後に古いタスクが再開しないように）
+    private var sessionID: UInt64 = 0
+    private var startTask: Task<Void, Never>?
 
     var isRecording: Bool { isActive }
 
@@ -42,6 +45,8 @@ final class RecordingController {
         guard rect.width >= 8, rect.height >= 8 else { return }
         isActive = true
         isStopping = false
+        sessionID &+= 1
+        let currentSession = sessionID
         self.screen = screen
         self.rect = rect
         model.elapsed = 0
@@ -52,18 +57,22 @@ final class RecordingController {
         showBorder()
         showPanel()
 
-        Task { @MainActor in
+        startTask?.cancel()
+        startTask = Task { @MainActor [weak self] in
+            guard let self else { return }
             do {
                 // マイクを使うときは、許可を確かめる（使えなければ、マイクなしで録るか聞く）
-                guard let audio = await resolveAudio(model.audio) else {
-                    cancel()
+                guard let audio = await self.resolveAudio(self.model.audio) else {
+                    if self.sessionID == currentSession { self.cancel() }
                     return
                 }
-                model.audio = audio
+                guard self.sessionID == currentSession, self.isActive, !self.isStopping else { return }
+                self.model.audio = audio
                 // 枠と操作パネルは写さない（浮かせた画像などは写す）
                 let content = try await ScreenCapturer.shareableContent()
+                guard self.sessionID == currentSession, self.isActive, !self.isStopping else { return }
                 guard let display = content.display(for: screen) else { throw ScreenRecorder.RecorderError.cannotWrite }
-                let mine = Set([border, panel].compactMap { $0.map { CGWindowID($0.windowNumber) } })
+                let mine = Set([self.border, self.panel].compactMap { $0.map { CGWindowID($0.windowNumber) } })
                 let filter = ScreenCapturer.displayFilter(display, content: content, excluding: mine)
                 let size = RecordingRules.pixelSize(points: rect.size, scale: screen.backingScaleFactor)
                 let recorder = try ScreenRecorder(
@@ -79,14 +88,20 @@ final class RecordingController {
                     Task { @MainActor in RecordingController.shared.fail(error) }
                 }
                 // 準備している間に止めた・やめたとき
-                guard isActive, !isStopping else { return }
+                guard self.sessionID == currentSession, self.isActive, !self.isStopping else { return }
                 self.recorder = recorder
                 try await recorder.start()
-                startedAt = Date()
-                model.isReady = true
-                startTicker()
+                // start() 待機中に止められた場合は直ちに片付け、タイマーを動かさない
+                guard self.sessionID == currentSession, self.isActive, !self.isStopping else {
+                    await recorder.cancel()
+                    return
+                }
+                self.startedAt = Date()
+                self.model.isReady = true
+                self.startTicker()
             } catch {
-                fail(error)
+                guard self.sessionID == currentSession else { return }
+                self.fail(error)
             }
         }
     }
@@ -96,7 +111,7 @@ final class RecordingController {
         guard audio.capturesMicrophone else { return audio }
         let problem: (message: String, detail: String)
         if !MicrophoneCapture.isAvailable {
-            problem = (String(localized: "マイクが見つかりません"), String(localized: "マイクの音を入れるには、マイクをつないでから録画し直してください。"))
+            problem = (String(localized: "マイクが見つかりませんでした"), String(localized: "マイクの音を入れるには、マイクをつないでから録画し直してください。"))
         } else if await MicrophonePermission.requestIfNeeded() {
             return audio
         } else {
@@ -164,6 +179,9 @@ final class RecordingController {
 
     /// 枠と操作パネルを片付けて、録画していない状態に戻す
     private func finish() {
+        sessionID &+= 1
+        startTask?.cancel()
+        startTask = nil
         ticker?.invalidate()
         ticker = nil
         border?.orderOut(nil)
@@ -230,8 +248,7 @@ final class RecordingPanelModel: ObservableObject {
     var cancel: () -> Void = {}
 }
 
-/// 録画中の操作パネル（● 経過時間・停止・やめる）
-/// 録画中の操作パネルの中身（README の画像を作るプログラムも使う）
+/// 録画中の操作パネルの中身（● 経過時間・停止・やめる。README の画像を作るプログラムも使う）
 struct RecordingPanelView: View {
     @ObservedObject var model: RecordingPanelModel
 

@@ -12,24 +12,18 @@ struct UploadHistoryView: View {
     private var layout: HistoryLayout { settings.uploadHistoryLayout }
 
     var body: some View {
-        if history.entries.isEmpty {
-            HistoryEmptyState(
-                symbol: "link",
-                title: "まだ上げたものはありません",
-                message: "浮かせた画像の右クリック（か操作バーの「…」）の「アップロードしてリンクをコピー」（⌘U）で上げると、ここに並びます。上げる先は、設定の「共有」で選びます。"
-            )
-        } else {
-            VStack(spacing: 0) {
-                ScrollView {
-                    content
-                        .padding(.horizontal, 18)
-                        .padding(.bottom, 18)
-                }
-                // 何もない所を押したら、選ぶのをやめる
-                .background(Color.clear.contentShape(Rectangle()).onTapGesture { model.clearSelection() })
-                Divider()
-                footer
+        VStack(spacing: 0) {
+            if history.entries.isEmpty {
+                HistoryEmptyState(
+                    symbol: "link",
+                    title: "まだ上げたものはありません",
+                    message: "浮かせた画像の右クリック（か操作バーの「…」）の「アップロードしてリンクをコピー」（⌘U）で上げると、ここに並びます。上げる先は、設定の「共有」で選びます。"
+                )
+            } else {
+                HistoryScrollContainer(onClearSelection: model.clearSelection) { content }
             }
+            Divider()
+            footer
         }
     }
 
@@ -54,8 +48,8 @@ struct UploadHistoryView: View {
         return HistoryFooter(
             selectedCount: selected.count,
             unit: .item,
-            summary: HistoryCountUnit.item.countText(history.entries.count),
-            hint: "クリックで選ぶ（⌘・shift で複数）・ダブルクリックでブラウザで開く",
+            summary: history.entries.isEmpty ? nil : HistoryCountUnit.item.countText(history.entries.count),
+            hint: "ダブルクリックでブラウザで開く・⌘ / shift + クリックで複数選ぶ",
             removeAll: { model.remove(history.entries) },
             clearSelection: { model.clearSelection() }
         ) {
@@ -192,28 +186,33 @@ private struct UploadItemInteractions: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .contentShape(Rectangle())
-            .trackingHover($model.hovered, id: entry.id)
-            .onTapGesture(count: 2) { model.openInBrowser(model.targets(for: entry)) }
-            .simultaneousGesture(TapGesture().onEnded { model.click(entry, modifiers: NSEvent.modifierFlags) })
-            .contextMenu { menuItems(model.targets(for: entry)) }
-            .hoverRole()
+            .historyItemInteractions(
+                id: entry.id,
+                hovered: $model.hovered,
+                onSelect: { model.click(entry, modifiers: $0) },
+                onDoubleClick: { model.openInBrowser(model.targets(for: entry)) }
+            ) {
+                menuItems(model.targets(for: entry))
+            }
     }
 
     /// 右クリック（選んでいれば、選んでいるものすべてに）
     @ViewBuilder
     private func menuItems(_ targets: [UploadHistoryEntry]) -> some View {
-        let suffix = targets.count > 1 ? String(localized: "（\(targets.count) 件）") : ""
+        let count = targets.count
         ForEach(ShareLinkFormat.allCases) { format in
-            Button("\(String(localized: format.label))をコピー\(suffix)") { model.copyLinks(targets, format: format) }
-                .disabled(format != .page && targets.allSatisfy { $0.link.directURL == nil })
+            let label = String(localized: format.label)
+            Button(count > 1 ? String(localized: "\(label)をコピー（\(count) 件）") : String(localized: "\(label)をコピー")) {
+                model.copyLinks(targets, format: format)
+            }
+            .disabled(format != .page && targets.allSatisfy { $0.link.directURL == nil })
         }
         Divider()
-        Button("ブラウザで開く\(suffix)") { model.openInBrowser(targets) }
+        Button(count > 1 ? String(localized: "ブラウザで開く（\(count) 件）") : String(localized: "ブラウザで開く")) { model.openInBrowser(targets) }
         if model.hasLocalFile(targets) {
             Button("元の録画を Finder で表示") { model.revealInFinder(targets) }
         }
         Divider()
-        Button("削除…\(suffix)", role: .destructive) { model.remove(targets) }
+        Button(count > 1 ? String(localized: "削除（\(count) 件）…") : String(localized: "削除…"), role: .destructive) { model.remove(targets) }
     }
 }

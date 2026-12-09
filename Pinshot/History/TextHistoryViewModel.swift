@@ -51,7 +51,6 @@ final class TextHistoryViewModel: ObservableObject, HistoryListModel {
     /// 探す文字を空にして、その 1 件だけを選ぶ（吹き出しの「履歴で見る」から）
     func reveal(_ id: UUID) {
         query = ""
-        clearSelection()
         selectOnly(id)
     }
 

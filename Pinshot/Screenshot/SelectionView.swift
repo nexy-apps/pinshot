@@ -130,12 +130,7 @@ final class SelectionView: NSView {
 
     var selectionRect: NSRect? {
         guard options.selectsRegion, let start, let current else { return nil }
-        return NSRect(
-            x: min(start.x, current.x),
-            y: min(start.y, current.y),
-            width: abs(start.x - current.x),
-            height: abs(start.y - current.y)
-        )
+        return CGRect(corner: start, current)
     }
 
     /// 明るく抜く範囲
@@ -180,7 +175,8 @@ final class SelectionView: NSView {
         var rects: [NSRect] = []
         if let rect = highlightRect {
             rects.append(rect.insetBy(dx: -4, dy: -4))
-            if !isSimple || mode == .record, let label = highlightLabel {
+            let showsLabel = !(isSimple && selectionRect != nil) && (!isSimple || mode == .record)
+            if showsLabel, let label = highlightLabel {
                 rects.append(labelRect(label, for: rect).insetBy(dx: -2, dy: -2))
             }
         }
@@ -231,8 +227,10 @@ final class SelectionView: NSView {
     override func mouseDown(with event: NSEvent) {
         let point = clamped(convert(event.locationInWindow, from: nil))
         pointer = point
-        // クリックで選ぶウィンドウは、押した時点のものにする
-        hoveredWindow = windowRect(at: point)
+        if mode != .region && mode != .screen {
+            // クリックで選ぶウィンドウは、押した時点のものにする
+            hoveredWindow = windowRect(at: point)
+        }
         if options.selectsRegion {
             start = point
             current = point
@@ -253,7 +251,9 @@ final class SelectionView: NSView {
     }
 
     override func mouseUp(with event: NSEvent) {
-        onDraggingChange?(false)
+        if start != nil {
+            onDraggingChange?(false)
+        }
         switch mode {
         case .region:
             // ドラッグせずにクリックしたときは、何も撮らない（範囲はドラッグで選ぶ）

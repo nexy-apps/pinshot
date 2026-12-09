@@ -21,18 +21,14 @@ final class GyazoDestination: UploadDestination {
     static let newApplicationURL = URL(string: "https://gyazo.com/oauth/applications/new")!
 
     /// 読んだ許可証（キーチェーンを何度も読まないよう、覚えておく）
-    private var token: String?
-    private var loaded = false
+    private let tokenCache = KeychainTokenCache(destination: .gyazo)
+    /// 確認済みのアカウント名（設定表示・接続直後の二重問い合わせを防ぐ）
+    private var cachedAccountName: String?
+    private var hasLoadedAccountName = false
 
-    private var currentToken: String? {
-        if !loaded {
-            token = KeychainTokenStore.load(for: id)?.accessToken
-            loaded = true
-        }
-        return token
-    }
+    private var currentToken: String? { tokenCache.token?.accessToken }
 
-    var isSignedIn: Bool { currentToken != nil }
+    var isSignedIn: Bool { tokenCache.isSignedIn }
 
     // MARK: - 許可証
 
@@ -40,22 +36,32 @@ final class GyazoDestination: UploadDestination {
     func useToken(_ text: String) async throws {
         let token = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !token.isEmpty else { throw UploadError.notSignedIn(id) }
-        _ = try await currentUser(token: token)
-        try KeychainTokenStore.save(OAuthToken(accessToken: token, refreshToken: nil, expiresAt: nil), for: id)
-        self.token = token
-        loaded = true
+        let user = try await currentUser(token: token)
+        try tokenCache.save(OAuthToken(accessToken: token, refreshToken: nil, expiresAt: nil))
+        cachedAccountName = user.name
+        hasLoadedAccountName = true
     }
 
     /// 許可証を手放す（Gyazo での取り消しは、利用者が Gyazo でアプリを消して行う）
     func signOut() async {
-        KeychainTokenStore.delete(for: id)
-        token = nil
-        loaded = true
+        tokenCache.delete()
+        cachedAccountName = nil
+        hasLoadedAccountName = false
     }
 
     func accountName() async throws -> String? {
         guard let token = currentToken else { return nil }
-        return try await currentUser(token: token).name
+        if hasLoadedAccountName { return cachedAccountName }
+        let user = try await currentUser(token: token)
+        // 問い合わせ中に外された・別のトークンに入れ替わっていたら覚えない
+        guard currentToken == token else { return nil }
+        cachedAccountName = user.name
+        hasLoadedAccountName = true
+        return user.name
+    }
+
+    func presentSetup() {
+        GyazoSetupWindowController.shared.show()
     }
 
     private func currentUser(token: String) async throws -> User {
@@ -93,7 +99,7 @@ final class GyazoDestination: UploadDestination {
             return SharedLink(pageURL: page, directURL: file.info["directURL"].flatMap(URL.init(string:)))
         }
         guard let token = currentToken else { throw UploadError.notSignedIn(id) }
-        var request = URLRequest(url: URL(string: "https://api.gyazo.com/api/images/\(file.id)")!)
+        var request = URLRequest(url: try imageURL(id: file.id))
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         let data = try await UploadHTTP.send(request, for: id)
         let image = try UploadHTTP.decode(Image.self, from: data, for: id)
@@ -103,10 +109,19 @@ final class GyazoDestination: UploadDestination {
 
     func delete(_ file: RemoteFile) async throws {
         guard let token = currentToken else { throw UploadError.notSignedIn(id) }
-        var request = URLRequest(url: URL(string: "https://api.gyazo.com/api/images/\(file.id)")!)
+        var request = URLRequest(url: try imageURL(id: file.id))
         request.httpMethod = "DELETE"
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         _ = try await UploadHTTP.send(request, for: id)
+    }
+
+    /// 保存データの ID から画像の API URL を安全に組み立てる（不正な文字やパス区切りを含む場合は拒否）
+    private func imageURL(id fileID: String) throws -> URL {
+        guard !fileID.isEmpty, !fileID.contains("/"),
+              let base = URL(string: "https://api.gyazo.com/api/images") else {
+            throw UploadError.invalidResponse(id)
+        }
+        return base.appendingPathComponent(fileID)
     }
 
     // MARK: - 受け取る形

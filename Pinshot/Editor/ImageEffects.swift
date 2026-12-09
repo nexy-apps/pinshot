@@ -11,6 +11,8 @@ struct EffectImages {
 
 /// 画像全体を加工する（モザイク・ぼかし）
 enum ImageEffects {
+    private static let ciContext = CIContext()
+
     /// 画像全体をモザイクにする（1 マスはおよそ 8 ポイント）
     static func pixelated(_ image: CGImage, size: CGSize) -> NSImage? {
         let input = CIImage(cgImage: image)
@@ -21,9 +23,8 @@ enum ImageEffects {
         filter.scale = Float(max(6, pixelsPerPoint * 8))
         filter.center = .zero
 
-        guard let output = filter.outputImage?.cropped(to: input.extent) else { return nil }
-        let context = CIContext()
-        guard let cgImage = context.createCGImage(output, from: input.extent) else { return nil }
+        guard let output = filter.outputImage?.cropped(to: input.extent),
+              let cgImage = ciContext.createCGImage(output, from: input.extent) else { return nil }
         return NSImage(cgImage: cgImage, size: size)
     }
 
@@ -48,15 +49,15 @@ enum ImageEffects {
             var destination = vImage_Buffer(
                 data: scratchPointer, height: vImagePixelCount(height), width: vImagePixelCount(width), rowBytes: rowBytes
             )
-            // 山形のぼかしを 2 回かけると、ガウスぼかしに近い仕上がりになる
-            for _ in 0..<2 {
-                let error = vImageTentConvolve_ARGB8888(
-                    &source, &destination, nil, 0, 0, kernel, kernel, nil, vImage_Flags(kvImageEdgeExtend)
-                )
-                guard error == kvImageNoError else { return false }
-                pixels.copyMemory(from: scratchPointer, byteCount: byteCount)
-            }
-            return true
+            // 山形のぼかしを 2 回かけると、ガウスぼかしに近い仕上がりになる（往復でコピーなしに書き戻す）
+            let first = vImageTentConvolve_ARGB8888(
+                &source, &destination, nil, 0, 0, kernel, kernel, nil, vImage_Flags(kvImageEdgeExtend)
+            )
+            guard first == kvImageNoError else { return false }
+            let second = vImageTentConvolve_ARGB8888(
+                &destination, &source, nil, 0, 0, kernel, kernel, nil, vImage_Flags(kvImageEdgeExtend)
+            )
+            return second == kvImageNoError
         }
         guard succeeded else { return nil }
 

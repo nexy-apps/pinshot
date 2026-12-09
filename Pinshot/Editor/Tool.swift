@@ -94,6 +94,14 @@ enum Tool: String, CaseIterable, Identifiable, Codable {
         case .crop: "ドラッグした範囲だけを残す（⌘Z で元に戻せる）"
         }
     }
+
+    /// ツールバーの 2 行目にオプションを出すツールか
+    var hasOptions: Bool {
+        switch self {
+        case .rectangle, .ellipse, .arrow, .pen, .highlight, .textMark, .counter, .text: true
+        case .select, .spotlight, .mosaic, .blur, .crop: false
+        }
+    }
 }
 
 /// 線の太さの決まり（ツールごとに太さを覚える）

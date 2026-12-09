@@ -1,26 +1,12 @@
 import SwiftUI
 
 struct ToolbarActions {
+    var quick: PinQuickActions
     var undo: @MainActor () -> Void
     var redo: @MainActor () -> Void
-    var copy: @MainActor () -> Void
-    var save: @MainActor () -> Void
-    /// 画像の文字を読み取ってコピーする（範囲を選ぶときは「…」から）
-    var copyText: @MainActor () -> Void
-    var copyLink: @MainActor () -> Void
     var done: @MainActor () -> Void
-    var setOpacity: (Double) -> Void
-    var setZoom: (Double) -> Void
-    /// 撮った画像の履歴を開く
-    var openHistory: @MainActor () -> Void
-    /// 「…」のメニュー（右クリックと同じもの）を開く
-    var more: @MainActor () -> Void
     /// 文字マーカーの線の位置を変える（この画像のすべての文字マーカーをそろえる）
     var setTextMarkLinePosition: @MainActor (TextMarkLinePosition) -> Void
-    /// つまみのドラッグで動かす（最初の呼び出しでマウスと位置を覚え、そこからの差で動かす）。
-    /// ツールバーが画像に付いているときは画像ごと、切り離しているときはツールバーだけを動かす
-    var move: @MainActor () -> Void
-    var endMove: @MainActor () -> Void
 }
 
 /// 編集モードのときに出るツールバー。2 つのバーに分けて出す。
@@ -35,6 +21,12 @@ struct EditorToolbar: View {
     /// 背景の初期設定（「次の画像にも使う」が押してあるか見るため）
     @ObservedObject var settings = AppSettings.shared
     let actions: ToolbarActions
+    /// ツールバーの 2 行目（吹き出し）の先を向ける、1 行目のボタンの中心（横の位置）
+    @State private var optionsAnchorX: CGFloat?
+    /// ツールバーの 1 行目の幅（2 行目はこの幅で折り返す）
+    @State private var toolbarRowWidth: CGFloat = EditorToolbar.lastToolbarRowWidth
+    /// 前に測った 1 行目の幅（新しい画像のツールバーを、最初から正しい幅で並べるため）
+    private static var lastToolbarRowWidth: CGFloat = 0
 
     var body: some View {
         VStack(spacing: 6) {
@@ -49,21 +41,12 @@ struct EditorToolbar: View {
     private var imageBar: some View {
         QuickActionBar(
             appearance: appearance,
-            edit: { actions.done() },
-            setOpacity: actions.setOpacity,
-            setZoom: actions.setZoom,
-            copy: { actions.copy() },
-            save: { actions.save() },
-            copyText: { actions.copyText() },
-            copyLink: { actions.copyLink() },
-            more: { actions.more() },
-            history: { actions.openHistory() },
+            actions: actions.quick,
             isEditing: true,
-            move: { actions.move() },
-            endMove: { actions.endMove() },
             moveHelp: state.isDetached
                 ? "ドラッグでツールバーを移動（切り離し中）"
-                : "ドラッグで画像を移動（space か ⌘ を押しながら画像をドラッグしても動く）"
+                : "ドラッグで画像を移動（space か ⌘ を押しながら画像をドラッグしても動く）",
+            onToggleEdit: actions.done
         )
     }
 
@@ -84,13 +67,14 @@ struct EditorToolbar: View {
         }
         .coordinateSpace(name: ToolbarMetrics.rowsSpace)
         .onPreferenceChange(ToolbarRowWidthKey.self) { width in
-            if abs(state.toolbarRowWidth - width) > 0.5 {
-                state.toolbarRowWidth = width
+            if abs(toolbarRowWidth - width) > 0.5 {
+                toolbarRowWidth = width
+                if width > 0 { Self.lastToolbarRowWidth = width }
             }
         }
         .onPreferenceChange(OptionsAnchorKey.self) { x in
-            if state.optionsAnchorX != x {
-                state.optionsAnchorX = x
+            if optionsAnchorX != x {
+                optionsAnchorX = x
             }
         }
         .padding(ToolbarMetrics.toolbarPadding)
@@ -101,28 +85,22 @@ struct EditorToolbar: View {
     /// 道具の段（ツール・色とスタイルと背景・元に戻す / やり直す・表示）
     private var toolRow: some View {
         HStack(spacing: ToolbarMetrics.itemSpacing) {
-            ToolbarSection {
-                ForEach(ToolGroup.allCases) { group in
-                    ToolGroupButton(state: state, group: group)
-                        .optionsAnchor(isActive: !state.showsBackdropOptions && optionsGroup == group)
-                }
+            ForEach(ToolGroup.allCases) { group in
+                ToolGroupButton(state: state, group: group)
+                    .optionsAnchor(isActive: !state.showsBackdropOptions && optionsGroup == group)
             }
 
             ToolbarDivider()
 
-            ToolbarSection {
-                ColorMenuButton(state: state)
-                PresetMenuButton(state: state)
-                BackdropButton(state: state)
-                    .optionsAnchor(isActive: state.showsBackdropOptions)
-            }
+            ColorMenuButton(state: state)
+            PresetMenuButton(state: state)
+            BackdropButton(state: state)
+                .optionsAnchor(isActive: state.showsBackdropOptions)
 
             ToolbarDivider()
 
-            ToolbarSection {
-                ToolbarIconButton(symbol: "arrow.uturn.backward", hint: "元に戻す（⌘Z）", isEnabled: state.canUndo, action: actions.undo)
-                ToolbarIconButton(symbol: "arrow.uturn.forward", hint: "やり直す（⌘⇧Z）", isEnabled: state.canRedo, action: actions.redo)
-            }
+            ToolbarIconButton(symbol: "arrow.uturn.backward", hint: "元に戻す（⌘Z）", isEnabled: state.canUndo, action: actions.undo)
+            ToolbarIconButton(symbol: "arrow.uturn.forward", hint: "やり直す（⌘⇧Z）", isEnabled: state.canRedo, action: actions.redo)
 
             ToolbarDivider()
 
@@ -137,7 +115,7 @@ struct EditorToolbar: View {
             PopupMenu.popUp([
                 .item(title: String(localized: "画像から切り離す（好きな場所に置ける）"), isChecked: state.isDetached) { state.isDetached.toggle() },
                 .separator,
-                .item(title: String(localized: "ボタンに乗せたら説明を出す"), isChecked: state.showsHints) { state.showsHints.toggle() },
+                .item(title: String(localized: "ボタンに乗せたら説明を出す"), isChecked: HoverHints.isEnabled) { HoverHints.isEnabled.toggle() },
             ])
         }
     }
@@ -145,11 +123,7 @@ struct EditorToolbar: View {
     // MARK: - 2 行目（ツールごとのオプション）
 
     private var hasOptions: Bool {
-        if state.showsBackdropOptions { return true }
-        switch state.optionsTool {
-        case .rectangle, .ellipse, .arrow, .pen, .highlight, .textMark, .counter, .text: return true
-        case .select, .spotlight, .mosaic, .blur, .crop: return false
-        }
+        state.showsBackdropOptions || state.optionsTool.hasOptions
     }
 
     /// 2 行目のオプションを出しているツールのまとまり（吹き出しの先を向けるボタン）
@@ -159,7 +133,7 @@ struct EditorToolbar: View {
     /// 先頭に、何の設定かの見出し（アイコン＋名前）を置く
     private var optionsTray: some View {
         let padding = ToolbarMetrics.trayPadding
-        let width = state.toolbarRowWidth - padding.leading - padding.trailing
+        let width = toolbarRowWidth - padding.leading - padding.trailing
         return FlowLayout(spacing: 14, lineSpacing: 6) {
             optionsHeader
             optionSections
@@ -173,7 +147,7 @@ struct EditorToolbar: View {
 
     /// 2 行目の吹き出しの形（先は、オプションを出しているボタンに向ける）
     private var tray: CalloutShape {
-        CalloutShape(notchX: state.optionsAnchorX, notch: ToolbarMetrics.trayNotch, corner: ToolbarMetrics.trayCorner)
+        CalloutShape(notchX: optionsAnchorX, notch: ToolbarMetrics.trayNotch, corner: ToolbarMetrics.trayCorner)
     }
 
     /// 何の設定かの見出し（背景・入力中の文字・選んだ書き込み・いまのツール）

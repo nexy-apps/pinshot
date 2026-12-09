@@ -103,10 +103,7 @@ struct ColorMenuButton: View {
                 return entries
             }
         ) {
-            Circle()
-                .fill(Color(nsColor: state.color.nsColor))
-                .frame(width: ToolbarMetrics.swatchSize, height: ToolbarMetrics.swatchSize)
-                .overlay(Circle().strokeBorder(Color.primary.opacity(0.25), lineWidth: 1))
+            ColorSwatchView(color: state.color, size: ToolbarMetrics.swatchSize)
         }
     }
 }
@@ -126,24 +123,54 @@ struct BackdropButton: View {
     }
 }
 
+/// メニューに出す丸い色見本を作る共通ヘルパー
+private func makeSwatchImage(diameter: CGFloat, fill: @escaping (NSBezierPath) -> Void) -> NSImage {
+    let size = NSSize(width: diameter + 2, height: diameter + 2)
+    return NSImage(size: size, flipped: false) { rect in
+        let circle = NSBezierPath(ovalIn: rect.insetBy(dx: 1, dy: 1))
+        fill(circle)
+        NSColor.labelColor.withAlphaComponent(0.25).setStroke()
+        circle.lineWidth = 1
+        circle.stroke()
+        return true
+    }
+}
+
+extension RGBAColor {
+    /// メニューに出す、色の丸い見本
+    func swatchImage(diameter: CGFloat) -> NSImage {
+        makeSwatchImage(diameter: diameter) { circle in
+            self.nsColor.setFill()
+            circle.fill()
+        }
+    }
+}
+
 extension ExportBackground {
     /// メニューに出す、背景の丸い見本（グラデーションは左上から右下へ）
     func swatchImage(diameter: CGFloat) -> NSImage {
-        let size = NSSize(width: diameter + 2, height: diameter + 2)
         let colors = self.colors.map(\.nsColor)
-        return NSImage(size: size, flipped: false) { rect in
-            let circle = NSBezierPath(ovalIn: rect.insetBy(dx: 1, dy: 1))
+        return makeSwatchImage(diameter: diameter) { circle in
             if colors.count >= 2, let gradient = NSGradient(colors: colors) {
                 gradient.draw(in: circle, angle: -45)
             } else {
                 (colors.first ?? .white).setFill()
                 circle.fill()
             }
-            NSColor.black.withAlphaComponent(0.25).setStroke()
-            circle.lineWidth = 1
-            circle.stroke()
-            return true
         }
+    }
+}
+
+/// SwiftUI ツールバー用の丸い色見本
+struct ColorSwatchView: View {
+    let color: RGBAColor
+    let size: CGFloat
+
+    var body: some View {
+        Circle()
+            .fill(Color(nsColor: color.nsColor))
+            .frame(width: size, height: size)
+            .overlay(Circle().strokeBorder(Color.primary.opacity(0.25), lineWidth: 1))
     }
 }
 

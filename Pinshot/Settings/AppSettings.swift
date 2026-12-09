@@ -137,7 +137,7 @@ final class AppSettings: ObservableObject {
 
     /// 「範囲を選ぶ画面」の選択肢の言葉（設定の画面と、不具合の報告で同じ言葉にする。報告では `.japanese` で日本語にする）
     nonisolated static func captureUILabel(detailed: Bool) -> LocalizedStringResource {
-        detailed ? "くわしく" : "シンプル"
+        detailed ? "詳しく" : "シンプル"
     }
 
     private let defaults = UserDefaults.standard
@@ -306,9 +306,22 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(closeButtonMode.rawValue, forKey: Key.closeButtonMode) }
     }
 
+    static let defaultOpacityRange: ClosedRange<Double> = 0.2...1.0
+
     /// 浮かせたときの不透明度（0.2〜1）
     @Published var defaultOpacity: Double {
-        didSet { defaults.set(defaultOpacity, forKey: Key.defaultOpacity) }
+        didSet {
+            let clamped = Self.clampOpacity(defaultOpacity)
+            if defaultOpacity != clamped {
+                defaultOpacity = clamped
+                return
+            }
+            defaults.set(clamped, forKey: Key.defaultOpacity)
+        }
+    }
+
+    private static func clampOpacity(_ value: Double) -> Double {
+        min(max(value, defaultOpacityRange.lowerBound), defaultOpacityRange.upperBound)
     }
 
     /// 書き込みに薄い影を付ける
@@ -325,7 +338,7 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(saveFolder.path, forKey: Key.saveFolder) }
     }
 
-    /// 保存先の中を、種類ごとのフォルダ（画像 / GIF / 動画）に分ける
+    /// 保存先の中を、種類ごとのフォルダ（Images / GIF / Videos）に分ける
     @Published var separatesSaveFoldersByKind: Bool {
         didSet { defaults.set(separatesSaveFoldersByKind, forKey: Key.separatesSaveFoldersByKind) }
     }
@@ -375,14 +388,6 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(recordingAudio.rawValue, forKey: Key.recordingAudio) }
     }
 
-    /// ショートカットを記録している操作（記録中は、すべてのショートカットを止める）
-    @Published var recordingAction: ShortcutAction?
-
-    var isRecordingShortcut: Bool { recordingAction != nil }
-
-    /// ほかのアプリが同じキーを使っていて、登録できなかったショートカットの操作（保存はしない）
-    @Published var unavailableShortcuts: Set<ShortcutAction> = []
-
     private init() {
         if let data = defaults.data(forKey: Key.shortcuts),
            let saved = try? JSONDecoder().decode([String: Shortcut].self, from: data) {
@@ -431,7 +436,7 @@ final class AppSettings: ObservableObject {
         exportDecoration = defaults.data(forKey: Key.exportDecoration)
             .flatMap { try? JSONDecoder().decode(ExportDecoration.self, from: $0) } ?? ExportDecoration()
         closeButtonMode = defaults.option(Key.closeButtonMode, default: Defaults.closeButtonMode)
-        defaultOpacity = defaults.object(forKey: Key.defaultOpacity) as? Double ?? Defaults.defaultOpacity
+        defaultOpacity = Self.clampOpacity(defaults.object(forKey: Key.defaultOpacity) as? Double ?? Defaults.defaultOpacity)
         annotationShadow = defaults.bool(Key.annotationShadow, default: Defaults.annotationShadow)
         saveMode = defaults.option(Key.saveMode, default: Defaults.saveMode)
         separatesSaveFoldersByKind = defaults.bool(Key.separatesSaveFoldersByKind, default: Defaults.separatesSaveFoldersByKind)

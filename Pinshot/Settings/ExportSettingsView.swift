@@ -18,9 +18,10 @@ struct ExportSettingsView: View {
                 Toggle("種類ごとにフォルダを分ける（Images・GIF・Videos）", isOn: $settings.separatesSaveFoldersByKind)
                 Toggle("月ごとにフォルダを分ける", isOn: $settings.separatesSaveFoldersByMonth)
                 LabeledContent("保存される場所の例") {
+                    let now = Date()
                     VStack(alignment: .trailing, spacing: 2) {
                         ForEach(ExportKind.allCases) { kind in
-                            Text(example(for: kind))
+                            Text(example(for: kind, date: now))
                                 .font(.caption.monospaced())
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)
@@ -29,7 +30,7 @@ struct ExportSettingsView: View {
                     }
                 }
             } header: {
-                SettingTitle("保存", info: "「決めたフォルダにすぐ保存」のときは、保存先（分けるときは、その中のフォルダ。なければ作る）にすぐ書き出します。「毎回聞く」のときは、保存するたびに場所を聞き、最初は保存先を開きます。\n\n名前は「Pinshot 日付 時刻」、録画とその GIF は「Pinshot Recording 日付 時刻」の形で付くので、分けなくても種類が分かります。保存したものを Pinshot が削除することはありません。")
+                SettingTitle("保存", info: "「決めたフォルダにすぐ保存」のときは、保存先（分けるときは、その中のフォルダ。なければ作る）にすぐ書き出します。「毎回、保存先を聞く」のときは、保存するたびに場所を聞き、最初は保存先を開きます。\n\n名前は「Pinshot 日付 時刻」、録画とその GIF は「Pinshot Recording 日付 時刻」の形で付くので、分けなくても種類が分かります。保存したものを Pinshot が削除することはありません。")
             }
         }
     }
@@ -72,18 +73,19 @@ struct ExportSettingsView: View {
 
     /// フォルダのアイコン（Finder と同じもの。まだないときは、ふつうのフォルダのアイコン。小さく）
     private static func folderIcon(_ url: URL) -> NSImage {
-        let icon = FileManager.default.fileExists(atPath: url.path)
+        let raw = FileManager.default.fileExists(atPath: url.path)
             ? NSWorkspace.shared.icon(forFile: url.path)
             : NSWorkspace.shared.icon(for: .folder)
+        let icon = (raw.copy() as? NSImage) ?? raw
         icon.size = NSSize(width: 16, height: 16)
         return icon
     }
 
-    /// kind を保存したときの場所の例（いまの日時で）
-    private func example(for kind: ExportKind) -> String {
+    /// kind を保存したときの場所の例（同じ時刻から作る）
+    private func example(for kind: ExportKind, date: Date) -> String {
         let name = kind == .image
-            ? ImageExporter.defaultFileName()
-            : RecordingRules.fileName(for: Date(), extension: kind.fileExtension)
+            ? ImageExporter.fileName(for: date)
+            : RecordingRules.fileName(for: date, extension: kind.fileExtension)
         return SaveLocation.displayPath(settings.saveFolder(for: kind).appendingPathComponent(name))
     }
 
@@ -96,8 +98,15 @@ struct ExportSettingsView: View {
         panel.directoryURL = settings.saveFolder
         panel.message = String(localized: "保存したもの（画像・GIF・動画）を置くフォルダを選んでください")
         panel.prompt = String(localized: "選ぶ")
-        if panel.runModal() == .OK, let url = panel.url {
-            settings.saveFolder = url
+        let apply: (NSApplication.ModalResponse) -> Void = { response in
+            if response == .OK, let url = panel.url {
+                settings.saveFolder = url
+            }
+        }
+        if let window = NSApp.keyWindow {
+            panel.beginSheetModal(for: window, completionHandler: apply)
+        } else {
+            panel.begin(completionHandler: apply)
         }
     }
 }

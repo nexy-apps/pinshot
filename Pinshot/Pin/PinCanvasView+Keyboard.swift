@@ -93,7 +93,10 @@ extension PinCanvasView {
     }
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        guard event.window === window, event.modifierFlags.contains(.command) else {
+        let modifiers = event.modifierFlags.intersection([.command, .option, .control, .shift])
+        guard event.window === window,
+              modifiers.contains(.command),
+              modifiers.intersection([.option, .control]).isEmpty else {
             return super.performKeyEquivalent(with: event)
         }
         let key = event.charactersIgnoringModifiers?.lowercased()
@@ -113,7 +116,7 @@ extension PinCanvasView {
         }
 
         guard textField == nil else { return super.performKeyEquivalent(with: event) }
-        let shift = event.modifierFlags.contains(.shift)
+        let shift = modifiers.contains(.shift)
         switch key {
         case "z":
             if shift { redo() } else { undo() }
@@ -121,23 +124,23 @@ extension PinCanvasView {
             if shift { controller?.copyAndClose() } else { controller?.copyToPasteboard() }
         case "t" where shift:
             controller?.copyRecognizedText()
-        case "s":
+        case "s" where !shift:
             controller?.save()
-        case "u":
+        case "u" where !shift:
             controller?.uploadAndCopyLink()
-        case "w":
+        case "w" where !shift:
             controller?.close()
-        case "e":
+        case "e" where !shift:
             controller?.toggleEditing()
-        case "0":
+        case "0" where !shift:
             controller?.resetZoom()
-        case "a" where state.isEditing:
+        case "a" where state.isEditing && !shift:
             selectAll()
-        case "d" where state.isEditing:
+        case "d" where state.isEditing && !shift:
             duplicateSelected()
-        case "]" where state.isEditing:
+        case "]" where state.isEditing && !shift:
             reorderSelected(forward: true)
-        case "[" where state.isEditing:
+        case "[" where state.isEditing && !shift:
             reorderSelected(forward: false)
         default:
             return super.performKeyEquivalent(with: event)

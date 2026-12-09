@@ -77,15 +77,16 @@ enum RecordingRules {
         count == 0 ? "なし" : "\(count) 本・\(ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file))"
     }
 
-    /// 録画から作る GIF のファイル名（録画の名前の拡張子を gif にしたもの。例: 「Pinshot 2026-11-28 10.00.00.gif」）
+    /// 録画から作る GIF のファイル名（録画の名前の拡張子を gif にしたもの。例: 「Pinshot Recording 2026-11-28 10.00.00.gif」）
     static func gifFileName(forMovieAt url: URL) -> String {
         url.deletingPathExtension().appendingPathExtension("gif").lastPathComponent
     }
 
-    /// GIF を作っている間の知らせ（例: 「GIF を作っています…（42%）」。進み具合が分からなければ「GIF を作っています…」）
+    /// GIF を作っている間の知らせ（例: 「GIF を作っています… 43%」。進み具合が分からなければ「GIF を作っています…」）
     static func gifMakingText(progress: Double? = nil) -> String {
-        guard let progress else { return String(localized: "GIF を作っています…") }
-        return String(localized: "GIF を作っています…（\(Int((min(max(progress, 0), 1) * 100).rounded(.down)))%）")
+        let base = String(localized: "GIF を作っています…")
+        guard let progress else { return base }
+        return "\(base) \(min(max(progress, 0), 1).percentText)"
     }
 
     /// フォルダの中の録画から、一覧の 1 本ずつを作る（新しい順）。ID はファイル名ごとに ids に覚え、数え直しても変えない

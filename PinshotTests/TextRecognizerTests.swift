@@ -43,7 +43,7 @@ final class TextRecognizerTests: XCTestCase {
         let image = try XCTUnwrap(renderedText("Pinshot 2026"))
         let text: String
         do {
-            text = try TextRecognizer.recognizeText(image)
+            text = try TextRecognizer.recognizeNow(image).text
         } catch {
             throw XCTSkip("この環境では Vision の文字の読み取りを使えません: \(error)")
         }

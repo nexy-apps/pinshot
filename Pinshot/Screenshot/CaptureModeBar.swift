@@ -47,7 +47,6 @@ struct CaptureModeBar: View {
                     audioPicker.isOpen = false
                     options.cycleTimer()
                 }
-                .help("押すたびに なし → 3 秒 → 5 秒 → 10 秒")
 
                 BarButton(symbol: "xmark", title: Text("キャンセル"), isSelected: false, exitCursor: exitCursor, action: cancel)
             }
@@ -91,7 +90,6 @@ struct CaptureModeBar: View {
         ) {
             audioPicker.isOpen.toggle()
         }
-        .help(options.mode == .record ? "録画の音を選ぶ（次の録画でも使う）" : "録画の音（録画のときに選べる）")
         // 選択肢を、このボタンの上に出すため、バーの中の場所を知らせる
         .background(GeometryReader { proxy in
             Color.clear.preference(key: AudioButtonFrameKey.self, value: proxy.frame(in: .named(Self.space)))

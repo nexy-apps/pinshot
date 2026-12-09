@@ -9,6 +9,8 @@ final class GIFUploadRulesTests: XCTestCase {
 
     func testStatusText() {
         XCTAssertEqual(UploadStatus.working("Gyazo に上げています…", progress: 0.454).displayText, "Gyazo に上げています… 45%")
+        XCTAssertEqual(UploadStatus.working("Gyazo に上げています…", progress: 1.2).displayText, "Gyazo に上げています… 100%")
+        XCTAssertEqual(UploadStatus.working("Gyazo に上げています…", progress: -0.1).displayText, "Gyazo に上げています… 0%")
         XCTAssertEqual(UploadStatus.working("GIF を作っています…", progress: nil).displayText, "GIF を作っています…")
         XCTAssertEqual(UploadStatus.finished("リンクをコピーしました").displayText, "リンクをコピーしました")
         XCTAssertTrue(UploadStatus.working("", progress: nil).isWorking)
@@ -52,7 +54,7 @@ final class UploadRulesTests: XCTestCase {
 
     func testFileNameHasNoSpaces() {
         let date = Date(timeIntervalSince1970: 1_795_000_000) // 2026-11-18 ごろ
-        let name = UploadRules.fileName(kind: .image, date: date, timeZone: TimeZone(identifier: "Asia/Tokyo")!)
+        let name = UploadRules.fileName(kind: .image, date: date, timeZone: .tokyo)
         XCTAssertEqual(name, "Pinshot-2026-11-18-200640.png")
         XCTAssertFalse(name.contains(" "))
         XCTAssertTrue(UploadRules.fileName(kind: .movie, date: date).hasSuffix(".mp4"))
@@ -87,7 +89,7 @@ final class OAuthTests: XCTestCase {
         tokenURL: URL(string: "https://api.example.com/oauth2/token")!,
         clientID: "app key",
         scopes: ["files.content.write", "sharing.write"],
-        extraAuthorizeParameters: ["token_access_type": "offline"],
+        extraAuthorizeParameters: ["access_mode": "offline"],
         redirect: .loopback(ports: [53682, 53683, 53684], path: "/oauth/callback")
     )
 
@@ -123,13 +125,7 @@ final class OAuthTests: XCTestCase {
         XCTAssertEqual(value("state"), "s1")
         XCTAssertEqual(value("redirect_uri"), "http://localhost:53683/oauth/callback")
         XCTAssertEqual(value("scope"), "files.content.write sharing.write")
-        XCTAssertEqual(value("token_access_type"), "offline")
-    }
-
-    func testAuthorizationURLWithoutRedirect() {
-        let url = configuration.authorizationURL(redirectURI: nil, state: "s", pkce: .generate())
-        let names = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.map(\.name) ?? []
-        XCTAssertFalse(names.contains("redirect_uri"))
+        XCTAssertEqual(value("access_mode"), "offline")
     }
 
     func testTokenRequestBodies() {
@@ -138,6 +134,11 @@ final class OAuthTests: XCTestCase {
         XCTAssertEqual(body, "grant_type=authorization_code&code=c%2Fd&code_verifier=v~1&client_id=app%20key&redirect_uri=http%3A%2F%2Flocalhost%3A53682%2Foauth%2Fcallback")
         let refresh = String(decoding: configuration.refreshRequestBody(refreshToken: "r+1"), as: UTF8.self)
         XCTAssertEqual(refresh, "grant_type=refresh_token&refresh_token=r%2B1&client_id=app%20key")
+    }
+
+    func testFormEncodePercentEncodesNonASCII() {
+        let encoded = String(decoding: OAuthForm.encode([("q", "日本語 a-._~")]), as: UTF8.self)
+        XCTAssertEqual(encoded, "q=%E6%97%A5%E6%9C%AC%E8%AA%9E%20a-._~")
     }
 
     func testTokenResponse() throws {

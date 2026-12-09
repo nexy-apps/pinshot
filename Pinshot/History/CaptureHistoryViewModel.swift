@@ -40,24 +40,24 @@ final class CaptureHistoryViewModel: ObservableObject, HistoryListModel {
     }
 
     func copy(_ entry: CaptureHistoryEntry) {
-        if history.copy(entry) { show(String(localized: "コピーしました")) }
+        if history.copy(entry) { notice.show(String(localized: "コピーしました")) }
     }
 
     /// 撮ったときの画像を上げて、共有リンクをコピーする（上げる先は設定の「共有」）
     func upload(_ entry: CaptureHistoryEntry) {
         guard let image = history.loadImage(for: entry) else { return NSSound.beep() }
         UploadCenter.shared.shareImage(image, pointSize: entry.pointSize) { [weak self] status in
-            self?.notice.show(status.text, working: status.isWorking)
+            self?.notice.show(status.displayText, working: status.isWorking)
         }
     }
 
     /// 画像の文字を読み取ってコピーする
     func copyText(_ entry: CaptureHistoryEntry) {
         guard let image = history.loadImage(for: entry) else { return NSSound.beep() }
-        show(String(localized: "文字を読み取っています…"))
+        notice.show(String(localized: "文字を読み取っています…"), working: true)
         Task { @MainActor [weak self] in
             let result = await TextRecognizer.copyText(in: image, pointSize: entry.pointSize)
-            self?.show(TextRecognizer.resultMessage(copiedCount: result.text.count))
+            self?.notice.show(TextRecognizer.resultMessage(copiedCount: result.text.count))
         }
     }
 
@@ -69,9 +69,9 @@ final class CaptureHistoryViewModel: ObservableObject, HistoryListModel {
         }
         guard !files.isEmpty else { return NSSound.beep() }
         if files.count == 1 {
-            ImageSaver.save(files[0].data, suggestedName: files[0].name) { [weak self] in self?.show(String(localized: "保存しました")) }
+            ImageSaver.save(files[0].data, suggestedName: files[0].name) { [weak self] in self?.notice.show(String(localized: "保存しました")) }
         } else {
-            ImageSaver.saveAll(files) { [weak self] count in self?.show(String(localized: "\(count) 枚を保存しました")) }
+            ImageSaver.saveAll(files) { [weak self] count in self?.notice.show(String(localized: "\(count) 枚を保存しました")) }
         }
     }
 
@@ -97,11 +97,7 @@ final class CaptureHistoryViewModel: ObservableObject, HistoryListModel {
         let ids = Set(entries.map(\.id))
         selection.remove(ids)
         history.remove(ids: ids)
-        show(entries.count == 1 ? String(localized: "履歴から削除しました") : String(localized: "\(entries.count) 枚を履歴から削除しました"))
-    }
-
-    private func show(_ text: String) {
-        notice.show(text)
+        notice.show(entries.count == 1 ? String(localized: "履歴から削除しました") : String(localized: "\(entries.count) 枚を履歴から削除しました"))
     }
 
     // MARK: - キー

@@ -57,3 +57,37 @@ enum KeychainTokenStore {
         }
     }
 }
+
+/// キーチェーンの許可証をメモリに覚えておき、同じ保存先で何度も読まないようにする
+@MainActor
+final class KeychainTokenCache {
+    let destination: UploadDestinationID
+    private var cached: OAuthToken?
+    private var loaded = false
+
+    init(destination: UploadDestinationID) {
+        self.destination = destination
+    }
+
+    var token: OAuthToken? {
+        if !loaded {
+            cached = KeychainTokenStore.load(for: destination)
+            loaded = true
+        }
+        return cached
+    }
+
+    var isSignedIn: Bool { token != nil }
+
+    func save(_ token: OAuthToken) throws {
+        try KeychainTokenStore.save(token, for: destination)
+        cached = token
+        loaded = true
+    }
+
+    func delete() {
+        KeychainTokenStore.delete(for: destination)
+        cached = nil
+        loaded = true
+    }
+}

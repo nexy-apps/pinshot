@@ -12,8 +12,8 @@ final class PinManager {
     private let maxClosedPins = 10
     /// ときどき保存するためのタイマー（startAutosave）
     private var autosaveTimer: Timer?
-    /// 浮かせた・閉じたあとに、少し待って保存する予定があるか
-    private var isSaveScheduled = false
+    /// 浮かせた・閉じたあとに、少し待って保存する予定のタスク
+    private var saveTask: Task<Void, Never>?
 
     /// 閉じた画像（状態と、元の画像）
     private struct ClosedPin {
@@ -28,7 +28,7 @@ final class PinManager {
             object: nil,
             queue: .main
         ) { _ in
-            Task { @MainActor in
+            MainActor.assumeIsolated {
                 PinManager.shared.pins.forEach { $0.ensureOnScreen() }
             }
         }
@@ -62,22 +62,14 @@ final class PinManager {
     /// 画像を浮かせる（履歴には残さない）
     @discardableResult
     private func show(image: CGImage, imageSize: CGSize, frame: NSRect, zoom: CGFloat, origin: PinOrigin? = nil) -> PinController {
-        let controller = makeController(image: image, imageSize: imageSize, frame: frame, zoom: zoom)
+        let controller = register(PinController(image: image, imageSize: imageSize, frame: frame, zoom: zoom))
         controller.origin = origin
         controller.show()
         scheduleSave()
         return controller
     }
 
-    private func makeController(
-        id: UUID = UUID(),
-        image: CGImage,
-        imageSize: CGSize,
-        frame: NSRect,
-        zoom: CGFloat,
-        restoring: SavedPin? = nil
-    ) -> PinController {
-        let controller = PinController(id: id, image: image, imageSize: imageSize, frame: frame, zoom: zoom, restoring: restoring)
+    private func register(_ controller: PinController) -> PinController {
         controller.onClose = { [weak self] closed in
             self?.didClose(closed)
         }
@@ -109,15 +101,7 @@ final class PinManager {
     /// makesKey: キーにする（起動したときは、ほかのアプリの操作を奪わないよう前に出すだけ）
     @discardableResult
     private func reopen(_ saved: SavedPin, image: CGImage, makesKey: Bool) -> PinController {
-        let controller = makeController(
-            id: saved.id,
-            image: image,
-            imageSize: saved.imageSize,
-            frame: saved.frame,
-            zoom: saved.zoom,
-            restoring: saved
-        )
-        controller.setOpacity(saved.opacity, showsHUD: false)
+        let controller = register(PinController(restoring: saved, image: image))
         if makesKey { controller.show() } else { controller.bringToFront() }
         // 画面の並びが変わっていたら、見える画面の中に戻す
         controller.ensureOnScreen()
@@ -162,6 +146,7 @@ final class PinManager {
     /// 画像を、マウスのある画面の真ん中に浮かせる（クリップボード・履歴から。履歴には残さない）。
     /// offset: 続けて浮かせるときに、右下へずらす量
     func pinAtMouseScreen(image: CGImage, imageSize size: CGSize, offset: CGFloat = 0, origin: PinOrigin? = nil) {
+        guard size.width > 0, size.height > 0 else { return }
         let visible = ScreenGeometry.screen(containing: NSEvent.mouseLocation)?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
         // 大きい画像は、画面の 7 割に収まるよう縮める
         let zoom = min(1, visible.width * 0.7 / size.width, visible.height * 0.7 / size.height)
@@ -197,6 +182,8 @@ final class PinManager {
     /// 浮かせている画像と閉じた画像を保存する（戻さない設定のときは、保存したものを消す）。
     /// wait: 書き終えるまで待つ（終了するとき）
     func saveSession(wait: Bool = false) {
+        saveTask?.cancel()
+        saveTask = nil
         let store = PinSessionStore.shared
         guard AppSettings.shared.restorePins else {
             store.clear(wait: wait)
@@ -232,11 +219,12 @@ final class PinManager {
 
     /// 浮かせた・閉じたあとに、少し待って保存する（続けて起きたときは 1 回にまとめる）
     private func scheduleSave() {
-        guard !isSaveScheduled else { return }
-        isSaveScheduled = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
-            self?.isSaveScheduled = false
-            self?.saveSession()
+        guard saveTask == nil else { return }
+        saveTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(1))
+            guard let self, !Task.isCancelled else { return }
+            self.saveTask = nil
+            self.saveSession()
         }
     }
 

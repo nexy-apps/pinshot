@@ -1,6 +1,6 @@
 import XCTest
 
-/// 一覧の選び方（画像の履歴・文字の履歴で共通）
+/// 一覧の選び方（画像・文字・録画・共有の履歴で共通）
 final class ListSelectionTests: XCTestCase {
     private let ids = (0..<5).map { _ in UUID() }
 
@@ -81,10 +81,10 @@ final class TextHistoryRulesTests: XCTestCase {
     }
 
     func testFilteredIgnoresCaseAndKana() {
-        let entries = [entry("Hello World"), entry("カタカナ"), entry("別の文")]
+        let entries = [entry("Hello World"), entry("カタカナ"), entry("ｶﾀｶﾅ文字"), entry("別の文")]
         XCTAssertEqual(TextHistoryRules.filtered(entries, query: "hello").map(\.text), ["Hello World"])
-        XCTAssertEqual(TextHistoryRules.filtered(entries, query: "かたかな").map(\.text), ["カタカナ"])
-        XCTAssertEqual(TextHistoryRules.filtered(entries, query: "  ").count, 3)
+        XCTAssertEqual(TextHistoryRules.filtered(entries, query: "かたかな").map(\.text), ["カタカナ", "ｶﾀｶﾅ文字"])
+        XCTAssertEqual(TextHistoryRules.filtered(entries, query: "  ").count, 4)
     }
 
     func testPreviewSkipsBlankLinesAndTruncates() {

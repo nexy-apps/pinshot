@@ -65,10 +65,14 @@ enum GIFExporter {
         }
     }
 
-    /// 録画の最初のコマ（上げたものの一覧に出す縮小画像など。取れなければ nil）
-    static func firstFrame(of videoURL: URL) async -> CGImage? {
+    /// 録画の最初のコマ（上げたものの一覧に出す縮小画像など。取れなければ nil）。
+    /// maxSide を渡すと長い辺をその大きさに収める
+    static func firstFrame(of videoURL: URL, maxSide: CGFloat? = nil) async -> CGImage? {
         let generator = AVAssetImageGenerator(asset: AVURLAsset(url: videoURL))
         generator.appliesPreferredTrackTransform = true
+        if let maxSide {
+            generator.maximumSize = CGSize(width: maxSide, height: maxSide)
+        }
         return try? await generator.image(at: .zero).image
     }
 

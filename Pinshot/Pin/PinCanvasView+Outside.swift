@@ -27,7 +27,7 @@ extension PinCanvasView {
 
     func updateOutsideQuickBar(visible: Bool, hideDelay: TimeInterval) {
         if visible, outsideQuickBar == nil, let window, let controller {
-            let bar = makeQuickActionBar(appearance: controller.appearance)
+            let bar = makeQuickActionBar(controller: controller)
             let accessory = PinAccessory(parent: window, placement: .below, content: bar)
             accessory.onHoverChange = { [weak self] in self?.updateChrome() }
             outsideQuickBar = accessory
@@ -70,20 +70,11 @@ extension PinCanvasView {
     // MARK: - 部品を作る
 
     /// 操作バー（中身の大きさに合わせたビュー）
-    private func makeQuickActionBar(appearance: PinAppearance) -> NSView {
+    private func makeQuickActionBar(controller: PinController) -> NSView {
         sized(FirstMouseHostingView(rootView: QuickActionBar(
-            appearance: appearance,
-            edit: { [weak self] in self?.controller?.setEditing(true) },
-            setOpacity: { [weak self] value in self?.controller?.setOpacity(CGFloat(value)) },
-            setZoom: { [weak self] value in self?.controller?.setZoom(CGFloat(value)) },
-            copy: { [weak self] in self?.controller?.copyToPasteboard() },
-            save: { [weak self] in self?.controller?.save() },
-            copyText: { [weak self] in self?.controller?.copyRecognizedText() },
-            copyLink: { [weak self] in self?.controller?.uploadAndCopyLink() },
-            more: { [weak self] in self?.controller?.showMoreMenu() },
-            history: { [weak self] in self?.controller?.openHistory() },
-            move: { [weak self] in self?.controller?.moveWithHandle() },
-            endMove: { [weak self] in self?.controller?.endMoveWithHandle() }
+            appearance: controller.appearance,
+            actions: controller.makeQuickActions(),
+            onToggleEdit: { [weak controller] in controller?.setEditing(true) }
         )))
     }
 
@@ -105,11 +96,19 @@ extension PinCanvasView {
 
     // MARK: - 置き直し
 
-    /// 画像を動かした・大きさを変えたとき、外に出している操作バーと閉じるボタンを置き直す
-    /// （子ウィンドウは画像と一緒に動くだけなので、画面の下端に掛かったら画面のいちばん下へ移す）
+    /// 画像を動かした・大きさを変えたとき、外に出している部品を置き直す
+    /// （子ウィンドウは画像と一緒に動くだけなので、画面の端に掛かったら収まる位置へ移す）
     func repositionOutsideParts() {
         outsideQuickBar?.reposition()
         outsideClose?.reposition()
+        outsideSelectionBar?.reposition()
+        if let window, outsideHUD?.isVisible == true {
+            var anchor = window.frame
+            if let bar = outsideSelectionBar, bar.isVisible {
+                anchor = anchor.union(bar.frame)
+            }
+            outsideHUD?.reposition(around: anchor)
+        }
     }
 
     // MARK: - 片付け

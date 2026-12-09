@@ -22,7 +22,7 @@ struct HistorySettingsView: View {
                     open: { CaptureHistoryWindowController.shared.show(tab: .images) },
                     folder: CaptureHistory.shared.folder,
                     canRemove: !history.entries.isEmpty,
-                    removeAll: CaptureHistoryWindowController.confirmRemoveAll
+                    removeAll: history.confirmRemoveAll
                 )
                 kindRow(
                     "読み取った文字",
@@ -34,7 +34,7 @@ struct HistorySettingsView: View {
                     open: { CaptureHistoryWindowController.shared.show(tab: .texts) },
                     folder: TextHistory.shared.folder,
                     canRemove: !texts.entries.isEmpty,
-                    removeAll: CaptureHistoryWindowController.confirmRemoveAllTexts
+                    removeAll: texts.confirmRemoveAll
                 )
                 // 録画は、止めたあとに浮かせて再生するため、いつも残す
                 kindRow(
@@ -72,7 +72,7 @@ struct HistorySettingsView: View {
         limit: Binding<Limit>,
         sizeLimit: Binding<RecordingSizeLimit>? = nil,
         amount: String,
-        open: (() -> Void)?,
+        open: @escaping () -> Void,
         folder: URL,
         canRemove: Bool,
         removeAll: @escaping () -> Void
@@ -152,11 +152,9 @@ struct HistorySettingsView: View {
     }
 
     /// 行の操作（一覧を開く・Finder で開く・すべて削除）をまとめたメニュー
-    private func actions(open: (() -> Void)?, folder: URL, canRemove: Bool, removeAll: @escaping () -> Void) -> some View {
+    private func actions(open: @escaping () -> Void, folder: URL, canRemove: Bool, removeAll: @escaping () -> Void) -> some View {
         Menu {
-            if let open {
-                Button("一覧を開く…", action: open)
-            }
+            Button("一覧を開く…", action: open)
             Button("Finder で開く") {
                 try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 NSWorkspace.shared.open(folder)

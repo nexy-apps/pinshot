@@ -17,8 +17,9 @@ extension PinCanvasView {
     /// 範囲を選ぶのをやめる（選び終えたとき・esc）
     func endPickingTextRegion() {
         isPickingTextRegion = false
-        textRegionDraft = nil
-        dragStart = nil
+        if case .pickTextRegion = interaction {
+            interaction = .idle
+        }
         needsDisplay = true
         updateCursor()
     }

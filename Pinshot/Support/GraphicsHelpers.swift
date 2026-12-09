@@ -27,6 +27,13 @@ extension CGSize {
     }
 }
 
+extension CGRect {
+    /// 2 点を対角とする四角形
+    init(corner a: CGPoint, _ b: CGPoint) {
+        self.init(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(a.x - b.x), height: abs(a.y - b.y))
+    }
+}
+
 extension CGImage {
     /// 画像のファイル（PNG など）を読む。読めなければ nil
     /// 読んだ時点で展開しておく（後回しにすると、描くときにファイルから読み直すので、
