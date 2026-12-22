@@ -1,16 +1,14 @@
-## この版の変更（0.3.4）
+## この版の変更（0.3.5）
 
 <!-- 出すたびに、この版の変更に書き直す（make publish が、リリースの説明の先頭と、アプリの中の更新の画面に入れる） -->
 <!-- 書き方は Pin シリーズで共通（共通のノート「Pinシリーズの決まり」の 7 の節）：小見出しは「新しいこと → 変えたこと → 直したこと」のうちあるものだけ。各行は「**一言。** くわしい説明」。最後に **English:** で変更だけを短く（この行から後ろは、英語の人のアプリの更新の画面にも出る）。更新のしかた・「設定は残る」は書かない（release-notes.md にある） -->
 
 ### 変えたこと
 
-- **画面の言葉・英語訳・操作の整合を整えました。** 複数選択したときのボタン表示やメニュー・設定画面の表記ゆれを整え、ショートカット一覧やメニューに特殊キー（Space・矢印・ファンクションキーなど）も表示されるようにしました
-- **アプリ全体の内部設計を整理し、安定性と処理効率を改善しました。** 書き込みがない画像の書き出しや画像エフェクトの無駄な処理を減らし、状態の管理や並行処理の安全性を高めました
+- **画面全体の日本語の言葉づかいと英語表示を見直しました。** 設定画面・メニューバー・浮かせた画像の操作バーと編集ツールバー・履歴（画像／文字／録画／共有）・Gyazo 接続案内・権限の説明などの表現をより自然な日本語に整え、英語訳もあわせて統一しました
 
 ### 直したこと
 
-- **文字サイズの手入力や編集操作での不具合を直しました。** 無効な文字（`nan` など）を入れたときの不具合や、`24 pt` のような入力が拒否される問題を修正しました。書き込みの選択時や文字マーカーの行位置変更で意図せずスタイルが変わってしまう不具合も直しています
-- **録画・履歴・文字読み取り・アップロードまわりの競合や細かな不備を直しました。** 文字読み取りの連続実行、複数枚の画像ドラッグ、GIF 作成や履歴の保存・削除、カラーパネルや設定画面の操作で起きやすかった不整合を解消しました
+- **アップロード先をまだ設定していないときのボタン説明やメニュー文言が崩れるのを直しました。** 共有リンクのボタンや録画の右クリックメニューなどで、アップロード先が未設定のときに保存先名の部分が抜けて不自然な文になっていた箇所を、自然な案内に出し分けるようにしました
 
-**English:** Fixed edge-case crashes and inconsistencies in font size input, selection/text-marker styling, OCR, recording/GIF handling, history management, and settings UI. Also refined English/Japanese UI wording, special-key shortcut labels, export performance, and internal concurrency safety.
+**English:** Refined Japanese wording and English translations across Settings, menu bar items, pinned image and editor toolbars, History tabs, Gyazo connection setup, and permission prompts. Also fixed broken tooltip and menu labels when no upload destination is configured.
