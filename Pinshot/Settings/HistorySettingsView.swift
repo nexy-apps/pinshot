@@ -51,13 +51,13 @@ struct HistorySettingsView: View {
                     removeAll: recordings.confirmRemoveAll
                 )
             } header: {
-                SettingTitle("残し方", info: "どれも、この Mac の中（~/Library/Application Support/Pinshot）にだけ置きます。期間を過ぎたもの・数を超えた古いものは自動で削除します。録画は、合計が容量を超えたときも古いものから削除します（いちばん新しい録画と、浮かせて再生している録画は残します）。\n\n上げたものの一覧（リンクと小さな縮小画像）は、新しい \(UploadHistoryRules.limit) 件まで残します。外した古いものも、Gyazo からは消えません。\n\n手元に残したいものは「保存」してください。保存した画像・GIF・動画は削除されません。")
+                SettingTitle("保存期間と上限", info: "履歴はすべてこの Mac 内（~/Library/Application Support/Pinshot）にのみ保存されます。期間を過ぎたものや上限を超えた古いものは自動で削除されます。録画は合計容量が上限を超えたときも古いものから削除されます（最新の録画と、浮かせて再生中の録画は残ります）。\n\nアップロード履歴（リンクとサムネイル）は最新の \(UploadHistoryRules.limit) 件まで残ります。履歴から外れた古いものも、アップロード先からは消えません。\n\n手元に残したいものは「保存」してください。保存した画像・GIF・動画は削除されません。")
             }
             Section("一覧の表示") {
                 layoutPicker("撮った画像", selection: $settings.historyLayout)
                 layoutPicker("読み取った文字", selection: $settings.textHistoryLayout)
                 layoutPicker("録画", selection: $settings.recordingHistoryLayout)
-                layoutPicker("上げたもの", selection: $settings.uploadHistoryLayout)
+                layoutPicker("アップロード履歴", selection: $settings.uploadHistoryLayout)
             }
         }
     }
@@ -97,12 +97,12 @@ struct HistorySettingsView: View {
                         .labelsHidden()
                         .toggleStyle(.switch)
                         .controlSize(.small)
-                        .help(keeps.wrappedValue ? "残している（オフにすると、これから残さない。いまあるものは消えない）" : "残していない")
+                        .help(keeps.wrappedValue ? "履歴を残す（オフにすると新しく記録しません。すでにある履歴は残ります）" : "履歴を残さない")
                 } else {
                     Text("いつも残す")
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                        .help("録画は、止めたあとに浮かせて再生するため、いつも残します")
+                        .help("録画は停止後に浮かせて再生するため、常に残します")
                 }
             }
             HStack(spacing: 8) {
@@ -115,7 +115,7 @@ struct HistorySettingsView: View {
                     fieldTitle("容量")
                         .padding(.leading, 8)
                     compactPicker(sizeLimit)
-                        .help("合計がこれを超えたら、古い録画から削除する")
+                        .help("合計容量がこれを超えると、古い録画から削除されます")
                 }
                 Spacer(minLength: 0)
             }
@@ -155,7 +155,7 @@ struct HistorySettingsView: View {
     private func actions(open: @escaping () -> Void, folder: URL, canRemove: Bool, removeAll: @escaping () -> Void) -> some View {
         Menu {
             Button("一覧を開く…", action: open)
-            Button("Finder で開く") {
+            Button("Finder で表示") {
                 try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 NSWorkspace.shared.open(folder)
             }
@@ -168,7 +168,7 @@ struct HistorySettingsView: View {
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
         .fixedSize()
-        .help("一覧を開く・Finder で開く・すべて削除")
+        .help("一覧を開く・Finder で表示・すべて削除")
         .hoverRole()
     }
 

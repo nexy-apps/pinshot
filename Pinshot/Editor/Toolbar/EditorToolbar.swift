@@ -115,7 +115,7 @@ struct EditorToolbar: View {
             PopupMenu.popUp([
                 .item(title: String(localized: "画像から切り離す（好きな場所に置ける）"), isChecked: state.isDetached) { state.isDetached.toggle() },
                 .separator,
-                .item(title: String(localized: "ボタンに乗せたら説明を出す"), isChecked: HoverHints.isEnabled) { HoverHints.isEnabled.toggle() },
+                .item(title: String(localized: "マウスを乗せたときに説明を表示"), isChecked: HoverHints.isEnabled) { HoverHints.isEnabled.toggle() },
             ])
         }
     }
@@ -163,7 +163,7 @@ struct EditorToolbar: View {
             if state.isEditingText {
                 title = "入力中の文字"
             } else if state.selectionTool != nil {
-                title = "選んだ\(tool.label)"
+                title = "選択中：\(tool.label)"
             } else {
                 title = "\(tool.label)の設定"
             }

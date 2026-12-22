@@ -11,7 +11,7 @@ struct ShortcutSettingsView: View {
             Section {
                 rows(for: ShortcutAction.captureActions)
             } header: {
-                SettingTitle("キャプチャ", info: "ボタンを押してからキーを押すと割り当てられます（⌘・⌥・⌃ のどれかと一緒に）。どのアプリを使っていても効きます。")
+                SettingTitle("キャプチャ", info: "ボタンをクリックしてからキーを押すと割り当てられます（⌘・⌥・⌃ のいずれかと組み合わせます）。どのアプリを使っていても有効です。")
             }
             Section("録画") {
                 rows(for: ShortcutAction.recordActions)
@@ -81,7 +81,7 @@ struct ShortcutRecorder: View {
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
-                .help("ショートカットを外す")
+                .help("ショートカットを解除")
                 .hoverRole(settings.shortcut(for: action) == nil ? .inactive : .pressable)
                 .disabled(settings.shortcut(for: action) == nil)
                 .opacity(settings.shortcut(for: action) == nil ? 0.3 : 1)
@@ -90,7 +90,7 @@ struct ShortcutRecorder: View {
                 SettingsNote(message.text)
             } else if runtime.unavailableShortcuts.contains(action), !isRecording {
                 // ほかのアプリが同じキーを使っていると、登録できない
-                Label("ほかのアプリが使っているため、効きません", systemImage: "exclamationmark.triangle.fill")
+                Label("ほかのアプリで使用中のため使えません", systemImage: "exclamationmark.triangle.fill")
                     .font(.caption)
                     .foregroundStyle(.orange)
             }
@@ -135,7 +135,7 @@ final class ShortcutRecorderModel: ObservableObject {
             self.monitor = nil
         }
         runtime.recordingAction = action
-        message = (action, "esc でやめる")
+        message = (action, "esc でキャンセル")
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self else { return event }
             if let window = self.window, event.window !== window { return event }
@@ -150,7 +150,7 @@ final class ShortcutRecorderModel: ObservableObject {
             let removed = self.settings.setShortcut(shortcut, for: action)
             self.stop()
             if let removed {
-                self.message = (action, "「\(removed.label)」から外して、ここに割り当てました")
+                self.message = (action, "「\(removed.label)」の割り当てを解除して、ここに設定しました")
             }
             return nil
         }

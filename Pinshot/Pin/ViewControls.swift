@@ -64,7 +64,7 @@ struct ViewControls: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .hoverHint("表示の拡大率（押すと一覧。画像の上でスクロール・ピンチ、端のドラッグでも変えられる）")
+        .hoverHint("表示の拡大率（クリックで一覧。画像の上でスクロール・ピンチ、端のドラッグでも変更可能）")
         .hoverRole()
     }
 }

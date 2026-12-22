@@ -29,7 +29,7 @@ enum TextHistoryLayout: String, HistoryLayoutOption {
 
     var label: LocalizedStringResource {
         switch self {
-        case .detailed: "詳しく"
+        case .detailed: "詳細"
         case .standard: "標準"
         case .compact: "コンパクト"
         }

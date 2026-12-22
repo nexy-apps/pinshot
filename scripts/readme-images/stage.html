@@ -60,7 +60,7 @@
   <section>
     <div class="kpis">
       <div class="card kpi"><div class="label">今週の訪問数</div><div class="value">12,480</div><div class="delta up">▲ 8.2%</div></div>
-      <div class="card kpi"><div class="label">新しい登録</div><div class="value">1,204</div><div class="delta up">▲ 3.5%</div></div>
+      <div class="card kpi"><div class="label">新規登録</div><div class="value">1,204</div><div class="delta up">▲ 3.5%</div></div>
       <div class="card kpi"><div class="label">解約率</div><div class="value">2.1%</div><div class="delta down">▲ 0.4pt</div></div>
     </div>
     <div class="card" id="chart">
@@ -106,7 +106,7 @@
   function setState(state) {
     document.getElementById('bar').style.width = (state.progress * 100) + '%';
     const status = document.getElementById('status');
-    status.textContent = { idle: '待機中', running: '作成中…', done: '✓ できました' }[state.status];
+    status.textContent = { idle: '待機中', running: '作成中…', done: '✓ 作成完了' }[state.status];
     status.className = state.status === 'done' ? 'status done' : 'status';
     document.getElementById('visitors').textContent = state.visitors;
   }

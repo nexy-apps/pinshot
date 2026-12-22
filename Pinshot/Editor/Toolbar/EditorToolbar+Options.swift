@@ -14,7 +14,7 @@ extension EditorToolbar {
                 SegmentButton(text: "なし", hint: "背景を外す", isSelected: !shown) {
                     state.setBackdropShown(false)
                 }
-                SegmentButton(text: "付ける", hint: "背景を付ける（書き出しも同じ見た目）", isSelected: shown) {
+                SegmentButton(text: "あり", hint: "背景を付ける（書き出しも同じ見た目）", isSelected: shown) {
                     state.setBackdropShown(true)
                 }
             }
@@ -49,7 +49,7 @@ extension EditorToolbar {
             }
             OptionSection(label: "影") {
                 SegmentedGroup {
-                    SegmentButton(text: "なし", hint: "画像の影を付けない", isSelected: !decoration.shadow) {
+                    SegmentButton(text: "なし", hint: "画像に影を付けない", isSelected: !decoration.shadow) {
                         state.updateBackdrop { $0.shadow = false }
                     }
                     SegmentButton(text: "あり", hint: "画像に影を付ける", isSelected: decoration.shadow) {
@@ -65,7 +65,7 @@ extension EditorToolbar {
             SegmentButton(
                 symbol: isDefault ? "checkmark" : "arrow.down.to.line",
                 text: isDefault ? "次の画像にも使う（いまの初期設定）" : "次の画像にも使う",
-                hint: "この背景（なし / 付ける・色・余白・角・影）を、これから浮かせる画像にも最初から使う",
+                hint: "現在の背景設定（有無・色・余白・角・影）を、新しく浮かせる画像の初期設定にする",
                 isSelected: isDefault
             ) {
                 settings.exportDecoration = current
@@ -337,7 +337,7 @@ extension EditorToolbar {
                 Image(systemName: "textformat.size.smaller")
             }
 
-            SegmentButton(hint: "文字の大きさ（押すと数字を入力。入力中は、カーソルの位置の大きさを表示）", isSelected: false) {
+            SegmentButton(hint: "文字の大きさ（クリックで数値を入力。入力中はカーソル位置の大きさを表示）", isSelected: false) {
                 FontSizeInputController.show(current: state.fontSize) { size in
                     state.fontSize = size
                 }

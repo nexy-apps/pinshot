@@ -1,6 +1,6 @@
 import Foundation
 
-/// 上げる保存先（いまは Gyazo。あとで Dropbox・Google Drive・OneDrive・Box も足せるようにしておく）。
+/// アップロード先（いまは Gyazo。あとでほかのクラウドストレージや画像共有サービスも足せるようにしておく）。
 /// 保存先ごとに「上げる」「共有リンクを作る」「消す」と、できること（capabilities）を持つ。
 /// 自動で上げる・URL をコピーする・知らせる・履歴に残す、は保存先に関わらず UploadCenter が行う
 @MainActor
@@ -72,9 +72,9 @@ enum UploadDestinations {
         AppSettings.shared.uploadDestination.flatMap(destination(for:))
     }
 
-    /// 設定で選んでいる保存先の名前（ボタン・メニューの文言に使う。選んでいなければ「上げる先」）
-    static var currentLabel: String {
-        current?.id.label ?? String(localized: "上げる先")
+    /// 設定で選んでいるアップロード先の名前（未選択・このビルドで使えなければ nil）
+    static var currentName: String? {
+        current?.id.label
     }
 }
 

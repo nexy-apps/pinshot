@@ -16,7 +16,7 @@ enum ExportBackground: String, CaseIterable, Identifiable, Codable {
         case .white: String(localized: "白")
         case .lightGray: String(localized: "明るいグレー")
         case .dark: String(localized: "黒")
-        case .ocean: String(localized: "海（青）")
+        case .ocean: String(localized: "海")
         case .lavender: String(localized: "ラベンダー")
         case .sunset: String(localized: "夕焼け")
         }

@@ -11,7 +11,7 @@ extension PinCanvasView {
                 popover.close()
             } else if isPickingTextRegion {
                 endPickingTextRegion()
-                showHUD(String(localized: "読み取りをやめました"))
+                showHUD(String(localized: "読み取りをキャンセルしました"))
             } else if !selection.isEmpty {
                 selection = []
                 needsDisplay = true

@@ -258,7 +258,7 @@ final class PinController: NSObject, NSWindowDelegate {
         onTopOverride = onTop == AppSettings.shared.alwaysOnTop ? nil : onTop
         applyLevel()
         panel.orderFrontRegardless()
-        canvas.showHUD(onTop ? String(localized: "最前面に表示") : String(localized: "最前面に表示しない"))
+        canvas.showHUD(onTop ? String(localized: "最前面に表示") : String(localized: "最前面表示をオフにしました"))
     }
 
     func bringToFront() {

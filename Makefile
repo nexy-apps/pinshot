@@ -16,7 +16,7 @@ INSTALL_DIR ?= /Applications
 DEV_APP := $(INSTALL_DIR)/Pinshot Dev.app
 # アプリの版（project.yml の CFBundleShortVersionString）
 VERSION := $(shell sed -n 's/.*CFBundleShortVersionString: *"\(.*\)"/\1/p' project.yml)
-# β 版として出すときは BETA=1 のように番号を渡す（タグは v0.1.0-beta.1、GitHub ではプレリリースにする）
+# β版として出すときは BETA=1 のように番号を渡す（タグは v0.1.0-beta.1、GitHub ではプレリリースにする）
 BETA ?=
 RELEASE_NAME := $(VERSION)$(if $(BETA),-beta.$(BETA))
 DIST_BASE := dist/Pinshot-$(RELEASE_NAME)
@@ -102,7 +102,7 @@ APPCAST_FILE := pinshot/appcast.xml
 # 更新の試験で、新しい版を配る手元のサーバーのポート（Pin シリーズの試験どうしでぶつからないよう、Pinshelf は 8765、Pinstage は 8767）。
 # ほかで使っているときは make update-test UPDATE_TEST_PORT=8800 のように替える
 UPDATE_TEST_PORT ?= 8766
-# make install-release で入れる製品版のタグ（例: v0.1.1-beta.1。なければ、いちばん新しいリリース（β 版も含む））
+# make install-release で入れる製品版のタグ（例: v0.1.1-beta.1。なければ、いちばん新しいリリース（β版も含む））
 TAG ?=
 
 .PHONY: generate build release install install-build install-release uninstall dist dist-in-vault publish publish-in-vault appcast-site \
@@ -205,7 +205,7 @@ dist-in-vault:
 
 # DMG と zip を作り、GitHub に Release（タグ v版）を作ってアップロードする（GitHub CLI を使う）。
 # 説明は「この版の変更」（scripts/release-changes.md。出すたびに書き直す）と「ダウンロードと開き方」をつなげる。
-# β 版のときは、説明の先頭に β 版の注意を付け、プレリリースにする。
+# β版のときは、説明の先頭に β版の注意を付け、プレリリースにする。
 #
 # 入れてもらったアプリに更新を届けるため、zip に金庫の中の鍵で署名して、版の一覧（appcast.xml）を作り、
 # 置き場所のリポジトリ（nexy-apps/nexy-apps.github.io）の pinshot/appcast.xml に書き込んで送る（アプリの main には何も送らない）。
@@ -231,7 +231,7 @@ publish-in-vault:
 	mkdir -p "$(dir $(APPCAST_SITE)/$(APPCAST_FILE))"
 	SPARKLE_ACCOUNT="$(SPARKLE_ACCOUNT)" ./scripts/make-appcast.sh "$(DIST_ZIP)" scripts/release-changes.md "$(RELEASE_DOWNLOAD_URL)" "$(APPCAST_SITE)/$(APPCAST_FILE)"
 	gh release create "v$(RELEASE_NAME)" "$(DIST_DMG)" "$(DIST_ZIP)" "$(DIST_BASE).sha256" --repo "$(GITHUB_REPO)" \
-		--target main --title "Pinshot $(RELEASE_NAME)$(if $(BETA), (β 版))" $(if $(BETA),--prerelease) \
+		--target main --title "Pinshot $(RELEASE_NAME)$(if $(BETA), (β版))" $(if $(BETA),--prerelease) \
 		--notes-file dist/release-notes.md
 	@# 置き場所は Pin シリーズで共有するので、送る直前に最新を取り直して置き直す（ほかのアプリと同時に出してもぶつからない）
 	./scripts/push-appcast.sh "$(APPCAST_SITE)" "$(APPCAST_FILE)" "chore: Pinshot の版の一覧を $(RELEASE_NAME) にする"
@@ -251,7 +251,7 @@ update-test-log:
 	./scripts/update-test-log.sh
 
 # 製品版（GitHub の Releases に置いた本物）を落として、/Applications/Pinshot.app に入れる（金庫は要らない。GitHub CLI を使う）。
-# 何も付けなければ、いちばん新しいリリース（β 版も含む）。TAG=v0.1.1-beta.1 のように付ければ、その版
+# 何も付けなければ、いちばん新しいリリース（β版も含む）。TAG=v0.1.1-beta.1 のように付ければ、その版
 # （前の版を入れて、アプリの中から更新できるかを試すとき）。入れる前に、SHA-256 と製品版の証明書（指紋）を確かめる。
 # 動いている製品版は終了し、前の版はゴミ箱に入れる（開発版の Pinshot Dev には触れない）
 install-release:

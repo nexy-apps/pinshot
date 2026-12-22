@@ -21,20 +21,20 @@ struct PinSettingsView: View {
                 SettingTitle("表示", info: "どちらも、画像ごとに右クリックのメニューから変えられます。")
             }
             Section {
-                OptionPicker("出し方", selection: $settings.closeButtonMode)
+                OptionPicker("表示タイミング", selection: $settings.closeButtonMode)
                 Toggle(isOn: $settings.showsQuickActions) {
-                    SettingTitle("画像の下に操作バーを出す", info: "不透明度・拡大率・コピー・保存・履歴・編集のバーです。オフにすると、ダブルクリックで編集するまで画像の下に何も出しません（編集モードのツールバーはいつも出ます）。画像の右クリックからも切り替えられます。\n\n出さないときも、ダブルクリックか ⌘E で編集、右クリックでコピー・保存・閉じるなどができます。")
+                    SettingTitle("画像の下に操作バーを出す", info: "不透明度・拡大率・コピー・保存・履歴・編集が並ぶバーです。オフにすると、ダブルクリックで編集を始めるまで画像の下に何も表示しません（編集モードのツールバーは常に表示されます）。画像の右クリックメニューからも切り替えられます。\n\n非表示のときも、ダブルクリックまたは ⌘E で編集、右クリックでコピー・保存・閉じるなどの操作ができます。")
                 }
                 .disabled(settings.closeButtonMode == .hidden)
             } header: {
                 Text("閉じるボタンと操作バー")
             }
-            Section("そのほか") {
+            Section("その他") {
                 Toggle(isOn: $settings.restorePins) {
-                    SettingTitle("終了・再起動のあとも、浮かせていた画像を戻す", info: "浮かせていた画像と閉じた画像（最大 10 枚）を、書き込み・位置・拡大率・不透明度・背景ごと、次に起動したときに戻します。画像はこの Mac の中（~/Library/Application Support/Pinshot/Pins）にだけ置きます。オフにすると、置いていたものを削除します。")
+                    SettingTitle("終了・再起動のあとも、浮かせていた画像を戻す", info: "浮かせていた画像と閉じた画像（最大 10 枚）を、書き込み・位置・拡大率・不透明度・背景ごと次回の起動時に復元します。画像はこの Mac 内（~/Library/Application Support/Pinshot/Pins）にのみ保存されます。オフにすると、保存されていたデータは削除されます。")
                 }
                 Toggle(isOn: $settings.textPopoverClosesOnOutsideClick) {
-                    SettingTitle("読み取った文字の吹き出しを、外を押したら閉じる", info: "オフ（初期設定）のときは、吹き出しの「閉じる」か esc で閉じるまで出したままにします。ほかの所を押しても閉じないので、見比べながら直せます。")
+                    SettingTitle("読み取った文字の吹き出しは、外をクリックしたら閉じる", info: "オフ（初期設定）のときは、吹き出しの「閉じる」または esc キーで閉じるまで表示したままにします。ほかの場所をクリックしても閉じないため、見比べながら編集できます。")
                 }
                 Toggle(isOn: $settings.annotationShadow) {
                     SettingTitle("書き込みに影を付ける", info: "矢印や文字などの書き込みに薄い影を付けて、背景に埋もれにくくします。蛍光ペン・モザイク・ぼかし・スポットライトには付けません。")

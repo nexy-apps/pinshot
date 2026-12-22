@@ -8,9 +8,9 @@ final class GIFUploadRulesTests: XCTestCase {
     }
 
     func testStatusText() {
-        XCTAssertEqual(UploadStatus.working("Gyazo に上げています…", progress: 0.454).displayText, "Gyazo に上げています… 45%")
-        XCTAssertEqual(UploadStatus.working("Gyazo に上げています…", progress: 1.2).displayText, "Gyazo に上げています… 100%")
-        XCTAssertEqual(UploadStatus.working("Gyazo に上げています…", progress: -0.1).displayText, "Gyazo に上げています… 0%")
+        XCTAssertEqual(UploadStatus.working("Gyazo にアップロードしています…", progress: 0.454).displayText, "Gyazo にアップロードしています… 45%")
+        XCTAssertEqual(UploadStatus.working("Gyazo にアップロードしています…", progress: 1.2).displayText, "Gyazo にアップロードしています… 100%")
+        XCTAssertEqual(UploadStatus.working("Gyazo にアップロードしています…", progress: -0.1).displayText, "Gyazo にアップロードしています… 0%")
         XCTAssertEqual(UploadStatus.working("GIF を作っています…", progress: nil).displayText, "GIF を作っています…")
         XCTAssertEqual(UploadStatus.finished("リンクをコピーしました").displayText, "リンクをコピーしました")
         XCTAssertTrue(UploadStatus.working("", progress: nil).isWorking)

@@ -126,7 +126,7 @@ final class RecordingHistoryViewModel: ObservableObject, HistoryListModel {
 
     /// MP4 で保存する（1 本ずつ）
     func saveMovie(_ entries: [RecordingHistoryEntry]) {
-        guard let entry = oneOf(entries, action: String(localized: "保存")) else { return }
+        guard let entry = oneOf(entries, action: String(localized: "MP4 で保存")) else { return }
         RecordingActions.saveMovie(entry.url) { [weak self] in self?.notice.show(String(localized: "保存しました")) }
     }
 
@@ -140,7 +140,7 @@ final class RecordingHistoryViewModel: ObservableObject, HistoryListModel {
                 guard let self else { return }
                 if succeeded {
                     if AppSettings.shared.saveMode == .ask {
-                        self.finishMakingGIF(entry, message: String(localized: "GIF を作りました"))
+                        self.finishMakingGIF(entry, message: String(localized: "GIF を作りました（保存先を選んでください）"))
                     } else {
                         self.exporting.remove(entry.id)
                     }
@@ -187,7 +187,7 @@ final class RecordingHistoryViewModel: ObservableObject, HistoryListModel {
             : String(localized: "選んだ \(entries.count) 本の録画を削除しますか？")
         AppAlert.confirm(
             message,
-            detail: String(localized: "元に戻せません。浮かせている録画は閉じます（保存した MP4・GIF と、上げた GIF は削除されません）。"),
+            detail: String(localized: "元に戻せません。浮かせている録画は閉じます（保存した MP4・GIF と、アップロードした GIF は削除されません）。"),
             confirmTitle: entries.count == 1 ? String(localized: "削除") : String(localized: "\(entries.count) 本を削除"),
             in: CaptureHistoryWindowController.shared.window
         ) { [weak self] in
@@ -201,7 +201,7 @@ final class RecordingHistoryViewModel: ObservableObject, HistoryListModel {
     /// 1 本ずつの操作で、2 本以上を選んでいるときは知らせて nil（1 本なら、その 1 本）
     private func oneOf(_ entries: [RecordingHistoryEntry], action: String) -> RecordingHistoryEntry? {
         guard entries.count <= 1 else {
-            notice.show(String(localized: "「\(action)」は、1 本ずつ選んでください"))
+            notice.show(String(localized: "「\(action)」は 1 本ずつ選択してください"))
             return nil
         }
         return entries.first

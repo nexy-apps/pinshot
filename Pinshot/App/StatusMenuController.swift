@@ -212,7 +212,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate, NSMenuItemValidation
         if isRecording {
             button?.image = NSImage(systemSymbolName: "record.circle.fill", accessibilityDescription: String(localized: "Pinshot（録画中）"))?
                 .withSymbolConfiguration(.init(paletteColors: [.systemRed]))
-            button?.toolTip = String(localized: "Pinshot（録画中。押して「録画を止める」）")
+            button?.toolTip = String(localized: "Pinshot（録画中 — クリックして「録画を止める」を選択）")
         } else if isUploading {
             button?.image = NSImage(systemSymbolName: "icloud.and.arrow.up", accessibilityDescription: String(localized: "Pinshot（アップロード中）"))
             button?.toolTip = String(localized: "Pinshot（アップロード中）")
@@ -266,7 +266,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate, NSMenuItemValidation
         if history.entries.isEmpty {
             menu.addItem(.disabled(title: AppSettings.shared.textHistoryEnabled ? String(localized: "まだ読み取った文字はありません") : String(localized: "読み取った文字を残さない設定になっています")))
         } else {
-            menu.addItem(.sectionHeader(title: String(localized: "押すとコピー")))
+            menu.addItem(.sectionHeader(title: String(localized: "クリックでコピー")))
         }
         for entry in history.entries.prefix(recentTextCount) {
             let item = NSMenuItem(title: TextHistoryRules.preview(entry.text), action: #selector(copyTextHistoryItem(_:)), keyEquivalent: "")
@@ -284,7 +284,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate, NSMenuItemValidation
         menu.removeAllItems()
         let windows = WindowList.visibleWindows()
         if windows.isEmpty {
-            menu.addItem(.disabled(title: String(localized: "撮れるウィンドウがありません")))
+            menu.addItem(.disabled(title: String(localized: "対象にできるウィンドウがありません")))
             return
         }
         for info in windows {

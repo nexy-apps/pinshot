@@ -14,7 +14,7 @@ struct GeneralSettingsView: View {
             Section("言語") {
                 OptionPicker(
                     "言語",
-                    info: "Pinshot の画面の言語です。「自動」なら、Mac の言語（システム設定の「一般」→「言語と地域」のいちばん上の言語）が日本語のときは日本語、それ以外のときは English で出ます。",
+                    info: "Pinshot の表示言語です。「自動」では、Mac の優先言語（システム設定の「一般」→「言語と地域」の先頭）が日本語なら日本語、それ以外は English で表示されます。",
                     selection: $language
                 )
                 // macOS は起動したときに言語を決めるので、開き直すまでは変わらない。
@@ -46,10 +46,10 @@ struct GeneralSettingsView: View {
                     Text(AppSettings.captureUILabel(detailed: false)).tag(false)
                     Text(AppSettings.captureUILabel(detailed: true)).tag(true)
                 } label: {
-                    SettingTitle("範囲を選ぶ画面", info: "シンプル：画面はそのままで、カーソルの横に座標を出します。\n詳しく：画面を暗くして、ルーペと十字線を出します。1 ピクセル単位で合わせたいときに。")
+                    SettingTitle("範囲を選ぶ画面", info: "シンプル：画面はそのままで、カーソルの横に座標を表示します。\n詳細：画面を暗くして、ルーペと十字線を表示します。1 ピクセル単位で合わせたいときに便利です。")
                 }
                 .pickerStyle(.segmented)
-                Toggle("撮ったら（録画は止めたら）、クリップボードにもコピーする", isOn: $settings.copyAfterCapture)
+                Toggle("キャプチャ・録画後にクリップボードにもコピーする", isOn: $settings.copyAfterCapture)
             }
             Section {
                 PermissionRow(
@@ -66,7 +66,7 @@ struct GeneralSettingsView: View {
                 )
                 PermissionRow(
                     title: "マイク",
-                    detail: "録画の音にマイクの音を入れて、自分の声を録るときに使います。",
+                    detail: "録画にマイクの音声（自分の声など）を含めるときに使います。",
                     isGranted: permission.microphoneGranted,
                     request: { permission.requestMicrophone() }
                 )
@@ -112,8 +112,8 @@ struct GeneralSettingsView: View {
                         set: { updates.setChecksAutomatically($0) }
                     )) {
                         SettingTitle(
-                            "新しい版を自動で確かめる",
-                            info: "1 時間に 1 回、GitHub に新しい版がないかを確かめます。見つかると、メニューバーのアイコンの右下に下向きの矢印の印が付き、メニューの上に出る「新しいバージョン … があります…」から更新できます（画面には割り込みません）。印は、入れるか「このバージョンはスキップ」を選ぶまで残ります。オフにしても、メニューの「アップデートを確認…」でいつでも確かめられます。"
+                            "アップデートを自動で確認する",
+                            info: "1 時間に 1 回、GitHub に新しいバージョンがないかを確認します。見つかると、メニューバーアイコンの右下に下向き矢印のバッジが付き、メニュー上部の「新しいバージョン … があります…」から更新できます（画面には割り込みません）。バッジは、アップデートをインストールするか「このバージョンはスキップ」を選ぶまで残ります。オフにしても、メニューの「アップデートを確認…」からいつでも確認できます。"
                         )
                     }
                 }
@@ -127,7 +127,7 @@ struct GeneralSettingsView: View {
                 if updates.isAvailable {
                     SettingsNote(Self.lastCheckNote(updates.lastCheckDate))
                 } else {
-                    SettingsNote("このビルドには、更新ファイルを確かめる鍵が入っていないので、アップデートの確認は使えません。")
+                    SettingsNote("このビルドにはアップデート検証用の鍵が含まれていないため、アップデートの確認は利用できません。")
                 }
             }
         }
@@ -155,8 +155,8 @@ struct GeneralSettingsView: View {
 
     /// 最後に確かめた日時の説明
     private static func lastCheckNote(_ date: Date?) -> LocalizedStringResource {
-        guard let date else { return "新しい版は、まだ確かめていません。" }
-        return "新しい版を最後に確かめた日時：\(date.formatted(date: .abbreviated, time: .shortened))"
+        guard let date else { return "アップデートはまだ確認していません。" }
+        return "最後にアップデートを確認した日時：\(date.formatted(date: .abbreviated, time: .shortened))"
     }
 }
 
@@ -207,7 +207,7 @@ final class LoginItemModel: ObservableObject {
             }
             errorMessage = nil
         } catch {
-            errorMessage = String(localized: "設定できませんでした: \(error.localizedDescription)")
+            errorMessage = String(localized: "設定できませんでした：\(error.localizedDescription)")
         }
         isEnabled = Self.isEnabledNow
     }

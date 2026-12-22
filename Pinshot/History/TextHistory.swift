@@ -162,7 +162,7 @@ final class TextHistory: ObservableObject {
         guard !entries.isEmpty else { return }
         AppAlert.confirm(
             String(localized: "読み取った文字の履歴をすべて削除しますか？"),
-            detail: String(localized: "\(entries.count) 件の文字を削除します。元に戻せません。"),
+            detail: String(localized: "読み取った文字の履歴を \(entries.count) 件削除します。元に戻せません。"),
             confirmTitle: String(localized: "すべて削除")
         ) { [weak self] in
             self?.removeAll()

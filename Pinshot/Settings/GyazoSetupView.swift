@@ -23,7 +23,7 @@ final class GyazoSetupWindowController {
             hosting.sizingOptions = [.preferredContentSize]
             let window = NSWindow(contentViewController: hosting)
             window.styleMask = [.titled, .closable]
-            window.title = String(localized: "Gyazo につなぐ")
+            window.title = String(localized: "Gyazo に接続")
             window.isReleasedWhenClosed = false
             window.center()
             self.window = window
@@ -120,7 +120,7 @@ final class GyazoSetupModel: ObservableObject {
     func pasteAndConnect() {
         let text = NSPasteboard.general.string(forType: .string)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         guard UploadRules.looksLikeAccessToken(text) else {
-            errorText = "クリップボードに、トークンらしい文字列がありません。手順 2 で「Generate」を押して出た文字列をコピーしてから、もう一度押してください。"
+            errorText = "クリップボードに有効なトークンが見つかりませんでした。手順 2 で「Generate」をクリックして表示された文字列をコピーしてから、もう一度お試しください。"
             return
         }
         tokenText = text
@@ -147,7 +147,7 @@ final class GyazoSetupModel: ObservableObject {
                 NotificationCenter.default.post(name: .uploadAccountDidChange, object: nil)
             } catch {
                 guard !Task.isCancelled else { return }
-                errorText = "このトークンでは、つなげませんでした。手順 2 で作った文字列を、そのまま貼ってください。"
+                errorText = "このトークンでは接続できませんでした。手順 2 で作成した文字列をそのまま貼り付けてください。"
             }
         }
     }
@@ -189,25 +189,25 @@ struct GyazoSetupView: View {
             } else {
                 header
                 step(1, "Gyazo にアプリを登録する") {
-                    Text("下のボタンで Gyazo の登録ページを開きます（Gyazo にログインしていなければ、ログインしてください）。「名前」と「Callback URL」の欄に、次の値を貼って登録します。")
+                    Text("下のボタンから Gyazo の登録ページを開きます（未ログインの場合はログインしてください）。「名前」と「Callback URL」の欄に次の値を貼り付けて登録します。")
                         .fixedSize(horizontal: false, vertical: true)
                     valueRow("名前", GyazoSetupModel.appName)
-                    valueRow("Callback URL", GyazoSetupModel.callbackURL, note: "使いませんが、入れないと登録できません")
+                    valueRow("Callback URL", GyazoSetupModel.callbackURL, note: "使用しませんが、入力しないと登録できません")
                     Button("登録ページを開く") { model.openNewApplicationPage() }
                         .buttonStyle(.borderedProminent)
                         .hoverRole()
                 }
-                step(2, "アクセストークンを作ってコピーする") {
-                    Text("登録したアプリのページで「Generate」（アクセストークンを作る）を押し、出た文字列をコピーします。ページを閉じてしまったら、アプリの一覧から開き直せます。")
+                step(2, "アクセストークンを作成してコピーする") {
+                    Text("登録したアプリのページで「Generate」（アクセストークンの生成）をクリックし、表示された文字列をコピーします。ページを閉じてしまった場合は、アプリの一覧から開き直せます。")
                         .fixedSize(horizontal: false, vertical: true)
                     Button("アプリの一覧を開く") { model.openApplicationsPage() }
                         .hoverRole()
                 }
-                step(3, "Pinshot に貼ってつなぐ") {
-                    Text("コピーしたら、下の「貼り付けてつなぐ」を押します（欄に貼って「つなぐ」でもかまいません）。")
+                step(3, "Pinshot に貼り付けて接続する") {
+                    Text("コピーしたら、下の「貼り付けて接続」をクリックします（入力欄に貼り付けて「接続」をクリックしてもかまいません）。")
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 8) {
-                        Button("貼り付けてつなぐ") { model.pasteAndConnect() }
+                        Button("貼り付けて接続") { model.pasteAndConnect() }
                             .buttonStyle(.borderedProminent)
                             .disabled(model.isChecking)
                             .hoverRole(model.isChecking ? .inactive : .pressable)
@@ -228,10 +228,10 @@ struct GyazoSetupView: View {
                     HStack {
                         if model.isChecking {
                             ProgressView().controlSize(.small)
-                            Text("確かめています…").foregroundStyle(.secondary)
+                            Text("確認しています…").foregroundStyle(.secondary)
                         }
                         Spacer()
-                        Button("つなぐ") { model.connect() }
+                        Button("接続") { model.connect() }
                             .disabled(!model.canConnect)
                             .hoverRole(model.canConnect ? .pressable : .inactive)
                     }
@@ -245,16 +245,16 @@ struct GyazoSetupView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Gyazo につなぐ")
+            Text("Gyazo に接続")
                 .font(.title2.bold())
-            Text("あなたの Gyazo に、Pinshot 用のアプリを登録してつなぎます。3 つの手順で、数分で終わります。")
+            Text("ご自身の Gyazo アカウントに Pinshot 用のアプリを登録して接続します。3 つの手順で数分で完了します。")
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 
     private var footer: some View {
-        SettingsNote("アプリはあなたの Gyazo のアカウントに登録されます。トークンはこの Mac のキーチェーンに保存し、ほかには送りません。やめるときは、Gyazo でアプリを消してください。")
+        SettingsNote("アプリはご自身の Gyazo アカウントに登録されます。トークンはこの Mac のキーチェーンにのみ保存され、外部には送信されません。連携を解除するときは、Gyazo 側でも登録したアプリを削除してください。")
     }
 
     /// 番号付きの手順
@@ -296,16 +296,16 @@ struct GyazoSetupView: View {
     private func connected(_ name: String) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             Label {
-                name.isEmpty ? Text("Gyazo につながりました") : Text("\(name) の Gyazo につながりました")
+                name.isEmpty ? Text("Gyazo に接続しました") : Text("Gyazo（\(name)）に接続しました")
             } icon: {
                 Image(systemName: "checkmark.circle.fill")
             }
             .font(.title3.bold())
             .foregroundStyle(.green)
-            Text("浮かせた画像で ⌘U（か右クリックの「アップロードしてリンクをコピー」）を押すと、Gyazo に上げてリンクをコピーします。")
+            Text("浮かせた画像で ⌘U を押すか、右クリックメニューの「アップロードしてリンクをコピー」を選ぶと、Gyazo にアップロードしてリンクをコピーします。")
                 .fixedSize(horizontal: false, vertical: true)
             HStack {
-                Button("つなぐのをやめる") { model.disconnect() }
+                Button("接続を解除") { model.disconnect() }
                     .hoverRole()
                 Spacer()
                 Button("閉じる") { model.close() }

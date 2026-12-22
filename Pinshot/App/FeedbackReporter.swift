@@ -56,27 +56,27 @@ enum FeedbackReporter {
             // 一般（言語は、選んだ言語。画面の言語によらず、訳す前の日本語で送る）
             Setting("一般：言語", InterfaceLanguage.setting.value.label.japanese, AppLanguage.automatic.label.japanese),
             Setting("一般：見た目", settings.appearance.label.japanese, Defaults.appearance.label.japanese),
-            Setting("一般：撮ったら（録画は止めたら）、クリップボードにもコピーする", settings.copyAfterCapture, Defaults.copyAfterCapture),
+            Setting("一般：キャプチャ・録画後にクリップボードにもコピーする", settings.copyAfterCapture, Defaults.copyAfterCapture),
             Setting("一般：ログイン時に Pinshot を起動する", LoginItemModel.isEnabledNow, false),
             // 画像
             Setting("画像：常に最前面に表示する", settings.alwaysOnTop, Defaults.alwaysOnTop),
             Setting("画像：浮かせたときの不透明度", settings.defaultOpacity.percentText, Defaults.defaultOpacity.percentText),
-            Setting("画像：閉じるボタンと操作バーの出し方", settings.closeButtonMode.label.japanese, Defaults.closeButtonMode.label.japanese),
+            Setting("画像：閉じるボタンと操作バーの表示タイミング", settings.closeButtonMode.label.japanese, Defaults.closeButtonMode.label.japanese),
             Setting("画像：画像の下に操作バーを出す", settings.showsQuickActions, Defaults.showsQuickActions),
             Setting("画像：終了・再起動のあとも、浮かせていた画像を戻す", settings.restorePins, Defaults.restorePins),
-            Setting("画像：読み取った文字の吹き出しを、外を押したら閉じる",
+            Setting("画像：読み取った文字の吹き出しは、外をクリックしたら閉じる",
                     settings.textPopoverClosesOnOutsideClick, Defaults.textPopoverClosesOnOutsideClick),
             Setting("画像：書き込みに影を付ける", settings.annotationShadow, Defaults.annotationShadow),
             // 保存（保存先は、フォルダの場所を送らず、初期設定から変えたかだけ）
-            Setting("保存：保存の仕方", settings.saveMode.label.japanese, Defaults.saveMode.label.japanese),
+            Setting("保存：保存方法", settings.saveMode.label.japanese, Defaults.saveMode.label.japanese),
             Setting("保存：保存先", saveFolder(settings.saveFolder), saveFolder(AppSettings.defaultSaveFolder)),
             Setting("保存：種類ごとにフォルダを分ける（Images・GIF・Videos）", settings.separatesSaveFoldersByKind, Defaults.separatesSaveFoldersByKind),
             Setting("保存：月ごとにフォルダを分ける", settings.separatesSaveFoldersByMonth, Defaults.separatesSaveFoldersByMonth),
             // 共有（アカウントの名前は送らず、つないでいるかだけ）
-            Setting("共有：上げる先", destination(settings.uploadDestination), destination(nil)),
-            Setting("共有：クリップボードに入れる形", settings.shareLinkFormat.label.japanese, Defaults.shareLinkFormat.label.japanese),
-            Setting("共有：撮ったら自動で上げる", settings.autoUploadCaptures, Defaults.autoUploadCaptures),
-            Setting("共有：上げ終えたら通知する", settings.notifiesUploads, Defaults.notifiesUploads),
+            Setting("共有：アップロード先", destination(settings.uploadDestination), destination(nil)),
+            Setting("共有：コピーするリンクの形式", settings.shareLinkFormat.label.japanese, Defaults.shareLinkFormat.label.japanese),
+            Setting("共有：撮ったら自動でアップロードする", settings.autoUploadCaptures, Defaults.autoUploadCaptures),
+            Setting("共有：アップロード完了時に通知する", settings.notifiesUploads, Defaults.notifiesUploads),
             // 履歴（残し方）
             Setting("履歴：撮った画像を残す", settings.historyEnabled, Defaults.historyEnabled),
             Setting("履歴：撮った画像を残す期間", settings.historyPeriod.label.japanese, Defaults.historyPeriod.label.japanese),
@@ -93,7 +93,7 @@ enum FeedbackReporter {
             Setting("履歴：一覧の表示（撮った画像）", settings.historyLayout.label.japanese, Defaults.historyLayout.label.japanese),
             Setting("履歴：一覧の表示（読み取った文字）", settings.textHistoryLayout.label.japanese, Defaults.textHistoryLayout.label.japanese),
             Setting("履歴：一覧の表示（録画）", settings.recordingHistoryLayout.label.japanese, Defaults.recordingHistoryLayout.label.japanese),
-            Setting("履歴：一覧の表示（上げたもの）", settings.uploadHistoryLayout.label.japanese, Defaults.uploadHistoryLayout.label.japanese),
+            Setting("履歴：一覧の表示（アップロード履歴）", settings.uploadHistoryLayout.label.japanese, Defaults.uploadHistoryLayout.label.japanese),
         ]
     }
 
@@ -107,7 +107,7 @@ enum FeedbackReporter {
     private static func destination(_ id: UploadDestinationID?) -> String {
         guard let id else { return "なし" }
         let signedIn = UploadDestinations.destination(for: id)?.isSignedIn ?? false
-        return "\(id.label)・\(signedIn ? "つながっている" : "つながっていない")"
+        return "\(id.label)・\(signedIn ? "接続中" : "未接続")"
     }
 
     // MARK: - 使っている様子
@@ -119,7 +119,7 @@ enum FeedbackReporter {
             "撮った画像 \(CaptureHistory.shared.summaryText.japanese)",
             "読み取った文字 \(TextHistory.shared.summaryText.japanese)",
             "録画 \(RecordingStore.shared.summaryText.japanese)",
-            "上げたもの \(UploadHistory.shared.entries.count) 件",
+            "アップロード履歴 \(UploadHistory.shared.entries.count) 件",
         ]
         let changedShortcuts = ShortcutAction.allCases.filter { settings.shortcut(for: $0) != $0.defaultShortcut }
         let unavailable = ShortcutAction.allCases.filter { ShortcutRuntimeState.shared.unavailableShortcuts.contains($0) }

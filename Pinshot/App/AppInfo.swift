@@ -27,10 +27,10 @@ extension Bundle {
             .flatMap { $0.isEmpty ? nil : $0 } ?? "Pinshot"
     }
 
-    /// 版の番号の表示（β 版なら「0.4.0 (β 版)」）。版は Info.plist の CFBundleShortVersionString、
-    /// β 版かは PinshotIsBeta（どちらも project.yml で決める）
+    /// 版の番号の表示（β版なら「0.4.0（β版）」）。版は Info.plist の CFBundleShortVersionString、
+    /// β版かは PinshotIsBeta（どちらも project.yml で決める）
     var versionText: String {
         let number = shortVersion ?? "—"
-        return object(forInfoDictionaryKey: "PinshotIsBeta") as? Bool == true ? String(localized: "\(number) (β 版)") : number
+        return object(forInfoDictionaryKey: "PinshotIsBeta") as? Bool == true ? String(localized: "\(number)（β版）") : number
     }
 }

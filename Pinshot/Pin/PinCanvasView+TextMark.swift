@@ -20,7 +20,7 @@ extension PinCanvasView {
             self.isFindingTextMarkLines = false
             self.textMarkLines = lines
             if lines.isEmpty, self.state.isEditing, self.state.tool == .textMark {
-                self.showHUD(String(localized: "文字が見つかりませんでした（まっすぐ引きます）"))
+                self.showHUD(String(localized: "文字が見つかりませんでした（直線として引けます）"))
             }
             // 調べている間にドラッグを始めていたら、文字に合わせ直す
             self.updateTextMarkDraft()

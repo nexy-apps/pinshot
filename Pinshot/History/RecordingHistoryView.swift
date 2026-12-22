@@ -49,19 +49,19 @@ struct RecordingHistoryView: View {
             selectedCount: selected.count,
             unit: .recording,
             summary: store.entries.isEmpty ? nil : String(localized: store.summaryText),
-            hint: "ダブルクリックで浮かせて再生・⌘ / shift + クリックで複数選ぶ",
+            hint: "ダブルクリックで浮かせて再生・⌘ / shift + クリックで複数選択",
             removeAll: { store.confirmRemoveAll() },
             clearSelection: { model.clearSelection() }
         ) {
             HistoryFooterButton(title: "浮かせる", symbol: "play.rectangle") { model.play(selected) }
             // 録画の窓の操作バーと同じ並び（コピー・保存・共有リンク）。共有リンクは名前と印で見分ける
-            HistoryFooterButton(title: "MP4 コピー", symbol: "film") { model.copyFiles(selected) }
-                .help("動画（MP4）をクリップボードにコピー（ファイルとして貼り付けられる）")
-            HistoryFooterButton(title: "GIF コピー", symbol: "photo.on.rectangle") { model.copyGIF(selected) }
-                .help("GIF を作ってクリップボードにコピー（GIF の画像としても、ファイルとしても貼り付けられる）")
-            HistoryFooterButton(title: "GIF 保存", symbol: "photo.on.rectangle") { model.saveGIF(selected) }
-            HistoryFooterButton(title: UploadDestinations.current.map { destination -> LocalizedStringResource in "\(destination.id.label) のリンク" } ?? "共有リンク", symbol: "link") { model.copyLink(selected) }
-                .help("GIF にして上げ、共有リンク（URL）をコピー（上げてあれば、前のリンク）")
+            HistoryFooterButton(title: "MP4 をコピー", symbol: "film") { model.copyFiles(selected) }
+                .help("動画（MP4）をクリップボードにコピー（ファイルとして貼り付け可能）")
+            HistoryFooterButton(title: "GIF をコピー", symbol: "photo.on.rectangle") { model.copyGIF(selected) }
+                .help("GIF を作成してクリップボードにコピー（画像やファイルとして貼り付け可能）")
+            HistoryFooterButton(title: "GIF で保存", symbol: "photo.on.rectangle") { model.saveGIF(selected) }
+            HistoryFooterButton(title: UploadDestinations.current.map { destination -> LocalizedStringResource in "\(destination.id.label) のリンク" } ?? LocalizedStringResource("共有リンク（1 つ）", defaultValue: "共有リンク"), symbol: "link") { model.copyLink(selected) }
+                .help("GIF に変換してアップロードし、共有リンクをコピー（アップロード済みなら前回のリンクをコピー）")
             HistoryFooterButton(title: "Finder", symbol: "folder") { model.revealInFinder(selected) }
             HistoryFooterButton(title: "削除…", symbol: "trash", role: .destructive) { model.remove(selected) }
         }
@@ -148,7 +148,7 @@ private struct RecordingBadges: View {
         HStack(spacing: 4) {
             if let upload = model.upload(for: entry) {
                 HistoryBadge(onImage: onImage) { Label(ExportKind.gif.badgeLabel, systemImage: "link") }
-                    .help("GIF にして \(upload.destination.label) に上げました（\(upload.link.pageURL.absoluteString)）。「リンク」で、このリンクをコピーできます")
+                    .help("GIF にして \(upload.destination.label) にアップロード済み（\(upload.link.pageURL.absoluteString)）。共有リンクのボタンからコピーできます")
             }
             if onImage, let duration = model.durationText(for: entry) {
                 HistoryBadge { Text(duration).monospacedDigit() }
@@ -172,7 +172,7 @@ private struct RecordingItemButtons: View {
                     model.copyFiles(model.targets(for: entry))
                 }
             }
-            HistoryHoverButton(symbol: "link", help: "GIF にして上げ、共有リンク（URL）をコピー（上げてあれば、前のリンク）", onImage: onImage) {
+            HistoryHoverButton(symbol: "link", help: "GIF に変換してアップロードし、共有リンクをコピー（アップロード済みなら前回のリンクをコピー）", onImage: onImage) {
                 model.copyLink(model.targets(for: entry))
             }
             if !compact {
@@ -212,8 +212,8 @@ private struct RecordingItemInteractions: ViewModifier {
             Button("GIF をコピー") { model.copyGIF(targets) }
                 .disabled(!single)
         }
-        Section("共有リンク（\(UploadDestinations.currentLabel)）") {
-            Button(single && model.hasUploadedToCurrentDestination(targets[0]) ? "前に上げた GIF のリンクをコピー" : "GIF にして上げ、リンクをコピー") { model.copyLink(targets) }
+        Section(UploadDestinations.currentName.map { String(localized: "共有リンク（\($0)）") } ?? String(localized: "共有リンク（1 つ）", defaultValue: "共有リンク")) {
+            Button(single && model.hasUploadedToCurrentDestination(targets[0]) ? "アップロード済みの GIF のリンクをコピー" : "GIF にしてアップロードし、リンクをコピー") { model.copyLink(targets) }
                 .disabled(!single)
         }
         Divider()

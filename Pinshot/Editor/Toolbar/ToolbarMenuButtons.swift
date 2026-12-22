@@ -64,7 +64,7 @@ struct ToolGroupButton: View {
             ToolButton(state: state, tool: group.tools[0])
         } else {
             SplitMenuButton(
-                hint: "\(group.label)：押すと「\(current.labelWithShortcut)」、▾ で \(toolList) から選ぶ",
+                hint: "「\(group.label)」：クリックで「\(current.labelWithShortcut)」、▾ で切り替え（\(toolList)）",
                 isSelected: isSelected,
                 primaryAction: { state.tool = current },
                 menu: {
@@ -91,7 +91,7 @@ struct ColorMenuButton: View {
 
     var body: some View {
         SplitMenuButton(
-            hint: "色：\(state.color.name)（押すと色の一覧。1〜6 キーでも選べる）",
+            hint: "色：\(state.color.name)（クリックで色の一覧、1〜6 キーでも選択可能）",
             menu: {
                 var entries: [MenuEntry] = (RGBAColor.palette + state.customColors).map { color in
                     .item(title: color.name, image: color.swatchImage(diameter: 12), isChecked: state.color == color) {
@@ -99,7 +99,7 @@ struct ColorMenuButton: View {
                     }
                 }
                 entries.append(.separator)
-                entries.append(.item(title: String(localized: "オリジナルの色…")) { ColorPanelController.shared.open(for: state) })
+                entries.append(.item(title: String(localized: "カスタムカラー…")) { ColorPanelController.shared.open(for: state) })
                 return entries
             }
         ) {
@@ -115,7 +115,7 @@ struct BackdropButton: View {
     var body: some View {
         ToolbarIconButton(
             symbol: "photo.artframe",
-            hint: "背景：押すと、下の行で背景を付ける・外す、色・余白・角の丸み・影を選べる（書き出しも同じ見た目）",
+            hint: "背景：クリックで背景の有無・色・余白・角丸・影を設定（書き出しにも反映）",
             isSelected: state.showsBackdropOptions
         ) {
             state.showsBackdropOptions.toggle()

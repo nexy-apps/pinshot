@@ -146,7 +146,7 @@ final class LoopbackReceiver: @unchecked Sendable {
         let message: String
         switch callback {
         case .code: message = String(localized: "ログインできました。Pinshot に戻ってください（このページは閉じてかまいません）。")
-        case .denied: message = String(localized: "ログインをやめました。Pinshot に戻ってください（このページは閉じてかまいません）。")
+        case .denied: message = String(localized: "ログインをキャンセルしました。Pinshot に戻ってください（このページは閉じてかまいません）。")
         }
         send(status: "200 OK", body: Self.page(message), on: connection)
         finish(.success(callback))

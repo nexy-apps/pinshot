@@ -138,18 +138,18 @@ private struct RecognizedTextPopoverView: View {
                 Label("読み取った文字", systemImage: "text.viewfinder")
                     .font(.headline)
                 // 多いときは、スクロールで続きがあることも出す
-                Text(editorLayout.needsScroll ? String(localized: "\(TextHistoryRules.countText(model.text))・スクロールで続き") : TextHistoryRules.countText(model.text))
+                Text(editorLayout.needsScroll ? String(localized: "\(TextHistoryRules.countText(model.text))（スクロールで続きを表示）") : TextHistoryRules.countText(model.text))
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                 Spacer(minLength: 8)
                 // すぐ閉じるか（外を押したら閉じるか）を、吹き出しからも切り替えられるようにする（設定の「画像」と同じもの）
-                Toggle("外を押したら閉じる", isOn: $settings.textPopoverClosesOnOutsideClick)
+                Toggle("外をクリックしたら閉じる", isOn: $settings.textPopoverClosesOnOutsideClick)
                     .toggleStyle(.checkbox)
                     .controlSize(.small)
                     .font(.caption)
                     .fixedSize()
-                    .hoverHint("オンにすると、吹き出しの外を押したときに閉じる。オフなら「閉じる」か esc で閉じるまで出したまま（設定の「画像」と同じ）")
+                    .hoverHint("オンにすると吹き出しの外をクリックしたときに閉じます。オフなら「閉じる」または esc キーで閉じるまで表示したままにします（設定の「画像」と連動）")
                     .hoverRole()
             }
             // 背景は透けない色にする（吹き出しは半透明なので、そのままだと後ろの画像が透けて読みにくい）
@@ -166,7 +166,7 @@ private struct RecognizedTextPopoverView: View {
                     Button { model.showInHistory() } label: {
                         Label("履歴で見る", systemImage: "clock.arrow.circlepath")
                     }
-                    .hoverHint("文字の履歴を開いて、この文字を選ぶ")
+                    .hoverHint("この文字を選択した状態で履歴を開く")
                     .hoverRole()
                 }
                 Spacer(minLength: 8)
@@ -179,7 +179,7 @@ private struct RecognizedTextPopoverView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.return, modifiers: .command)
-                .hoverHint(model.isEdited && model.hasHistoryEntry ? "履歴の文字を直した文字に更新して、コピーする（⌘↩）" : "コピー（⌘↩）")
+                .hoverHint(model.isEdited && model.hasHistoryEntry ? "編集内容で履歴を更新してコピー（⌘↩）" : "コピー（⌘↩）")
                 .hoverRole()
             }
         }
@@ -197,7 +197,7 @@ private struct RecognizedTextPopoverView: View {
         case .copied: return String(localized: "コピーしました")
         case .none:
             guard model.isEdited else { return String(localized: "コピー") }
-            return model.hasHistoryEntry ? String(localized: "更新してコピー") : String(localized: "直してコピー")
+            return model.hasHistoryEntry ? String(localized: "更新してコピー") : String(localized: "編集してコピー")
         }
     }
 
@@ -212,14 +212,14 @@ private struct RecognizedTextPopoverView: View {
         let history = model.hasHistoryEntry
         if model.isEdited {
             EditStatusLine(
-                text: history ? String(localized: "直しています。「更新してコピー」で、履歴とクリップボードを直した文字にします") : String(localized: "直しています。「直してコピー」で、直した文字をクリップボードに入れます"),
+                text: history ? String(localized: "編集中です。「更新してコピー」で、編集内容を履歴とクリップボードに反映します。") : String(localized: "編集中です。「編集してコピー」で、編集した文字をクリップボードにコピーします。"),
                 symbol: "pencil.circle.fill",
                 tint: .orange
             )
         } else if model.wasUpdated {
-            EditStatusLine(text: history ? String(localized: "履歴とクリップボードを、直した文字に更新しました") : String(localized: "直した文字をクリップボードに入れました"), symbol: "checkmark.circle.fill", tint: .green)
+            EditStatusLine(text: history ? String(localized: "編集内容で履歴とクリップボードを更新しました。") : String(localized: "編集した文字をクリップボードにコピーしました。"), symbol: "checkmark.circle.fill", tint: .green)
         } else {
-            EditStatusLine(text: history ? String(localized: "クリップボードにコピーしました。直すと、履歴も更新できます") : String(localized: "クリップボードにコピーしました。直してからコピーし直せます"), symbol: "checkmark.circle.fill", tint: .green)
+            EditStatusLine(text: history ? String(localized: "クリップボードにコピーしました。編集すると履歴も更新できます。") : String(localized: "クリップボードにコピーしました。編集してからコピーし直せます。"), symbol: "checkmark.circle.fill", tint: .green)
         }
     }
 }

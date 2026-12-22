@@ -54,12 +54,12 @@ Pinshot/
 ├── Upload/         アップロードして共有リンク（いまは Gyazo。ほかの保存先を足せるように分けてある）
 │   ├── UploadTypes・UploadRules  保存先の種類・できること・上げたファイル・共有リンク・コピーする形・失敗の知らせ、コピーする文・ファイル名・トークンらしさ・multipart の本文（テストあり）
 │   ├── UploadDestination     保存先の protocol（上げる・共有リンク・消す・ログアウト）と、使える保存先の一覧
-│   ├── UploadCenter          どの保存先でも同じ流れ（上げる → リンク → コピー → 履歴 → 知らせる・進み具合・自動で上げる）と、録画を GIF にして上げる流れ（大きすぎたら小さく作り直す）
-│   ├── UploadHistoryEntry・UploadHistory  上げたものの 1 件と決まり（テストあり）、その保存（~/Library/Application Support/Pinshot/Uploads に一覧の JSON と縮小画像。新しい 1000 件まで）
+│   ├── UploadCenter          どの保存先でも同じ流れ（アップロード → リンク → コピー → 履歴 → 通知・進捗・自動アップロード）と、録画を GIF にしてアップロードする流れ（大きすぎたら小さく作り直す）
+│   ├── UploadHistoryEntry・UploadHistory  アップロード履歴の 1 件と決まり（テストあり）、その保存（~/Library/Application Support/Pinshot/Uploads に一覧の JSON と縮小画像。新しい 1000 件まで）
 │   ├── UploadHTTP・UploadNotifier  通信と返事の番号の読み替え・送った割合、macOS の通知
 │   ├── Destinations/GyazoDestination  Gyazo（利用者が貼ったアクセストークンで上げる・消す）
 │   └── OAuth/                OAuth 2.0 の共通の部品（PKCE・ログインの画面・localhost の受け口・許可証の取り直し・キーチェーン）。いまは使う保存先がないが、ほかの保存先を足すときに使う（テストあり）
-├── History/        撮った画像・読み取った文字・録画・上げたものの履歴
+├── History/        撮った画像・読み取った文字・録画・アップロード履歴
 │   ├── CaptureHistoryEntry   履歴の 1 枚と、残し方（期間・数）・日付ごとのまとめ方・表示の文字の決まり（テストあり）。期間と日付は文字の履歴にも使う
 │   ├── CaptureHistory        画像の履歴の保存と読み込み（~/Library/Application Support/Pinshot/History に PNG・縮小画像・一覧の JSON）
 │   ├── TextHistoryEntry・TextHistory  読み取った文字の履歴の 1 件と決まり（同じ文字はまとめる・探す。テストあり）と、その保存（同じフォルダに texts.json と、読み取った範囲の画像）
@@ -67,9 +67,9 @@ Pinshot/
 │   ├── HistoryListModel      一覧のモデルに共通の選び方と操作の対象の決め方（選んでいるもの・クリック・⌘A・esc・矢印・キー操作の振り分け）。画像・文字・録画・共有の一覧のモデルが従う
 │   ├── CaptureHistoryWindowController・HistoryWindowView  履歴のウィンドウ（開くときに編集中の画像の編集を終える・キー操作の振り分け）と、その中身（上の「画像 / 文字 / 録画 / 共有」の切り替え・表示方法・探す欄）
 │   ├── CaptureHistoryViewModel・CaptureHistoryView  画像の一覧（複数選択・浮かせる・コピー・保存・消す）
-│   ├── TextHistoryViewModel・TextHistoryView  文字の一覧と右の全文の欄（探す・複数選択・コピー・消す・直す・読み取った画像を浮かせる）
-│   ├── RecordingHistoryViewModel・RecordingHistoryView  録画の一覧（撮った画像と同じ 3 つの表示・複数選択・浮かせて再生・コピー・GIF にして上げる（上げてあれば前のリンク）・保存・消す）。一覧のファイルは持たず、RecordingStore がフォルダの中身から作る。上げた GIF とは、上げたものの履歴の sourceName（元の録画のファイル名）で結び付けて印を出す
-│   ├── UploadHistoryViewModel・UploadHistoryView  上げたものの一覧（撮った画像と同じ 3 つの表示・複数選択・リンクをコピー・ブラウザで開く・Gyazo からも削除）
+│   ├── TextHistoryViewModel・TextHistoryView  文字の一覧と右の全文の欄（探す・複数選択・コピー・消す・直す・読み取り元の画像を浮かせる）
+│   ├── RecordingHistoryViewModel・RecordingHistoryView  録画の一覧（撮った画像と同じ 3 つの表示・複数選択・浮かせて再生・コピー・GIF にしてアップロード（アップロード済みなら前のリンク）・保存・消す）。一覧のファイルは持たず、RecordingStore がフォルダの中身から作る。アップロードした GIF とは、アップロード履歴の sourceName（元の録画のファイル名）で結び付けて印を出す
+│   ├── UploadHistoryViewModel・UploadHistoryView  アップロード履歴の一覧（撮った画像と同じ 3 つの表示・複数選択・リンクをコピー・ブラウザで開く・Gyazo からも削除）
 │   ├── HistoryComponents     画像・文字・録画・共有の一覧で同じ部品（日付ごとの並べ方（サムネイル・リスト）・日付の見出し・空のときの案内・小さな画像・サムネイルの 1 件と列・行の背景・乗せたときのボタン・「GIF」「PNG」や長さの印・下の帯）
 │   └── HistoryNotice         一覧の下に出す短い知らせ（「コピーしました」など。アップロードの途中は消さずに出す）
 ├── Editor/         書き込みのデータ、描画、書き出し
@@ -91,7 +91,7 @@ Pinshot/
 ├── Settings/       設定の値（AppSettings・Shortcut・ExportDecoration）と画面
 │   ├── SettingsWindowController  設定のウィンドウ（タブ）
 │   ├── General・Pin・Export・History・Share・ShortcutSettingsView   タブごとの画面
-│   ├── GyazoSetupView        Gyazo につなぐまでの案内の窓（アプリの登録 → トークンを作る → 貼ってつなぐ）
+│   ├── GyazoSetupView        Gyazo に接続する案内のウィンドウ（アプリの登録 → アクセストークンを作成 → 貼り付けて接続）
 │   ├── SettingsComponents    設定の画面の共通の部品（枠・説明の文字・選択肢の Picker。言葉は LocalizedStringResource で受け渡す）
 │   └── WelcomeView           使い方と許可の案内
 └── Support/        どこからも使う部品
@@ -105,7 +105,7 @@ Pinshot/
     ├── HoverCursor           部品の種類（押せる・動かせる・操作できない）で決めるカーソル
     ├── KeyCode・PercentText  キーの番号の名前、「80%」の表示
     ├── ImageSaver            PNG と録画のファイルを設定に合わせて保存する（浮かせた画像・履歴・録画から使う）
-    ├── AppFolders            アプリのデータを置くフォルダ（履歴・浮かせていた画像・録画・上げたもの。名前は Info.plist の PinshotDataFolderName で、開発のビルド・更新の試験用アプリは別のフォルダ）
+    ├── AppFolders            アプリのデータを置くフォルダ（履歴・浮かせていた画像・録画・アップロード履歴。名前は Info.plist の PinshotDataFolderName で、開発のビルド・更新の試験用アプリは別のフォルダ）
     ├── StoredJSON            そのフォルダに置く一覧の JSON の読み書き（1 件ずつ読み、読めないものだけ飛ばす。そのときは元のファイルを別名で残し、上書きで失わない。テストあり）
     ├── SaveLocation          保存したもの（画像・GIF・動画）を置く場所の決まり（保存先の中を種類ごと（Images・GIF・Videos）・月ごとに分ける。テストあり）
     ├── FeedbackContext       不具合の報告・改善の依頼に自動で付ける情報の並べ方（いつも送る設定 → 使っている様子 → 初期値から変えた設定。中身は画面の言語によらず日本語。テストあり）
@@ -128,7 +128,7 @@ scripts/            ビルドと配る手順の道具（Makefile から使う）
 ├── update-test-log.sh       更新の試験のあいだの macOS の記録を書き出す（make update-test-log）
 ├── make-app-icon.swift      アプリのアイコンをコードで描いて、Assets.xcassets に書き出す（make icon）
 ├── readme-images/           README の絵を作る（make readme-images）
-└── release-*.md             リリースの説明（β 版の注意・この版の変更・ダウンロードと開き方。make publish がつなげる）
+└── release-*.md             リリースの説明（β版の注意・この版の変更・ダウンロードと開き方。make publish がつなげる）
 
 .githooks/          git hooks（push の前に make test を流す。make setup で有効にする）
 Vendor/Sparkle/     更新の仕組み（Sparkle）の配布物。make が取り寄せるので、リポジトリには入れない
@@ -184,22 +184,22 @@ Developer ID に登録しない前提で、[Sparkle](https://sparkle-project.org
 - **許可が外れない理由**: どの版も同じ証明書で署名しているので（上の「署名」）、入れ替えた版も同じアプリと見なされる。リリースの前に `make update-test` で確かめる（docs/TESTING.md）
 - **サンドボックス**: Pinshot は使っていないので、入れ替えは Sparkle の中の部品（Autoupdate）がそのまま行う。Pinshelf のような、入れ替え役の XPC サービス（`SUEnableInstallerLauncherService`）・通信の許可（`network.client`・`mach-lookup`）は要らない（Pinstage と同じ）
 - **知らせ方**: メニューバーに常駐するアプリなので、自動で見つけた新しい版は画面に割り込ませず、アイコンの印とメニューで知らせる（Sparkle の「控えめな知らせ」の作法。`standardUserDriverShouldHandleShowingScheduledUpdate` で、いつも自分で受け持つ）。メニューから選ぶと、Sparkle の更新の画面が前面に出る。知らせの決まりは Pin シリーズ共通（共通のノート「Pinシリーズの決まり」の 7 の節）
-- **確かめる間隔**: 1 時間に 1 回（`SUScheduledCheckInterval` 3600。Sparkle が受け付けるいちばん短い間隔で、VS Code と同じ）。起動したときは、前に確かめてから 1 時間以上たっていれば、すぐ確かめる。版の一覧は小さな XML 1 つなので、1 時間ごとでも GitHub への負担は小さい
+- **確かめる間隔**: 1 時間に 1 回（`SUScheduledCheckInterval` 3600。Sparkle が受け付けるいちばん短い間隔）。起動したときは、前に確かめてから 1 時間以上たっていれば、すぐ確かめる。版の一覧は小さな XML 1 つなので、1 時間ごとでも GitHub への負担は小さい
 - **印の形**: カメラのアイコンの右下を丸く切り抜き、下向きの矢印を抜いた丸を置いたものに替える（`MenuBarIcon`）。テンプレート画像のままにして、色は付けない（メニューバーの色付きの点は、マイク・カメラの使用中の印と紛れやすい）。Pinshelf は丸を直径 10pt にしているが、Pinshot でそうするとカメラのレンズが欠けるので、直径 8.4pt にした（PNG に書き出して見比べた）。録画中・アップロード中は、それぞれのアイコンを出し、終わってから印入りに戻す
-- **印を消すとき**: 印は「まだ入れていない新しい版がある」の意味で、入れるか飛ばすまで出しておく（VS Code・Chrome と同じ考え方）。Sparkle の説明書は「画面を見てもらったら印を消す」作り（`standardUserDriverDidReceiveUserAttention`）を勧めるが、それだと更新の画面を開いて「あとで通知」で閉じただけで消え、次に自動で確かめるまで戻らないので使わない。見つけた版とビルド番号を `UserDefaults` に保存し（`AppUpdates`）、起動したときに今の版より新しければ印を戻す（終了しても消えないように）。消すのは、利用者が「このバージョンはスキップ」を選んだとき（`updater(_:userDidMake:forUpdate:state:)` の `.skip`）・確かめ直して新しい版がなかったとき（`updaterDidNotFindUpdate`。通信の失敗では呼ばれない）・入れて今の版が同じか新しくなったとき。Sparkle の受け口は任意のメソッドで、Swift での名前を間違えてもエラーにならず呼ばれないだけなので、`#selector(SPUUpdaterDelegate.updater(_:userDidMake:forUpdate:state:))` のような型検査で確かめた
+- **印を消すとき**: 印は「まだ入れていない新しいバージョンがある」の意味で、インストールするかスキップするまで出しておく。Sparkle の説明書は「画面を見てもらったら印を消す」作り（`standardUserDriverDidReceiveUserAttention`）を勧めるが、それだと更新の画面を開いて「あとで通知」で閉じただけで消え、次に自動で確かめるまで戻らないので使わない。見つけた版とビルド番号を `UserDefaults` に保存し（`AppUpdates`）、起動したときに今の版より新しければ印を戻す（終了しても消えないように）。消すのは、利用者が「このバージョンはスキップ」を選んだとき（`updater(_:userDidMake:forUpdate:state:)` の `.skip`）・確かめ直して新しい版がなかったとき（`updaterDidNotFindUpdate`。通信の失敗では呼ばれない）・入れて今の版が同じか新しくなったとき。Sparkle の受け口は任意のメソッドで、Swift での名前を間違えてもエラーにならず呼ばれないだけなので、`#selector(SPUUpdaterDelegate.updater(_:userDidMake:forUpdate:state:))` のような型検査で確かめた
 - **Dock**: 更新の画面は Sparkle のウィンドウで、開け閉めを自分では知れないので、確かめ始めてから確かめ終えるまで、名前付きの印で Dock に出しておく（`DockIcon.hold`・`release`）
 - **確認中の小窓の長さ**: 問い合わせはすぐ終わり、「アップデートを確認中…」の小窓が一瞬で閉じてちらついて見えるので、Sparkle の標準の画面（`SPUStandardUserDriver`）を `PacedUserDriver` で包み、小窓を少なくとも 0.5 秒は出してから結果の画面に渡す（そのため `SPUStandardUpdaterController` ではなく、`SPUUpdater` を自分で作る）
 - **画面の側との分け方**: Sparkle を読み込むのは `SparkleUpdater` だけ（不具合の報告のフォームの部品 FeedbackKit も同じく `FeedbackReporter` だけが読み込み、メニューには AppDelegate が処理を渡す）。メニューと設定は `AppUpdates`（状態）を通して使う。Sparkle なしでアプリのコードをビルドする `make readme-images` と、テストのため
-- **版の一覧**: `appcast.xml` は、組織 nexy-apps の GitHub Pages のリポジトリ（[nexy-apps.github.io](https://github.com/nexy-apps/nexy-apps.github.io)）の `pinshot/appcast.xml` に置き、アプリは `https://nexy-apps.github.io/pinshot/appcast.xml` から読む（`SUFeedURL`。配ったあとは変えない。のちに独自のドメインを付けても、GitHub Pages が同じ道筋のまま転送し、Sparkle は転送をたどる）。アプリのリポジトリには置かない。β 版は GitHub の「最新の版」に出ないので、Releases の latest は使えない。載せるのは、いちばん新しい版だけ。この版の変更（`scripts/release-changes.md`）を、Markdown のまま埋め込む（「**English:**」の行から後ろは英語の説明にする。下の「画面の言葉」）
+- **版の一覧**: `appcast.xml` は、組織 nexy-apps の GitHub Pages のリポジトリ（[nexy-apps.github.io](https://github.com/nexy-apps/nexy-apps.github.io)）の `pinshot/appcast.xml` に置き、アプリは `https://nexy-apps.github.io/pinshot/appcast.xml` から読む（`SUFeedURL`。配ったあとは変えない。のちに独自のドメインを付けても、GitHub Pages が同じ道筋のまま転送し、Sparkle は転送をたどる）。アプリのリポジトリには置かない。β版は GitHub の「最新の版」に出ないので、Releases の latest は使えない。載せるのは、いちばん新しい版だけ。この版の変更（`scripts/release-changes.md`）を、Markdown のまま埋め込む（「**English:**」の行から後ろは英語の説明にする。下の「画面の言葉」）
 - **版の比べ方**: Sparkle は `CFBundleVersion`（ビルド番号）で新旧を比べる。出すたびに必ず上げる
 - **記録**: 起動のたびに、版・画面収録とアクセシビリティの許可・「ログイン時に起動」を、macOS の記録に 1 行残す（`AppDelegate.logLaunch`。subsystem は `app.nexy.Pinshot`）。入れ替えのあとに許可が引き継がれたかを、あとから確かめられる
-- **試験用アプリ**: `make update-test` は、別の ID（`app.nexy.Pinshot.updatetest`）・別の名前・別のデータのフォルダ（Info.plist の `PinshotDataFolderName`。`AppFolders`）で作り、開発用の証明書で署名する。Gyazo の許可証のキーチェーンの名前は、アプリの ID から作るので（`KeychainTokenStore`。配る Pinshot では `app.nexy.Pinshot.upload`）、開発のビルド・試験用アプリでは自然に分かれる
+- **試験用アプリ**: `make update-test` は、別の ID（`app.nexy.Pinshot.updatetest`）・別の名前・別のデータのフォルダ（Info.plist の `PinshotDataFolderName`。`AppFolders`）で作り、開発用の証明書で署名する。Gyazo のアクセストークンのキーチェーンの名前は、アプリの ID から作るので（`KeychainTokenStore`。配る Pinshot では `app.nexy.Pinshot.upload`）、開発のビルド・試験用アプリでは自然に分かれる
 - **ライセンス**: Sparkle のライセンス（MIT など）は、配るものに全文を含める決まり。`Pinshot/Licenses/Sparkle.txt` として同梱する（`make` が、取り寄せた配布物から写す）
 
 ### 版とリリース
 
 - 版（`CFBundleShortVersionString`）とビルド番号（`CFBundleVersion`）は `project.yml` で決める。出すたびに両方を上げ、`scripts/release-changes.md`（この版の変更）を書き直す（書き方は Pin シリーズで共通。ファイルの頭の覚え書きと、共通のノート「Pinシリーズの決まり」の 7 の節の「リリースの説明の書き方」）
-- `make publish BETA=1` で β 版としてプレリリースにする（タグは `v<版>-beta.1`。説明の先頭に `scripts/release-notes-beta.md` の注意が付く）。正式版は `BETA` を付けずに `make publish`
+- `make publish BETA=1` で β版としてプレリリースにする（タグは `v<版>-beta.1`。説明の先頭に `scripts/release-notes-beta.md` の注意が付く）。正式版は `BETA` を付けずに `make publish`
 - `make publish` は、先にコミット済みで GitHub の main と同じか・タグがまだないかを確かめ（`scripts/publish-check.sh git`）、この版の変更に、版の合う見出し・日本語の変更点・英語の説明がそろっているかを確かめて（`publish-check.sh notes`）、版の一覧の置き場所を `build/appcast-site` に取り寄せてから、金庫を開け、金庫の更新の鍵が `project.yml` の公開鍵と合うかを確かめる（`publish-check.sh key`）。そろっていなければ何も作らずに止まる。そのあと、DMG と zip を作り、`build/appcast-site` の `pinshot/appcast.xml` を作り直し、Release を作ってから、版の一覧をコミットしてプッシュする（アプリのリポジトリの main には何も送らない）。置き場所は Pin シリーズの 3 つで共有するので、プッシュは `scripts/push-appcast.sh` が、送る直前に置き場所の最新を取り直し（main のブランチごと合わせる）、その上に `pinshot/appcast.xml` だけを置き直してから行い、断られたら 3 回までやり直す（取り寄せてからビルドと署名の数分の間に、ほかのアプリが先に送ると、そのままでは断られて「Release は出たのに版の一覧が古い」になるため。2026-11 に 2 回起きた）。止まったときは、出てくるコマンドをもう一度流せば送り直せる。版の一覧に署名するとき、Mac が画面で金庫のパスワードをもう一度聞く（金庫は開いているが、更新の鍵を確認なしに使ってよい道具に `generate_appcast` が入っていないため。「許可」で進める）。Release は `gh` に `--repo nexy-apps/pinshot` を渡して作る（手元には写しの `yzanbo` など、送り先がほかにもあるため）
 - 更新ファイルの署名の鍵（EdDSA）は Pin シリーズで共通の 1 本で、作者の金庫の中にある。失くすと更新を届けられなくなるので、控えを Mac の外に保管してある（決まりは共通のノート「Pinシリーズの決まり」）
 - テストは手元だけで流す（GitHub Actions では流さない）。`make setup` で git hooks（`.githooks/pre-push`）を有効にすると、push の前に `make test` が流れ、失敗したら push を止める

@@ -264,11 +264,19 @@ final class RecordingPlayerModel: ObservableObject {
         let symbol = MenuEntry.symbol
         let audioEntry: MenuEntry = hasAudio
             ? .item(title: isMuted ? String(localized: "音を出す") : String(localized: "音を消す"), image: symbol(isMuted ? "speaker.wave.2" : "speaker.slash")) { [weak self] in self?.toggleMute() }
-            : .disabled(title: String(localized: "この録画には音が入っていません"))
-        let label = UploadDestinations.currentLabel
+            : .disabled(title: String(localized: "この録画には音声が含まれていません"))
+        let destName = UploadDestinations.currentName
         // 上げてあれば、作り直さずに前のリンクをコピーする（UploadCenter.shareGIF）ので、そう書く
         let uploaded = UploadHistory.shared.latestEntryForCurrentDestination(forSource: url.lastPathComponent) != nil
-        let uploadTitle = uploaded ? String(localized: "前に \(label) に上げた GIF のリンクをコピー") : String(localized: "GIF にして \(label) に上げ、リンクをコピー")
+        let uploadTitle: String
+        if let destName {
+            uploadTitle = uploaded
+                ? String(localized: "\(destName) にアップロード済みの GIF のリンクをコピー")
+                : String(localized: "GIF にして \(destName) にアップロードし、リンクをコピー")
+        } else {
+            uploadTitle = String(localized: "GIF にしてアップロードし、リンクをコピー")
+        }
+        let shareHeader = destName.map { String(localized: "共有リンク（\($0)）") } ?? String(localized: "共有リンク（1 つ）", defaultValue: "共有リンク")
         return PopupMenu.makeMenu([
             .item(title: isPlaying ? String(localized: "一時停止") : String(localized: "再生"), image: symbol(isPlaying ? "pause" : "play")) { [weak self] in self?.togglePlay() },
             audioEntry,
@@ -277,20 +285,20 @@ final class RecordingPlayerModel: ObservableObject {
             .header(String(localized: "クリップボードにコピー")),
             .item(title: String(localized: "動画（MP4）をコピー"), image: symbol("film")) { [weak self] in self?.copy() },
             isCopyingGIF
-                ? .disabled(title: String(localized: "GIF をコピー（作っています）"))
+                ? .disabled(title: String(localized: "GIF をコピー（作成中…）"))
                 : isMakingGIF
                     ? .disabled(title: String(localized: "GIF をコピー"))
                     : .item(title: String(localized: "GIF をコピー"), image: symbol("photo.on.rectangle")) { [weak self] in self?.copyGIF() },
             .separator,
-            .header(String(localized: "共有リンク（\(label)）")),
+            .header(shareHeader),
             isUploading
-                ? .disabled(title: String(localized: "\(uploadTitle)（上げています）"))
+                ? .disabled(title: String(localized: "\(uploadTitle)（アップロード中…）"))
                 : .item(title: uploadTitle, image: symbol("link")) { [weak self] in self?.uploadGIF() },
             .separator,
             .header(String(localized: "保存")),
             .item(title: String(localized: "MP4 で保存…"), image: symbol("square.and.arrow.down")) { [weak self] in self?.saveMovie() },
             gifProgress != nil
-                ? .disabled(title: String(localized: "GIF で保存…（作っています）"))
+                ? .disabled(title: String(localized: "GIF で保存…（作成中…）"))
                 : isMakingGIF
                     ? .disabled(title: String(localized: "GIF で保存…"))
                     : .item(title: String(localized: "GIF で保存…"), image: symbol("photo.on.rectangle")) { [weak self] in self?.saveGIF() },

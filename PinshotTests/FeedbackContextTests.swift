@@ -13,8 +13,8 @@ final class FeedbackContextTests: XCTestCase {
     /// 初期値から変えた設定は、初期値を添えて送る
     func testChangedSettingShowsInitial() {
         XCTAssertEqual(
-            Setting("保存：保存の仕方", "決めたフォルダにすぐ保存", "毎回、保存先を聞く").row,
-            Row(name: "保存：保存の仕方", value: "決めたフォルダにすぐ保存（初期値：毎回、保存先を聞く）")
+            Setting("保存：保存方法", "決めたフォルダにすぐ保存", "毎回、保存先を聞く").row,
+            Row(name: "保存：保存方法", value: "決めたフォルダにすぐ保存（初期値：毎回、保存先を聞く）")
         )
         XCTAssertEqual(Setting("画像：書き込みに影を付ける", false, true).row?.value, "オフ（初期値：オン）")
     }
@@ -39,10 +39,10 @@ final class FeedbackContextTests: XCTestCase {
     /// ショートカットの様子
     func testShortcuts() {
         XCTAssertEqual(FeedbackContext.shortcuts(changedCount: 0, unavailable: []), "初期設定のまま")
-        XCTAssertEqual(FeedbackContext.shortcuts(changedCount: 2, unavailable: []), "初期設定から変えた 2 個")
+        XCTAssertEqual(FeedbackContext.shortcuts(changedCount: 2, unavailable: []), "初期設定から変更した 2 個")
         XCTAssertEqual(
             FeedbackContext.shortcuts(changedCount: 0, unavailable: ["範囲をキャプチャ", "録画"]),
-            "初期設定のまま・効かない 2 個（範囲をキャプチャ・録画）"
+            "初期設定のまま・使用できない 2 個（範囲をキャプチャ・録画）"
         )
     }
 }

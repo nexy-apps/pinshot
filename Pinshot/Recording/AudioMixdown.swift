@@ -33,7 +33,7 @@ enum RecordingAudioFormat {
 
 /// 音の線が何本かある動画を、映像はそのまま（作り直さない）、音を 1 本に混ぜて書き直す。
 /// Mac の音とマイクを両方録ると、録っている間は別々の線に書くため、止めたあとにこれで 1 本にする
-/// （線が 2 本のままだと、ブラウザ・Slack などでは片方しか鳴らないことが多いため）
+/// （線が 2 本のままだと、ブラウザやチャットアプリなどでは片方しか鳴らないことが多いため）
 enum AudioMixdown {
     enum MixdownError: LocalizedError {
         case cannotRead
@@ -41,8 +41,8 @@ enum AudioMixdown {
 
         var errorDescription: String? {
             switch self {
-            case .cannotRead: String(localized: "録画の音を読めませんでした")
-            case .cannotWrite: String(localized: "録画の音を混ぜて書けませんでした")
+            case .cannotRead: String(localized: "録画の音声を読み込めませんでした")
+            case .cannotWrite: String(localized: "録画の音声を合成できませんでした")
             }
         }
     }

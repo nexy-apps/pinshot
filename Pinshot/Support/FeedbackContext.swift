@@ -67,8 +67,8 @@ enum FeedbackContext {
     ///   - changedCount: 初期設定から変えた操作の数（外したものも含む）
     ///   - unavailable: ほかのアプリが同じキーを使っていて効かない操作の名前（アプリの言葉）
     static func shortcuts(changedCount: Int, unavailable: [String]) -> String {
-        let changed = changedCount == 0 ? "初期設定のまま" : "初期設定から変えた \(changedCount) 個"
+        let changed = changedCount == 0 ? "初期設定のまま" : "初期設定から変更した \(changedCount) 個"
         guard !unavailable.isEmpty else { return changed }
-        return "\(changed)・効かない \(unavailable.count) 個（\(unavailable.joined(separator: "・"))）"
+        return "\(changed)・使用できない \(unavailable.count) 個（\(unavailable.joined(separator: "・"))）"
     }
 }

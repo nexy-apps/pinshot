@@ -90,7 +90,7 @@ struct WelcomeView: View {
                 symbol: "rectangle.dashed.badge.record",
                 title: "画面収録",
                 badge: permission.granted ? .granted : .required,
-                detail: "画面を撮るのに必要です。撮った画像は Mac の中に置きます。ネットに送るのは、共有リンク（設定の「共有」）で上げたときと、不具合の報告・改善の依頼に添えたときだけです。",
+                detail: "画面を撮るのに必要です。撮った画像はこの Mac 内に保存されます。インターネットに送信されるのは、共有リンク（設定の「共有」）でアップロードしたときと、不具合の報告・改善の依頼に添付したときだけです。",
                 actionTitle: permission.granted ? nil : "許可する…",
                 action: { permission.request() }
             ) {
@@ -106,7 +106,7 @@ struct WelcomeView: View {
                                 .hoverRole()
                         }
                         DisclosureGroup("許可しているのに撮れないとき") {
-                            SettingsNote("システム設定の画面収録の一覧で Pinshot を選んで「−」で削除し、もう一度「許可する…」を押してから開き直してください。")
+                            SettingsNote("システム設定の「画面収録」の一覧で Pinshot を選んで「−」で削除し、もう一度「許可する…」をクリックしてから Pinshot を開き直してください。")
                                 .padding(.top, 4)
                         }
                         .font(.caption)
@@ -128,7 +128,7 @@ struct WelcomeView: View {
                 symbol: "mic",
                 title: "マイク",
                 badge: permission.microphoneGranted ? .granted : .optional,
-                detail: "なくても使えます。録画の音にマイクの音を入れて、自分の声を録るときに使います。",
+                detail: "なくても使えます。録画にマイクの音声（自分の声など）を含めるときに使います。",
                 actionTitle: permission.microphoneGranted ? nil : "許可する…",
                 action: { permission.requestMicrophone() }
             ) {
@@ -169,7 +169,7 @@ struct WelcomeView: View {
                     detail: "撮った画像は履歴に残ります。メニューバーやツールバーから開けます。"
                 )
             }
-            SettingsNote("画像の下のバーでコピー・保存、左上の外の × で閉じられます。閉じた画像は「閉じた画像を戻す」で戻せます。")
+            SettingsNote("画像の下の操作バーでコピーや保存ができ、左上の × ボタンで閉じられます。閉じた画像は「閉じた画像を戻す」から復元できます。")
         }
     }
 

@@ -81,6 +81,14 @@ enum ShareLinkFormat: String, CaseIterable, Identifiable {
         case .markdown: "Markdown（![](URL)）"
         }
     }
+
+    var shortLabel: LocalizedStringResource {
+        switch self {
+        case .page: "ページの URL"
+        case .direct: "画像の URL"
+        case .markdown: "Markdown"
+        }
+    }
 }
 
 /// アップロードで起きる失敗（知らせる文は、利用者向けの日本語にする）
@@ -105,22 +113,22 @@ enum UploadError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .notSignedIn(let destination):
-            String(localized: "\(destination.label) にログインしていません（許可が切れた可能性があります）。設定の「共有」からログインし直してください。")
+            String(localized: "\(destination.label) に接続されていません（認証が切れた可能性があります）。設定の「共有」から接続し直してください。")
         case .unsupportedKind(let destination, let kind):
-            String(localized: "\(destination.label) には\(String(localized: kind.label))を上げられません。")
+            String(localized: "「\(String(localized: kind.label))」は \(destination.label) にアップロードできません。")
         case .tooLarge(let destination):
-            String(localized: "ファイルが大きすぎて、\(destination.label) に上げられません。")
+            String(localized: "ファイルサイズが大きすぎるため、\(destination.label) にアップロードできません。")
         case .rateLimited(let destination):
-            String(localized: "\(destination.label) の回数の上限に達しました。しばらくしてから試してください。")
+            String(localized: "\(destination.label) へのアップロード回数の上限に達しました。しばらくしてからもう一度お試しください。")
         case .server(let destination, let status, let message):
             // サーバーが返した文（message）は訳さず、そのまま添える
-            String(localized: "\(destination.label) に上げられませんでした（\(status)）。") + (message.map { "\n\($0)" } ?? "")
+            String(localized: "\(destination.label) にアップロードできませんでした（\(status)）。") + (message.map { "\n\($0)" } ?? "")
         case .invalidResponse(let destination):
-            String(localized: "\(destination.label) の返事を読めませんでした。")
+            String(localized: "\(destination.label) からの応答を読み込めませんでした。")
         case .loopbackUnavailable:
-            String(localized: "ログインの受け口に使う番号が、ほかのアプリに使われていました。")
+            String(localized: "ログインに使うポートがほかのアプリで使用中です。")
         case .cancelled:
-            String(localized: "やめました。")
+            String(localized: "キャンセルしました。")
         }
     }
 }

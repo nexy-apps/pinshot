@@ -15,28 +15,28 @@ struct ShareSettingsView: View {
                     accountRow(id, style: destination.signInStyle)
                 }
             } header: {
-                SettingTitle("共有リンク", info: "画像を上げて、共有リンクをクリップボードに入れます。Slack・Discord・GitHub などに貼ると、その場で画像が出ます。\n\n上げるのは、あなたのアカウントの保存先です（Pinshot のサーバーは通りません）。リンクを知っている人は、誰でも見られます。\n\n画像の右クリック（か操作バーの「…」）の「アップロードしてリンクをコピー」（⌘U）で上げます。")
+                SettingTitle("共有リンク", info: "画像をアップロードして、共有リンクをクリップボードにコピーします。チャットや Web ページなどに貼り付けると、その場で画像が表示されます。\n\nアップロード先はお使いのアカウントの保存先です（Pinshot のサーバーは経由しません）。リンクを知っている人は誰でも閲覧できます。\n\n画像の右クリックメニュー（または操作バーの「…」）の「アップロードしてリンクをコピー」（⌘U）でアップロードできます。")
             }
 
             Section {
                 OptionPicker(
-                    "クリップボードに入れる形",
-                    info: "画像の URL と Markdown は、貼るとその場で画像が出ます。画像そのものの URL を出せない保存先では、ページの URL になります。",
+                    "コピーするリンクの形式",
+                    info: "「画像の URL」と「Markdown」は、貼り付けるとその場で画像が表示されます。画像の直接 URL に対応していないアップロード先では、ページの URL になります。",
                     selection: $settings.shareLinkFormat
                 )
                 Toggle(isOn: autoUploadBinding) {
-                    SettingTitle("撮ったら自動で上げる", info: "撮るたびに、撮ったままの画像（書き込み前）をすぐ上げて、共有リンクをコピーします。初期設定はオフです。\n\n撮った画像が外のサービスに送られるので、パスワードや個人情報が写っていないか気をつけてください。「撮ったら（録画は止めたら）、クリップボードにもコピーする」もオンのときは、上げ終えたらリンクに置き換わります。")
+                    SettingTitle("撮ったら自動でアップロードする", info: "キャプチャするたびに、撮ったままの画像（書き込み前）をすぐにアップロードして共有リンクをコピーします。初期設定はオフです。\n\n撮った画像が外部サービスに送信されるため、パスワードや個人情報が写っていないかご注意ください。「キャプチャ・録画後にクリップボードにもコピーする」もオンのときは、アップロード完了後にクリップボードがリンクに置き換わります。")
                 }
                 .disabled(settings.uploadDestination == nil)
                 Toggle(isOn: notifyBinding) {
-                    SettingTitle("上げ終えたら通知する", info: "上げ終えたとき・上げられなかったときに、macOS の通知を出します。通知を押すと、リンクをブラウザで開きます。初めて上げるときに、macOS が通知の許可を確かめます。")
+                    SettingTitle("アップロード完了時に通知する", info: "アップロードが完了したときや失敗したときに、macOS の通知を表示します。通知をクリックすると、リンクをブラウザで開きます。初回のアップロード時に、macOS が通知の許可を求めます。")
                 }
-                LabeledContent("上げたもの") {
+                LabeledContent(String(localized: "アップロード履歴（項目）", defaultValue: "アップロード履歴")) {
                     Button("一覧を開く…") { CaptureHistoryWindowController.shared.show(tab: .uploads) }
                         .hoverRole()
                 }
             } header: {
-                Text("上げ方")
+                Text("アップロード設定")
             }
         }
         .onAppear { account.refresh(for: settings.uploadDestination) }
@@ -63,11 +63,11 @@ struct ShareSettingsView: View {
                     settings.autoUploadCaptures = false
                     return
                 }
-                let label = UploadDestinations.currentLabel
+                let label = UploadDestinations.currentName ?? String(localized: "アップロード先")
                 AppAlert.confirm(
-                    String(localized: "撮るたびに、\(label) に自動で上げますか？"),
-                    detail: String(localized: "撮った画像は、すぐ \(label) に送られ、リンクを知っている人なら誰でも見られるようになります。パスワードや個人情報が写っていないか気をつけてください。設定でいつでも止められます。"),
-                    confirmTitle: String(localized: "自動で上げる")
+                    String(localized: "キャプチャするたびに \(label) へ自動でアップロードしますか？"),
+                    detail: String(localized: "撮った画像はすぐに \(label) へ送信され、リンクを知っている人なら誰でも閲覧できるようになります。パスワードや個人情報が写っていないかご注意ください。設定からいつでもオフにできます。"),
+                    confirmTitle: String(localized: "自動でアップロード")
                 ) {
                     settings.autoUploadCaptures = true
                 }
@@ -94,7 +94,7 @@ struct ShareSettingsView: View {
                 Text(id.label).tag(UploadDestinationID?.some(id))
             }
         } label: {
-            SettingTitle("上げる先", info: "Gyazo：あなたの Gyazo に入ります（誰でも見られる設定で上げます）。動画（MP4）は上げられないので、録画は浮かせた録画の窓から GIF にして上げます。")
+            SettingTitle("アップロード先", info: "Gyazo：ご自身の Gyazo アカウントにアップロードされます（リンクを知っている人は誰でも閲覧できる設定になります）。動画（MP4）には対応していないため、録画は録画ウィンドウから GIF に変換してアップロードします。")
         }
     }
 
@@ -110,12 +110,12 @@ struct ShareSettingsView: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                 if account.isSignedIn {
-                    Button(isPasted ? "外す" : "ログアウト") { account.signOut() }
+                    Button(isPasted ? "接続を解除" : "ログアウト") { account.signOut() }
                         .disabled(account.isWorking)
                         .hoverRole(account.isWorking ? .inactive : .pressable)
                 } else if isPasted {
                     // 許可証の作り方から貼るまでを、案内の窓で 1 つずつ進めてもらう
-                    Button("\(id.label) につなぐ…") { UploadDestinations.destination(for: id)?.presentSetup() }
+                    Button("\(id.label) に接続…") { UploadDestinations.destination(for: id)?.presentSetup() }
                         .hoverRole(account.isWorking ? .inactive : .pressable)
                 } else {
                     Button("ログイン…") { account.signIn() }
@@ -145,9 +145,9 @@ final class UploadAccountModel: ObservableObject {
 
     var statusText: LocalizedStringResource {
         if let workingText { return workingText }
-        guard isSignedIn else { return usesPastedToken ? "つながっていません" : "ログインしていません" }
+        guard isSignedIn else { return usesPastedToken ? "未接続" : "ログインしていません" }
         if usesPastedToken {
-            return accountName.map { name -> LocalizedStringResource in "\(name) につながっています" } ?? "つながっています"
+            return accountName.map { name -> LocalizedStringResource in "\(name) で接続中" } ?? "接続中"
         }
         return accountName.map { name -> LocalizedStringResource in "\(name) でログイン中" } ?? "ログイン中"
     }
@@ -190,7 +190,7 @@ final class UploadAccountModel: ObservableObject {
 
     func signOut() {
         guard let destination else { return }
-        let message: LocalizedStringResource = usesPastedToken ? "外しています…" : "ログアウトしています…"
+        let message: LocalizedStringResource = usesPastedToken ? "接続を解除しています…" : "ログアウトしています…"
         workingText = message
         Task {
             await destination.signOut()

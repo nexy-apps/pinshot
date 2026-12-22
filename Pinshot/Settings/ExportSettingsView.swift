@@ -11,7 +11,7 @@ struct ExportSettingsView: View {
     var body: some View {
         SettingsPane {
             Section {
-                OptionPicker("保存の仕方", selection: $settings.saveMode)
+                OptionPicker("保存方法", selection: $settings.saveMode)
                 LabeledContent(settings.saveMode == .folder ? "保存先" : "最初に開くフォルダ") {
                     folderMenu
                 }
@@ -30,7 +30,7 @@ struct ExportSettingsView: View {
                     }
                 }
             } header: {
-                SettingTitle("保存", info: "「決めたフォルダにすぐ保存」のときは、保存先（分けるときは、その中のフォルダ。なければ作る）にすぐ書き出します。「毎回、保存先を聞く」のときは、保存するたびに場所を聞き、最初は保存先を開きます。\n\n名前は「Pinshot 日付 時刻」、録画とその GIF は「Pinshot Recording 日付 時刻」の形で付くので、分けなくても種類が分かります。保存したものを Pinshot が削除することはありません。")
+                SettingTitle("保存", info: "「決めたフォルダにすぐ保存」では、保存先フォルダ（フォルダ分けがオンのときはその中のサブフォルダ。なければ自動で作成します）にすぐ書き出します。「毎回、保存先を聞く」では、保存するたびに場所を確認し、最初は指定したフォルダを開きます。\n\nファイル名は画像が「Pinshot 日付 時刻」、録画とその GIF が「Pinshot Recording 日付 時刻」になるため、フォルダを分けなくても種類を見分けられます。保存したファイルを Pinshot が削除することはありません。")
             }
         }
     }
@@ -96,7 +96,7 @@ struct ExportSettingsView: View {
         panel.canCreateDirectories = true
         panel.allowsMultipleSelection = false
         panel.directoryURL = settings.saveFolder
-        panel.message = String(localized: "保存したもの（画像・GIF・動画）を置くフォルダを選んでください")
+        panel.message = String(localized: "画像・GIF・動画の保存先フォルダを選んでください")
         panel.prompt = String(localized: "選ぶ")
         let apply: (NSApplication.ModalResponse) -> Void = { response in
             if response == .OK, let url = panel.url {

@@ -235,8 +235,8 @@ final class ScreenRecorder: NSObject, SCStreamOutput, SCStreamDelegate, @uncheck
 
         var errorDescription: String? {
             switch self {
-            case .cannotWrite: String(localized: "録画のファイルを書けませんでした")
-            case .noFrames: String(localized: "録画できた画面がありませんでした")
+            case .cannotWrite: String(localized: "録画ファイルを書き出せませんでした")
+            case .noFrames: String(localized: "録画できる映像がありませんでした")
             }
         }
     }

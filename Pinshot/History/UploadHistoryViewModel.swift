@@ -55,7 +55,7 @@ final class UploadHistoryViewModel: ObservableObject, HistoryListModel {
     func revealInFinder(_ entries: [UploadHistoryEntry]) {
         let urls = entries.compactMap(localFile(for:))
         guard !urls.isEmpty else {
-            notice.show(String(localized: "Finder で見せられるファイルがありません（画像は、手元に元のファイルを残していません）"))
+            notice.show(String(localized: "Finder で表示できるファイルがありません（画像は元のファイルを保存していません）"))
             return
         }
         NSWorkspace.shared.activateFileViewerSelecting(urls)
@@ -74,9 +74,9 @@ final class UploadHistoryViewModel: ObservableObject, HistoryListModel {
 
         // ほかのダイアログと同じ見た目にする（AppAlert。最初の選択肢が青い決定ボタン、キャンセルは esc）
         let detail = deletable.isEmpty
-            ? String(localized: "この一覧から外します（\(labels) の画像は、そのまま残ります）。")
-            : String(localized: "「\(labels) からも削除」を選ぶと、\(labels) の画像も消え、リンクを開いても見られなくなります。元に戻せません。\n「一覧から外すだけ」なら、\(labels) の画像は残ります。")
-        let choices = deletable.isEmpty ? [String(localized: "一覧から外す")] : [String(localized: "\(labels) からも削除"), String(localized: "一覧から外すだけ")]
+            ? String(localized: "履歴から削除します（\(labels) 上のデータはそのまま残ります）。")
+            : String(localized: "「\(labels) からも削除」を選ぶと、\(labels) 上のデータも削除され、リンクを開いても見られなくなります。元に戻せません。\n「履歴からのみ削除」なら、\(labels) 上のデータは残ります。")
+        let choices = deletable.isEmpty ? [String(localized: "履歴から削除")] : [String(localized: "\(labels) からも削除"), String(localized: "履歴からのみ削除")]
         // 数で語順が変わる言語があるので、文ごと訳す
         let message = entries.count == 1
             ? String(localized: "このリンクを削除しますか？")
@@ -98,7 +98,7 @@ final class UploadHistoryViewModel: ObservableObject, HistoryListModel {
             do {
                 try await history.remove(entries, fromDestination: fromDestination)
                 selection.remove(Set(entries.map(\.id)))
-                notice.show(fromDestination ? String(localized: "\(labels) からも削除しました") : String(localized: "一覧から外しました"))
+                notice.show(fromDestination ? String(localized: "\(labels) からも削除しました") : String(localized: "履歴から削除しました"))
             } catch {
                 // 消せたものは一覧から外れ、消せなかったものは残る
                 selection.remove(Set(entries.map(\.id)).subtracting(history.entries.map(\.id)))

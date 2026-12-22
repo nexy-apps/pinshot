@@ -20,11 +20,11 @@ final class UploadCenter {
     /// notify には、進み具合と結果の知らせを渡す（浮かせた画像の上のお知らせなど）
     func shareImage(_ image: CGImage, pointSize: CGSize, automatic: Bool = false, notify: @escaping (UploadStatus) -> Void) {
         if automatic, !isReadyForAutomaticUpload {
-            notify(.finished(String(localized: "自動で上げられませんでした（上げる先につながっていません）")))
+            notify(.finished(String(localized: "自動アップロードできませんでした（アップロード先に未接続です）")))
             return
         }
         Task {
-            notify(.working(String(localized: "上げる準備をしています…"), progress: nil))
+            notify(.working(String(localized: "アップロードの準備をしています…"), progress: nil))
             let data = await Task.detached(priority: .userInitiated) {
                 ImageExporter.pngData(image, pointSize: pointSize)
             }.value
@@ -58,7 +58,7 @@ final class UploadCenter {
             let sourceName = movieURL.lastPathComponent
             if let previous = UploadHistory.shared.latestEntry(forSource: sourceName, destination: destination.id) {
                 NSPasteboard.copyString(UploadRules.clipboardText(for: previous.link, format: AppSettings.shared.shareLinkFormat))
-                notify(.finished(String(localized: "前に上げたリンクをコピーしました")))
+                notify(.finished(String(localized: "アップロード済みのリンクをコピーしました")))
                 return
             }
             let thumbnail = await GIFExporter.firstFrame(of: movieURL, maxSide: 480)
@@ -66,7 +66,7 @@ final class UploadCenter {
             var lastBytes = 0
             for (index, settings) in steps.enumerated() {
                 let isLast = index == steps.count - 1
-                let making = index == 0 ? String(localized: "GIF を作っています…") : String(localized: "GIF を小さくして作り直しています…")
+                let making = index == 0 ? String(localized: "GIF を作っています…") : String(localized: "GIF を縮小して作り直しています…")
                 notify(.working(making, progress: 0))
                 let data: Data
                 do {
@@ -89,7 +89,7 @@ final class UploadCenter {
                 return
             }
             // いちばん小さい作り方でも、Pinshot の上限を超えた・上げる先に断られた
-            notify(.finished(String(localized: "GIF が大きすぎて、上げられませんでした")))
+            notify(.finished(String(localized: "GIF のサイズが大きすぎるため、アップロードできませんでした")))
             informGIFTooLarge(label: label, bytes: lastBytes)
         }
     }
@@ -112,8 +112,8 @@ final class UploadCenter {
         let size = ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
         let limit = ByteCountFormatter.string(fromByteCount: Int64(UploadRules.gifMaxBytes), countStyle: .file)
         AppAlert.inform(
-            String(localized: "GIF が大きすぎて、\(label) に上げられませんでした"),
-            detail: String(localized: "いちばん小さくして作り直しても \(size) ありました（上げる GIF は \(limit) まで）。録画を短くするか、範囲を小さくして録り直してください。「GIF で保存」「MP4 で保存」したファイルを、ほかの方法で送ることもできます。")
+            String(localized: "GIF のサイズが大きすぎるため、\(label) にアップロードできませんでした"),
+            detail: String(localized: "最小サイズまで圧縮しても \(size) ありました（アップロードできる GIF は \(limit) まで）。録画を短くするか、範囲を小さくして録り直してください。「GIF で保存」「MP4 で保存」で書き出したファイルを別の方法で共有することもできます。")
         )
     }
 
@@ -129,18 +129,18 @@ final class UploadCenter {
     /// 選んでいなければ設定を開くよう勧め、つないでいなければつなぐ案内を出して（自動のときは出さずに）nil を返す
     private func readyDestination(automatic: Bool, notify: @escaping (UploadStatus) -> Void) async -> UploadDestination? {
         guard let destination = UploadDestinations.current else {
-            notify(.finished(String(localized: "上げる先が選ばれていません")))
+            notify(.finished(String(localized: "アップロード先が設定されていません")))
             if !automatic {
                 openSettings(
-                    String(localized: "共有リンクの上げる先が選ばれていません"),
-                    detail: String(localized: "設定の「共有」で、上げる先（Gyazo など）を選んでつないでください。")
+                    String(localized: "共有リンクのアップロード先が設定されていません"),
+                    detail: String(localized: "設定の「共有」でアップロード先（Gyazo など）を選んで接続してください。")
                 )
             }
             return nil
         }
         if !destination.isSignedIn {
             guard !automatic, await signIn(destination) else {
-                notify(.finished(String(localized: "\(destination.id.label) につないでから、もう一度上げてください")))
+                notify(.finished(String(localized: "\(destination.id.label) に接続してから、もう一度アップロードしてください")))
                 return nil
             }
         }
@@ -168,18 +168,18 @@ final class UploadCenter {
         guard let destination = resolved else { return .done }
         let label = destination.id.label
         if item.kind == .movie, !destination.capabilities.uploadsMovies {
-            notify(.finished(String(localized: "上げられませんでした")))
+            notify(.finished(String(localized: "アップロードできませんでした")))
             reportUploadConstraint(label: label, error: .unsupportedKind(destination.id, item.kind), automatic: automatic)
             return .done
         }
         guard destination.capabilities.accepts(item.kind, bytes: item.byteCount) else {
             if retriesIfTooLarge { return .tooLarge }
-            notify(.finished(String(localized: "上げられませんでした")))
+            notify(.finished(String(localized: "アップロードできませんでした")))
             reportUploadConstraint(label: label, error: .tooLarge(destination.id), automatic: automatic)
             return .done
         }
 
-        let working = String(localized: "\(label) に上げています…")
+        let working = String(localized: "\(label) にアップロードしています…")
         notify(.working(working, progress: 0))
         activeCount += 1
         defer { activeCount -= 1 }
@@ -189,7 +189,7 @@ final class UploadCenter {
             let file = try await destination.upload(item) { value in
                 Task { @MainActor in reporter.report(value) }
             }
-            notify(.working(String(localized: "リンクを作っています…"), progress: nil))
+            notify(.working(String(localized: "リンクを作成しています…"), progress: nil))
             let link = try await destination.shareLink(for: file)
             let text = UploadRules.clipboardText(for: link, format: AppSettings.shared.shareLinkFormat)
             NSPasteboard.copyString(text)
@@ -200,11 +200,11 @@ final class UploadCenter {
             // 呼ぶ側が小さくして上げ直す
             return .tooLarge
         } catch UploadError.cancelled {
-            notify(.finished(String(localized: "やめました")))
+            notify(.finished(String(localized: "キャンセルしました")))
         } catch UploadError.notSignedIn {
-            notify(.finished(String(localized: "\(label) につなぎ直してください")))
-            let title = String(localized: "\(label) につなぎ直してください")
-            let detail = String(localized: "許可が切れたか、取り消されました。つなぎ直してから、もう一度上げてください。")
+            notify(.finished(String(localized: "\(label) に再接続してください")))
+            let title = String(localized: "\(label) に再接続してください")
+            let detail = String(localized: "認証の有効期限が切れたか、取り消されました。接続し直してから、もう一度アップロードしてください。")
             if automatic {
                 // 撮るたびに画面を止めないよう、自動のときは通知で知らせる（ほかの失敗と同じ）
                 UploadNotifier.shared.notify(title: title, body: detail)
@@ -212,12 +212,12 @@ final class UploadCenter {
                 openSettings(title, detail: detail)
             }
         } catch {
-            notify(.finished(String(localized: "上げられませんでした")))
+            notify(.finished(String(localized: "アップロードできませんでした")))
             if automatic {
                 // 撮るたびに画面を止めないよう、自動のときは通知で知らせる
-                UploadNotifier.shared.notify(title: String(localized: "\(label) に上げられませんでした"), body: error.localizedDescription)
+                UploadNotifier.shared.notify(title: String(localized: "\(label) にアップロードできませんでした"), body: error.localizedDescription)
             } else {
-                AppAlert.inform(String(localized: "\(label) に上げられませんでした"), detail: error.localizedDescription)
+                AppAlert.inform(String(localized: "\(label) にアップロードできませんでした"), detail: error.localizedDescription)
             }
         }
         return .done
@@ -245,7 +245,7 @@ final class UploadCenter {
 
     private func reportUploadConstraint(label: String, error: UploadError, automatic: Bool) {
         if automatic {
-            UploadNotifier.shared.notify(title: String(localized: "\(label) に上げられませんでした"), body: error.localizedDescription)
+            UploadNotifier.shared.notify(title: String(localized: "\(label) にアップロードできませんでした"), body: error.localizedDescription)
         } else {
             AppAlert.inform(error.localizedDescription)
         }

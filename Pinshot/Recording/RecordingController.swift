@@ -111,11 +111,11 @@ final class RecordingController {
         guard audio.capturesMicrophone else { return audio }
         let problem: (message: String, detail: String)
         if !MicrophoneCapture.isAvailable {
-            problem = (String(localized: "マイクが見つかりませんでした"), String(localized: "マイクの音を入れるには、マイクをつないでから録画し直してください。"))
+            problem = (String(localized: "マイクが見つかりませんでした"), String(localized: "マイクの音声を含めるには、マイクを接続してから録画し直してください。"))
         } else if await MicrophonePermission.requestIfNeeded() {
             return audio
         } else {
-            problem = (String(localized: "マイクを使う許可がありません"), String(localized: "マイクの音を入れるには、システム設定の「プライバシーとセキュリティ」→「マイク」で Pinshot をオンにしてください。"))
+            problem = (String(localized: "マイクを使う許可がありません"), String(localized: "マイクの音声を含めるには、システム設定の「プライバシーとセキュリティ」→「マイク」で Pinshot をオンにしてください。"))
         }
         // 聞いている間に止めた・やめたとき
         guard isActive, !isStopping else { return nil }
@@ -288,11 +288,11 @@ struct RecordingPanelView: View {
                     .contentShape(Capsule())
             }
             .buttonStyle(.plain)
-            .hoverHint("録画を止めて、浮かせて再生する（メニューバー・ショートカットでも止められる）", keepOut: { RecordingController.shared.hintKeepOutRect })
+            .hoverHint("録画を停止して浮かせて再生する（メニューバーやショートカットでも停止可能）", keepOut: { RecordingController.shared.hintKeepOutRect })
             .hoverRole()
-            Button("やめる", action: model.cancel)
+            Button("破棄", action: model.cancel)
                 .controlSize(.small)
-                .hoverHint("録画を止めて、捨てる", keepOut: { RecordingController.shared.hintKeepOutRect })
+                .hoverHint("録画を停止して破棄する", keepOut: { RecordingController.shared.hintKeepOutRect })
                 .hoverRole()
         }
         .padding(.horizontal, 12)

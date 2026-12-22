@@ -32,7 +32,7 @@ struct QuickActionBar: View {
     var moveHelp: LocalizedStringResource = "ドラッグで画像を移動"
     var onToggleEdit: () -> Void
 
-    private static let editHelp: LocalizedStringResource = "編集する（ダブルクリック・⌘E でも入れる）"
+    private static let editHelp: LocalizedStringResource = "編集モードに入る（ダブルクリック・⌘E でも開始）"
 
     var body: some View {
         HStack(spacing: 2) {
@@ -46,17 +46,24 @@ struct QuickActionBar: View {
             // 画像を渡すもの。録画の窓の操作バーと同じ並び（コピー・保存・共有リンク）にし、画像だけの「文字をコピー」をその後ろに置く
             QuickActionButton(symbol: "doc.on.doc", help: "コピー（⌘C）", action: actions.copy)
             QuickActionButton(symbol: "square.and.arrow.down", help: "保存（⌘S）", action: actions.save)
-            QuickActionButton(symbol: "link", help: "\(UploadDestinations.currentLabel) に上げ、共有リンクをコピー（⌘U。上げる先は設定の「共有」）", action: actions.copyLink)
-            QuickActionButton(symbol: "text.viewfinder", help: "文字をコピー（⇧⌘T）：画像の文字を読み取る。範囲を選ぶときは「…」から", action: actions.copyText)
+            QuickActionButton(symbol: "link", help: linkHelp, action: actions.copyLink)
+            QuickActionButton(symbol: "text.viewfinder", help: "画像の文字を読み取ってコピー（⇧⌘T。範囲を選ぶときは「…」から）", action: actions.copyText)
             divider
             // 保存した画像を見に行けるよう、保存先のフォルダを開く（どの画像からでも同じフォルダ。録画の窓の「Finder で表示」と同じ位置）
-            QuickActionButton(symbol: "folder", help: "保存先のフォルダを Finder で開く", action: { ImageSaver.openSaveFolder() })
+            QuickActionButton(symbol: "folder", help: "保存先のフォルダを Finder で表示", action: { ImageSaver.openSaveFolder() })
             divider
-            QuickActionButton(symbol: "clock.arrow.circlepath", help: "履歴（撮った画像・読み取った文字・録画・上げたもの）", action: actions.openHistory)
-            QuickActionButton(symbol: "ellipsis", help: "そのほかの操作", action: actions.more)
+            QuickActionButton(symbol: "clock.arrow.circlepath", help: "履歴（撮った画像・読み取った文字・録画・共有リンク）", action: actions.openHistory)
+            QuickActionButton(symbol: "ellipsis", help: "その他の操作", action: actions.more)
             editButton
         }
         .quickActionBarBackground()
+    }
+
+    private var linkHelp: LocalizedStringResource {
+        if let destName = UploadDestinations.currentName {
+            return "\(destName) にアップロードして共有リンクをコピー（⌘U）"
+        }
+        return "アップロードして共有リンクをコピー（⌘U。アップロード先は設定の「共有」で選択）"
     }
 
     /// ドラッグで画像（ツールバーを切り離しているときはツールバー）を動かすつまみ

@@ -14,7 +14,7 @@ struct TextHistoryView: View {
                 HistoryEmptyState(
                     symbol: "magnifyingglass",
                     title: "見つかりませんでした",
-                    message: "「\(model.query)」を含む文字はありません。"
+                    message: "「\(model.query)」を含む履歴はありません。"
                 )
             } else {
                 // 左に一覧、右に選んだ文字の全文（間の線はドラッグで動かせる）
@@ -61,7 +61,7 @@ struct TextHistoryView: View {
             title: settings.textHistoryEnabled ? "まだ読み取った文字はありません" : "読み取った文字を残さない設定になっています",
             message: settings.textHistoryEnabled
                 ? "浮かせた画像で「文字をコピー」（⇧⌘T）を使うと、読み取った文字がここに並びます。\nダブルクリックで、もう一度コピーできます。"
-                : "設定の「履歴」で「読み取った文字」のスイッチをオンにすると、読み取った文字がここに並びます。",
+                : "設定の「履歴」で「読み取った文字」をオンにすると、読み取った文字がここに並びます。",
             enable: settings.textHistoryEnabled ? nil : { settings.textHistoryEnabled = true }
         )
     }
@@ -73,7 +73,7 @@ struct TextHistoryView: View {
             selectedCount: selected.count,
             unit: .item,
             summary: history.entries.isEmpty ? nil : String(localized: history.summaryText),
-            hint: "ダブルクリックでコピー・⌘ / shift + クリックで複数選ぶ",
+            hint: "ダブルクリックでコピー・⌘ / shift + クリックで複数選択",
             removeAll: history.confirmRemoveAll,
             clearSelection: model.clearSelection
         ) {
@@ -81,21 +81,21 @@ struct TextHistoryView: View {
                 // 読み取った画像への操作（画像があるときだけ）
                 if entry.imageFileName != nil {
                     HistoryFooterButton(title: "画像を浮かせる", symbol: "pin") { model.pinImage(of: entry) }
-                        .help("読み取った画像を、もう一度画面に浮かせる")
+                        .help("読み取り元の画像をもう一度画面に浮かせる")
                     HistoryFooterButton(title: "画像をコピー", symbol: "photo.on.rectangle") { model.copyImage(of: entry) }
-                        .help("読み取った画像をクリップボードにコピー")
+                        .help("読み取り元の画像をクリップボードにコピー")
                 }
                 // 右の欄で直していれば、吹き出しと同じく「更新してコピー」で保存する（直しただけでは保存しない）
                 if model.isDraftEdited {
                     HistoryFooterButton(title: "更新してコピー", symbol: "arrow.triangle.2.circlepath", prominent: true) { model.copyDraft() }
                         .keyboardShortcut(.return, modifiers: .command)
-                        .help("履歴の文字を直した文字に更新して、コピーする（⌘↩）")
+                        .help("編集内容で履歴を更新してコピー（⌘↩）")
                 } else {
                     HistoryFooterButton(title: "コピー", symbol: "doc.on.doc") { model.copyDraft() }
                 }
             } else if selected.count > 1 {
                 HistoryFooterButton(title: "つなげてコピー", symbol: "doc.on.doc") { model.copy(selected) }
-                    .help("選んだ文字を、空の行をはさんでつなげてコピー")
+                    .help("選択した文字を空行区切りでつなげてコピー")
             }
             HistoryFooterButton(title: "削除", symbol: "trash", role: .destructive) { model.remove(selected) }
         }
@@ -220,8 +220,8 @@ private struct TextHistoryRow: View {
         let count = targets.count
         Button(count > 1 ? String(localized: "つなげてコピー（\(count) 件）") : String(localized: "コピー")) { model.copy(targets) }
         if count == 1, entry.imageFileName != nil {
-            Button("読み取った画像を浮かせる") { model.pinImage(of: entry) }
-            Button("読み取った画像をコピー") { model.copyImage(of: entry) }
+            Button("読み取り元の画像を浮かせる") { model.pinImage(of: entry) }
+            Button("読み取り元の画像をコピー") { model.copyImage(of: entry) }
         }
         Divider()
         Button(count > 1 ? String(localized: "履歴から削除（\(count) 件）") : String(localized: "履歴から削除"), role: .destructive) { model.remove(targets) }
@@ -241,14 +241,14 @@ private struct TextHistoryDetail: View {
                 HistoryEmptyState(
                     symbol: "text.alignleft",
                     title: "全文",
-                    message: "一覧で選ぶと、読み取った文字の全文と、どの画像から読んだかがここに出ます。文字は直せます。"
+                    message: "一覧から項目を選ぶと、読み取った文字の全文と読み取り元の画像がここに表示されます。文字は編集できます。"
                 )
             } else if selected.count == 1, let entry = selected.first {
                 header(title: CaptureHistoryRules.dateTimeText(entry.date))
                 Divider()
                 single(entry)
             } else {
-                header(title: HistoryCountUnit.item.selectedText(selected.count), subtitle: String(localized: "空の行をはさんでつなげています（下の「つなげてコピー」でこの形にコピー）"))
+                header(title: HistoryCountUnit.item.selectedText(selected.count), subtitle: String(localized: "空行をはさんでつなげています（下の「つなげてコピー」でこのままコピー）"))
                 Divider()
                 ScrollView {
                     Text(TextHistoryRules.joined(selected))
@@ -268,7 +268,7 @@ private struct TextHistoryDetail: View {
         VStack(alignment: .leading, spacing: 14) {
             if let image = model.image(for: entry) {
                 VStack(alignment: .leading, spacing: 6) {
-                    sectionTitle("読み取った画像")
+                    sectionTitle("読み取り元の画像")
                     sourceImage(image, entry: entry)
                 }
             }
@@ -298,7 +298,7 @@ private struct TextHistoryDetail: View {
             .onDrag {
                 model.history.imageURL(for: entry).flatMap(NSItemProvider.init(contentsOf:)) ?? NSItemProvider()
             }
-            .help("ドラッグで、ほかのアプリへ画像を渡せます")
+            .help("ドラッグでほかのアプリへ画像を渡す")
     }
 
     /// いまの状態（直している途中・更新した・まだ直していない）
@@ -307,11 +307,11 @@ private struct TextHistoryDetail: View {
             if model.draftIsEmpty {
                 EditStatusLine(text: String(localized: "空のままでは更新できません（削除するときは下の「削除」）"), symbol: "exclamationmark.circle.fill", tint: .orange)
             } else if model.isDraftEdited {
-                EditStatusLine(text: String(localized: "直しています。下の「更新してコピー」（⌘↩）で、履歴とクリップボードを直した文字にします"), symbol: "pencil.circle.fill", tint: .orange)
+                EditStatusLine(text: String(localized: "編集中です。下の「更新してコピー」（⌘↩）で、編集内容を履歴とクリップボードに反映します。"), symbol: "pencil.circle.fill", tint: .orange)
             } else if model.didUpdate {
-                EditStatusLine(text: String(localized: "履歴とクリップボードを、直した文字に更新しました"), symbol: "checkmark.circle.fill", tint: .green)
+                EditStatusLine(text: String(localized: "編集内容で履歴とクリップボードを更新しました。"), symbol: "checkmark.circle.fill", tint: .green)
             } else {
-                EditStatusLine(text: String(localized: "直すと、下の「更新してコピー」で履歴を更新できます"), symbol: "pencil.circle", tint: .secondary)
+                EditStatusLine(text: String(localized: "文字を編集すると、下の「更新してコピー」で履歴を更新できます。"), symbol: "pencil.circle", tint: .secondary)
             }
         }
     }

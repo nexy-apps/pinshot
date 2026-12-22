@@ -351,7 +351,7 @@ extension PinCanvasView {
         else { return }
         let image = output.image
 
-        // Finder や Slack などにファイルとして渡せるよう、ドラッグごとに固有の一時フォルダを作って PNG を書く
+        // Finder やチャットアプリなどにファイルとして渡せるよう、ドラッグごとに固有の一時フォルダを作って PNG を書く
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent("Pinshot-Drag-\(UUID().uuidString)", isDirectory: true)
         do {

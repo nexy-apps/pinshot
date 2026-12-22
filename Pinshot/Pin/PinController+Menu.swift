@@ -48,7 +48,7 @@ extension PinController {
             },
 
             .separator,
-            .header(String(localized: "置き方・表示")),
+            .header(String(localized: "表示オプション")),
             .item(title: String(localized: "最前面に表示"), image: symbol("square.3.layers.3d.top.filled"), isChecked: isOnTop) { [weak self] in
                 guard let self else { return }
                 self.setOnTop(!self.isOnTop)

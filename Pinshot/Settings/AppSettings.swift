@@ -137,7 +137,7 @@ final class AppSettings: ObservableObject {
 
     /// 「範囲を選ぶ画面」の選択肢の言葉（設定の画面と、不具合の報告で同じ言葉にする。報告では `.japanese` で日本語にする）
     nonisolated static func captureUILabel(detailed: Bool) -> LocalizedStringResource {
-        detailed ? "詳しく" : "シンプル"
+        detailed ? "詳細" : "シンプル"
     }
 
     private let defaults = UserDefaults.standard
@@ -421,7 +421,7 @@ final class AppSettings: ObservableObject {
         textPopoverClosesOnOutsideClick = defaults.bool(Key.textPopoverClosesOnOutsideClick, default: Defaults.textPopoverClosesOnOutsideClick)
         let destination = (defaults.string(forKey: Key.uploadDestination)).flatMap(UploadDestinationID.init(rawValue:))
         uploadDestination = destination
-        // 初期設定は画像の URL（Slack・Discord・GitHub などに貼ると、その場で画像が出る）
+        // 初期設定は画像の URL（チャットや Web ページなどに貼り付けると、その場で画像が表示される）
         shareLinkFormat = defaults.option(Key.shareLinkFormat, default: Defaults.shareLinkFormat)
         // 撮った画像が外に送られるので、初期設定では自動で上げない。
         // 上げる先を選んでいなければ、前の版で残ったオンも外す（あとで上げる先を選んだときに、確かめずに戻らないように）

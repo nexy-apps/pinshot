@@ -50,7 +50,7 @@ struct RGBAColor: Codable, Hashable {
         case .blue: String(localized: "青")
         case .black: String(localized: "黒")
         case .white: String(localized: "白")
-        default: String(localized: "オリジナル #\(String(format: "%02X%02X%02X", Int(r * 255), Int(g * 255), Int(b * 255)))")
+        default: String(localized: "カスタム #\(String(format: "%02X%02X%02X", Int(r * 255), Int(g * 255), Int(b * 255)))")
         }
     }
 }

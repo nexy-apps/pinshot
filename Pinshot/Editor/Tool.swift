@@ -79,16 +79,16 @@ enum Tool: String, CaseIterable, Identifiable, Codable {
     /// ツールバーで説明に出す、使い方
     var usage: LocalizedStringResource {
         switch self {
-        case .select: "書き込みをクリックで選び、ドラッグで動かす。何もない所をドラッグすると画像を移動"
+        case .select: "書き込みをクリックして選択し、ドラッグで移動。何もない場所をドラッグすると画像を移動"
         case .rectangle: "ドラッグで四角を描く。shift で正方形"
         case .ellipse: "ドラッグで楕円を描く。shift で正円"
         case .arrow: "ドラッグで矢印を描く。shift で 45° ごとにそろう"
         case .pen: "ドラッグで自由に描く"
         case .highlight: "ドラッグでなぞってマーカーを引く。shift でまっすぐ"
-        case .textMark: "画像の文字の上をドラッグすると、文字の高さと幅に合わせて引く（蛍光ペン・下線・取り消し線・囲み）。行をまたぐと行ごとに引く。文字のない所では、まっすぐ引く"
-        case .text: "クリックして文字を入力（shift + return で改行、return で確定）。書いた文字はクリックで直せる"
-        case .counter: "クリックするたびに 1, 2, 3… と番号を置く。削除すると後ろの番号が詰まる"
-        case .spotlight: "ドラッグした範囲だけを明るく残し、まわりを暗くして目立たせる"
+        case .textMark: "画像内の文字をドラッグすると、文字の高さと幅に合わせてマークを引く（蛍光ペン・下線・取り消し線・囲み）。複数行は行ごとに引き、文字がない場所では直線を引く"
+        case .text: "クリックして文字を入力（shift + return で改行、return で確定）。入力済みの文字はクリックして編集"
+        case .counter: "クリックするたびに 1, 2, 3… と連番を配置。削除すると後ろの番号が繰り上がる"
+        case .spotlight: "ドラッグした範囲以外を暗くして目立たせる"
         case .mosaic: "ドラッグした範囲をモザイクで隠す"
         case .blur: "ドラッグした範囲をぼかして隠す"
         case .crop: "ドラッグした範囲だけを残す（⌘Z で元に戻せる）"

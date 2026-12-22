@@ -42,7 +42,7 @@ struct CaptureHistoryView: View {
             title: settings.historyEnabled ? "まだ撮った画像はありません" : "撮った画像を残さない設定になっています",
             message: settings.historyEnabled
                 ? "撮った画像は、ここに日付ごとに並びます。\nダブルクリックで、もう一度浮かせられます。"
-                : "設定の「履歴」で「撮った画像」のスイッチをオンにすると、撮った画像がここに並びます。",
+                : "設定の「履歴」で「撮った画像」をオンにすると、撮った画像がここに並びます。",
             enable: settings.historyEnabled ? nil : { settings.historyEnabled = true }
         )
     }
@@ -54,7 +54,7 @@ struct CaptureHistoryView: View {
             selectedCount: selected.count,
             unit: .image,
             summary: history.entries.isEmpty ? nil : String(localized: history.summaryText),
-            hint: "ダブルクリックで浮かせる・⌘ / shift + クリックで複数選ぶ・ドラッグでほかのアプリへ",
+            hint: "ダブルクリックで浮かせる・⌘ / shift + クリックで複数選択・ドラッグでほかのアプリへ",
             removeAll: history.confirmRemoveAll,
             clearSelection: model.clearSelection
         ) {

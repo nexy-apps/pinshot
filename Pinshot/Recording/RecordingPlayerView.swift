@@ -72,7 +72,7 @@ struct RecordingPlayerView: View {
             QuickActionDivider()
             QuickActionButton(
                 symbol: model.isPlaying ? "pause.fill" : "play.fill",
-                help: model.isPlaying ? "一時停止" : "再生（最後まで行ったら、頭に戻ってくり返す）",
+                help: model.isPlaying ? "一時停止" : "再生（最後まで再生すると最初から繰り返す）",
                 action: model.togglePlay
             )
             Text(verbatim: "\(RecordingRules.elapsedText(model.currentTime)) / \(RecordingRules.elapsedText(model.duration))")
@@ -92,7 +92,7 @@ struct RecordingPlayerView: View {
             // 2 行目の幅まで伸ばす（短くても 120）
             .frame(minWidth: 120, idealWidth: 120, maxWidth: .infinity)
             .padding(.horizontal, 4)
-            .hoverHint("ドラッグで、見たい所へ動かす")
+            .hoverHint("ドラッグで再生位置を移動")
             .hoverRole()
             muteButton
         }
@@ -105,15 +105,15 @@ struct RecordingPlayerView: View {
             // 共有リンクも、同じ枠だけの台にそろえる（リンクの印と、上げる先の名前で見分ける）
             formatPair(
                 symbol: "doc.on.doc",
-                mp4: ("動画（MP4）をクリップボードにコピー（ファイルとして貼り付けられる）", model.copy),
-                gif: ("GIF を作ってクリップボードにコピー（GIF の画像としても、ファイルとしても貼り付けられる。音は入らない）", model.copyGIF),
+                mp4: ("動画（MP4）をクリップボードにコピー（ファイルとして貼り付け可能）", model.copy),
+                gif: ("GIF を作成してクリップボードにコピー（画像やファイルとして貼り付け可能・音声なし）", model.copyGIF),
                 gifBusy: model.isCopyingGIF,
                 gifDisabled: model.isMakingGIF
             )
             formatPair(
                 symbol: "square.and.arrow.down",
-                mp4: ("動画（MP4）で保存（保存の設定に合わせる）", model.saveMovie),
-                gif: ("GIF を作って保存（音は入らない。長い録画は、コマを減らして軽くする）", model.saveGIF),
+                mp4: ("動画（MP4）として保存（保存設定に従う）", model.saveMovie),
+                gif: ("GIF を作成して保存（音声なし・長い録画はフレーム数を抑えて軽量化）", model.saveGIF),
                 gifBusy: model.gifProgress != nil,
                 gifDisabled: model.isMakingGIF
             )
@@ -122,7 +122,7 @@ struct RecordingPlayerView: View {
             QuickActionButton(symbol: "folder", help: "Finder で表示", action: model.revealInFinder)
             QuickActionDivider()
             // 浮かせた画像の操作バーと同じく、右端に履歴を置く
-            QuickActionButton(symbol: "clock.arrow.circlepath", help: "履歴（録画の一覧を開き、この録画を選ぶ）", action: model.openHistory)
+            QuickActionButton(symbol: "clock.arrow.circlepath", help: "履歴（この録画を選択した状態で一覧を開く）", action: model.openHistory)
         }
     }
 
@@ -130,7 +130,7 @@ struct RecordingPlayerView: View {
     private var moveHandle: some View {
         QuickActionMoveIcon()
             .overlay(dragArea)
-            .hoverHint("ドラッグで録画の窓を移動（動画の上やバーの何もない所をドラッグしても動く）")
+            .hoverHint("ドラッグで録画ウィンドウを移動（動画上やバーの余白のドラッグでも移動可能）")
             .hoverRole(.movable)
     }
 
@@ -179,7 +179,12 @@ struct RecordingPlayerView: View {
     private var linkButton: some View {
         let currentDestination = settings.uploadDestination.flatMap(UploadDestinations.destination(for:))
         let label = currentDestination?.id.label ?? String(localized: "リンク")
-        let destinationName = currentDestination?.id.label ?? String(localized: "上げる先")
+        let hint: LocalizedStringResource
+        if let destName = currentDestination?.id.label {
+            hint = "GIF に変換して \(destName) にアップロードし、共有リンクをコピー（音声なし・2 回目以降は前回のリンクをコピー）"
+        } else {
+            hint = "GIF に変換してアップロードし、共有リンクをコピー（アップロード先は設定の「共有」で選択）"
+        }
         return Button(action: model.uploadGIF) {
             Label(label, systemImage: "link")
                 .labelStyle(.titleAndIcon)
@@ -191,7 +196,7 @@ struct RecordingPlayerView: View {
         .buttonStyle(.plain)
         .disabled(model.isUploading)
         .opacity(model.isUploading ? 0.5 : 1)
-        .hoverHint("GIF にして \(destinationName) に上げ、共有リンク（URL）をコピー（上げる先は設定の「共有」。大きいときは小さくして上げる。音は入らない。2 回目からは、前に上げたリンクをコピー）")
+        .hoverHint(hint)
         .hoverRole()
     }
 
@@ -199,7 +204,7 @@ struct RecordingPlayerView: View {
     private var muteButton: some View {
         QuickActionButton(
             symbol: model.hasAudio && !model.isMuted ? "speaker.wave.2.fill" : "speaker.slash.fill",
-            help: model.hasAudio ? (model.isMuted ? "音を出す" : "音を消す") : "この録画には音が入っていません（録画の音は、範囲を選ぶ画面の下のバーか、メニューバーの「録画の音」で選ぶ）",
+            help: model.hasAudio ? (model.isMuted ? "音を出す" : "音を消す") : "この録画には音声が含まれていません（範囲選択バーまたはメニューバーの「録画の音」で設定できます）",
             action: model.toggleMute
         )
         .opacity(model.hasAudio ? 1 : 0.4)
@@ -227,7 +232,7 @@ private struct RecordingCloseButton: NSViewRepresentable {
 
     func makeNSView(context: Context) -> PinCloseButton {
         let button = PinCloseButton(frame: NSRect(x: 0, y: 0, width: 20, height: 20))
-        button.hint = String(localized: "閉じる（録画は \(AppFolders.recordingsDisplayPath) に残る）")
+        button.hint = String(localized: "閉じる（録画は「履歴」に残ります）")
         button.onClick = action
         return button
     }

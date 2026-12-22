@@ -30,7 +30,7 @@ enum KeychainTokenStore {
             item[kSecValueData as String] = data
             // 画面のロックを解いたあとなら、裏からも読める（撮ったらすぐ上げるため）
             item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
-            item[kSecAttrLabel as String] = "Pinshot（\(destination.label) の許可証）"
+            item[kSecAttrLabel as String] = "Pinshot（\(destination.label) のアクセストークン）"
             status = SecItemAdd(item as CFDictionary, nil)
         }
         guard status == errSecSuccess else { throw KeychainError(status: status) }
