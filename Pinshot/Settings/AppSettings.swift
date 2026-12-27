@@ -79,6 +79,10 @@ final class AppSettings: ObservableObject {
         static let recordingLimit = "settings.recordingLimit"
         static let recordingSizeLimit = "settings.recordingSizeLimit"
         static let recordingAudio = "settings.recordingAudio"
+        static let highlightsCursor = "settings.highlightsCursor"
+        static let cursorHighlightColor = "settings.cursorHighlightColor"
+        static let cursorHighlightSize = "settings.cursorHighlightSize"
+        static let typingCircleMode = "settings.typingCircleMode"
         static let showsQuickActions = "settings.showsQuickActions"
         static let alwaysOnTop = "settings.alwaysOnTop"
         static let detailedCaptureUI = "settings.detailedCaptureUI"
@@ -133,6 +137,10 @@ final class AppSettings: ObservableObject {
         static let autoUploadCaptures = false
         static let notifiesUploads = true
         static let recordingAudio: RecordingAudio = .none
+        static let highlightsCursor = CursorHighlightDefaults.isOn
+        static let cursorHighlightColor = CursorHighlightDefaults.color
+        static let cursorHighlightSize = CursorHighlightDefaults.size
+        static let typingCircleMode = CursorHighlightDefaults.typing
     }
 
     /// 「範囲を選ぶ画面」の選択肢の言葉（設定の画面と、不具合の報告で同じ言葉にする。報告では `.japanese` で日本語にする）
@@ -388,6 +396,44 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(recordingAudio.rawValue, forKey: Key.recordingAudio) }
     }
 
+    /// 録画でカーソルを強調するか（カーソルの下の円と、クリックの波紋。範囲を選ぶ画面の下のバー・メニューバーで選ぶ）
+    @Published var highlightsCursor: Bool {
+        didSet { defaults.set(highlightsCursor, forKey: Key.highlightsCursor) }
+    }
+
+    /// 円と波紋の色（選ぶときは chooseCursorHighlight を使う）
+    @Published private(set) var cursorHighlightColor: CursorHighlightColor {
+        didSet { defaults.set(cursorHighlightColor.rawValue, forKey: Key.cursorHighlightColor) }
+    }
+
+    /// 円の大きさ（選ぶときは chooseCursorHighlight を使う）
+    @Published private(set) var cursorHighlightSize: CursorHighlightSize {
+        didSet { defaults.set(cursorHighlightSize.rawValue, forKey: Key.cursorHighlightSize) }
+    }
+
+    /// 文字を打っている間の円（設定の「一般」で選ぶ）
+    @Published var typingCircleMode: TypingCircleMode {
+        didSet { defaults.set(typingCircleMode.rawValue, forKey: Key.typingCircleMode) }
+    }
+
+    /// 円の色を選ぶ。強調がオフなら、オンにする
+    func chooseCursorHighlight(color: CursorHighlightColor) {
+        cursorHighlightColor = color
+        highlightsCursor = true
+    }
+
+    /// 円の大きさを選ぶ。強調がオフなら、オンにする
+    func chooseCursorHighlight(size: CursorHighlightSize) {
+        cursorHighlightSize = size
+        highlightsCursor = true
+    }
+
+    /// これから始める録画で使う、カーソルの強調（オフなら nil）
+    var cursorHighlightStyle: CursorHighlightStyle? {
+        guard highlightsCursor else { return nil }
+        return CursorHighlightStyle(color: cursorHighlightColor, size: cursorHighlightSize, typing: typingCircleMode)
+    }
+
     private init() {
         if let data = defaults.data(forKey: Key.shortcuts),
            let saved = try? JSONDecoder().decode([String: Shortcut].self, from: data) {
@@ -445,6 +491,10 @@ final class AppSettings: ObservableObject {
         recordingLimit = defaults.option(Key.recordingLimit, default: Defaults.recordingLimit)
         recordingSizeLimit = defaults.option(Key.recordingSizeLimit, default: Defaults.recordingSizeLimit)
         recordingAudio = defaults.option(Key.recordingAudio, default: Defaults.recordingAudio)
+        highlightsCursor = defaults.bool(Key.highlightsCursor, default: Defaults.highlightsCursor)
+        cursorHighlightColor = defaults.option(Key.cursorHighlightColor, default: Defaults.cursorHighlightColor)
+        cursorHighlightSize = defaults.option(Key.cursorHighlightSize, default: Defaults.cursorHighlightSize)
+        typingCircleMode = defaults.option(Key.typingCircleMode, default: Defaults.typingCircleMode)
         if let path = defaults.string(forKey: Key.saveFolder) {
             saveFolder = URL(fileURLWithPath: path, isDirectory: true)
         } else {
