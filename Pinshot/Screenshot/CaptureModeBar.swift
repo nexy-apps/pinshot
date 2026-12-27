@@ -7,7 +7,7 @@ struct CaptureModeBar: View {
     static let space = "CaptureModeBar"
 
     @ObservedObject var options: CaptureOptions
-    @ObservedObject var audioPicker: RecordingAudioPicker
+    @ObservedObject var menus: CaptureBarMenus
     /// 録画の音は、次の録画でも使うので、設定に置く
     @ObservedObject var settings = AppSettings.shared
     let cancel: () -> Void
@@ -27,7 +27,7 @@ struct CaptureModeBar: View {
                         isSelected: options.mode == mode,
                         exitCursor: exitCursor
                     ) {
-                        audioPicker.isOpen = false
+                        menus.open = nil
                         options.mode = mode
                         // 「録画」を押したら、ウィンドウだけでなく、ドラッグで範囲も選べる録画にする
                         if mode == .record { options.recordsWindowOnly = false }
@@ -44,7 +44,7 @@ struct CaptureModeBar: View {
                     isSelected: options.timer > 0,
                     exitCursor: exitCursor
                 ) {
-                    audioPicker.isOpen = false
+                    menus.open = nil
                     options.cycleTimer()
                 }
 
@@ -75,7 +75,7 @@ struct CaptureModeBar: View {
         )
         .fixedSize()
         .coordinateSpace(name: Self.space)
-        .onPreferenceChange(AudioButtonFrameKey.self) { audioPicker.buttonFrame = $0 }
+        .onPreferenceChange(MenuButtonFramesKey.self) { menus.buttonFrames = $0 }
     }
 
     /// 録画の音（「録画」のすぐ右。押すと、上に 4 つの選択肢を出す。録画のときだけ押せる。
@@ -84,16 +84,20 @@ struct CaptureModeBar: View {
         BarButton(
             symbol: settings.recordingAudio.symbolName,
             title: Text(settings.recordingAudio.shortLabel),
-            isSelected: audioPicker.isOpen || (options.mode == .record && settings.recordingAudio != .none),
+            isSelected: menus.open == .audio || (options.mode == .record && settings.recordingAudio != .none),
             isEnabled: options.mode == .record,
             exitCursor: exitCursor
         ) {
-            audioPicker.isOpen.toggle()
+            menus.toggle(.audio)
         }
-        // 選択肢を、このボタンの上に出すため、バーの中の場所を知らせる
-        .background(GeometryReader { proxy in
-            Color.clear.preference(key: AudioButtonFrameKey.self, value: proxy.frame(in: .named(Self.space)))
-        })
+        .background(frameReader(for: .audio))
+    }
+
+    /// 選択肢を、開いたボタンの上に出すため、ボタンのバーの中の場所を知らせる
+    private func frameReader(for menu: CaptureBarMenu) -> some View {
+        GeometryReader { proxy in
+            Color.clear.preference(key: MenuButtonFramesKey.self, value: [menu: proxy.frame(in: .named(Self.space))])
+        }
     }
 
     /// 下の案内（space で切り替えられないとき（録画）は、space の案内を出さない）
@@ -112,29 +116,39 @@ struct CaptureModeBar: View {
     }
 }
 
-/// 「録画の音」のボタンの、バーの中の場所
-private struct AudioButtonFrameKey: PreferenceKey {
-    static let defaultValue: CGRect = .zero
-    static func reduce(value: inout CGRect, nextValue: () -> CGRect) {
-        let next = nextValue()
-        if next != .zero { value = next }
+/// 選択肢を開くボタンの、バーの中の場所
+private struct MenuButtonFramesKey: PreferenceKey {
+    static let defaultValue: [CaptureBarMenu: CGRect] = [:]
+    static func reduce(value: inout [CaptureBarMenu: CGRect], nextValue: () -> [CaptureBarMenu: CGRect]) {
+        value.merge(nextValue()) { $1 }
     }
 }
 
-/// 範囲を選ぶ画面の「録画の音」の選択肢を出しているか。macOS のメニューは全画面の膜の下に隠れてしまうので、
-/// 選択肢は膜の上に描く（出す・片付けるのは SelectionController）
+/// 下のバーのボタンで開く選択肢
+enum CaptureBarMenu {
+    /// 録画の音
+    case audio
+}
+
+/// 範囲を選ぶ画面で、バーのどの選択肢を開いているか（1 つしか開けない）。macOS のメニューは全画面の膜の下に
+/// 隠れてしまうので、選択肢は膜の上に描く（出す・片付けるのは SelectionController）
 @MainActor
-final class RecordingAudioPicker: ObservableObject {
-    @Published var isOpen = false
-    /// 選択肢の上でマウスを乗せている項目
-    @Published var hovered: RecordingAudio?
-    /// 下のバーの中の「録画の音」のボタンの場所（バーの左上が原点）
-    var buttonFrame: CGRect = .zero
+final class CaptureBarMenus: ObservableObject {
+    @Published var open: CaptureBarMenu?
+    /// 「録画の音」の選択肢の上で、マウスを乗せている項目
+    @Published var hoveredAudio: RecordingAudio?
+    /// 選択肢を開くボタンの、下のバーの中の場所（バーの左上が原点）
+    var buttonFrames: [CaptureBarMenu: CGRect] = [:]
+
+    /// ボタンを押すたびに、開く・閉じる
+    func toggle(_ menu: CaptureBarMenu) {
+        open = open == menu ? nil : menu
+    }
 }
 
 /// 「録画の音」の選択肢（ボタンの上に出す。いま選んでいるものにチェック。選んだら閉じる）
 struct RecordingAudioMenu: View {
-    @ObservedObject var picker: RecordingAudioPicker
+    @ObservedObject var menus: CaptureBarMenus
     @ObservedObject var settings = AppSettings.shared
     /// 項目からマウスが離れたときに戻すカーソル（キャプチャ用のカーソル）
     let exitCursor: NSCursor
@@ -173,13 +187,13 @@ struct RecordingAudioMenu: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(
                         RoundedRectangle(cornerRadius: 6)
-                            .fill(picker.hovered == audio ? Color.accentColor.opacity(0.75) : Color.white.opacity(0.001))
+                            .fill(menus.hoveredAudio == audio ? Color.accentColor.opacity(0.75) : Color.white.opacity(0.001))
                     )
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .onHover { inside in
-                    if inside { picker.hovered = audio } else if picker.hovered == audio { picker.hovered = nil }
+                    if inside { menus.hoveredAudio = audio } else if menus.hoveredAudio == audio { menus.hoveredAudio = nil }
                 }
                 .hoverRole(exit: exitCursor)
             }

@@ -530,7 +530,7 @@ struct SelectionScreen {
         view = SelectionView(shot: ScreenShot(screen: screen, image: background), windows: [], options: options)
         view.frame = container.bounds
         container.addSubview(view)
-        bar = FirstMouseHostingView(rootView: CaptureModeBar(options: options, audioPicker: RecordingAudioPicker(), cancel: {}))
+        bar = FirstMouseHostingView(rootView: CaptureModeBar(options: options, menus: CaptureBarMenus(), cancel: {}))
         bar.frame.size = bar.fittingSize
         // 実際は画面のいちばん下（下から 56 ポイント）に出る。GIF は見本の窓の範囲を切り出すので、窓の下のほうに出す
         let stageBottom = Stage.frame.minY - screen.frame.minY
