@@ -1,7 +1,7 @@
 import AppKit
 
 /// 録画している範囲の外側に出す点線の枠。
-/// 範囲の内側には描かないので、録画には写らない。クリックは下に通す
+/// 出すときの動きで範囲の内側にかかることがあるので、録画からも除く（RecordingController）。クリックは下に通す
 @MainActor
 enum CaptureOutline {
     static func show(around rect: NSRect) -> NSWindow {
