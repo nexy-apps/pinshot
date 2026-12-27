@@ -110,7 +110,8 @@ final class ScreenRecorder: NSObject, SCStreamOutput, SCStreamDelegate, @uncheck
 
     /// 止めて、書き終えたファイルを返す。最後のコマは、止めた時刻まで表示したままにする
     /// （画面が動かないとコマが届かないため。音を録っていると、終わりの時刻を決めるだけでは映像が伸びないので、最後のコマをもう一度書く）
-    func stop() async throws -> URL {
+    /// captureStopped: 画面の取り込みが止まったら呼ぶ（書き終えるのは待たない）。録画に写しているものは、ここで片付ける
+    func stop(captureStopped: @MainActor @Sendable () -> Void) async throws -> URL {
         try? await stream?.stopCapture()
         stream = nil
         microphone?.stop()
@@ -121,6 +122,7 @@ final class ScreenRecorder: NSObject, SCStreamOutput, SCStreamDelegate, @uncheck
             let end = lastSampleTime.isValid ? CMTimeMaximum(now, lastSampleTime) : now
             return (hasStartedSession, lastFrame, end)
         }
+        await captureStopped()
         guard started else {
             // 1 コマも届かなかった
             writer.cancelWriting()

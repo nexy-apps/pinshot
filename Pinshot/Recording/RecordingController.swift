@@ -17,6 +17,8 @@ final class RecordingController {
     private var rect: NSRect = .zero
     private var border: NSWindow?
     private var panel: NSPanel?
+    /// カーソルを強調する窓（設定がオフのときは nil）
+    private var highlight: CursorHighlightOverlay?
     private let model = RecordingPanelModel()
     private var startedAt: Date?
     private var ticker: Timer?
@@ -52,6 +54,8 @@ final class RecordingController {
         model.elapsed = 0
         model.isReady = false
         model.audio = AppSettings.shared.recordingAudio
+        // 録画の途中で設定を変えても、この録画の見た目は変えない
+        let highlightStyle = AppSettings.shared.cursorHighlightStyle
         model.stop = { [weak self] in self?.stop() }
         model.cancel = { [weak self] in self?.cancel() }
         showBorder()
@@ -90,6 +94,8 @@ final class RecordingController {
                 // 準備している間に止めた・やめたとき
                 guard self.sessionID == currentSession, self.isActive, !self.isStopping else { return }
                 self.recorder = recorder
+                // 最初のコマから写るように、録画を始める直前に出す
+                self.highlight = highlightStyle.map { CursorHighlightOverlay(rect: rect, style: $0, panel: self.panel) }
                 try await recorder.start()
                 // start() 待機中に止められた場合は直ちに片付け、タイマーを動かさない
                 guard self.sessionID == currentSession, self.isActive, !self.isStopping else {
@@ -143,10 +149,15 @@ final class RecordingController {
         }
         let rect = rect
         let screen = screen
+        // カーソルの円は、取り込みが止まるまで出しておく（先に消すと、録画の終わりだけ円が消える）。
+        // finish() で消さないように、ここで受け取っておく（すぐ次の録画を始めても、消すのはこの録画の円だけ）
+        let highlight = highlight
+        self.highlight = nil
+        highlight?.endRipples()
         finish()
         Task { @MainActor in
             do {
-                let url = try await recorder.stop()
+                let url = try await recorder.stop { highlight?.close() }
                 RecordingStore.shared.didAdd()
                 RecordingPlayer.show(url: url, pointSize: rect.size, around: rect, on: screen, copiesToClipboard: AppSettings.shared.copyAfterCapture)
             } catch {
@@ -177,7 +188,7 @@ final class RecordingController {
         }
     }
 
-    /// 枠と操作パネルを片付けて、録画していない状態に戻す
+    /// 枠・操作パネル・カーソルの円を片付けて、録画していない状態に戻す
     private func finish() {
         sessionID &+= 1
         startTask?.cancel()
@@ -188,6 +199,8 @@ final class RecordingController {
         border = nil
         panel?.orderOut(nil)
         panel = nil
+        highlight?.close()
+        highlight = nil
         recorder = nil
         startedAt = nil
         isActive = false
