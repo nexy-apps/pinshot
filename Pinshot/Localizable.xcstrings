@@ -7791,6 +7791,16 @@
         }
       }
     },
+    "隠す" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide"
+          }
+        }
+      }
+    },
     "隠す・目立たせる" : {
       "localizations" : {
         "en" : {

@@ -166,6 +166,7 @@ targets:
       - path: Pinshot/Editor/TextRecognizer.swift
       - path: Pinshot/Editor/TextMarkLayout.swift
       - path: Pinshot/Recording/RecordingRules.swift
+      - path: Pinshot/Recording/CursorHighlight.swift
       - path: Pinshot/Recording/GIFExporter.swift
       - path: Pinshot/Recording/AudioMixdown.swift
       - path: Pinshot/Support/SaveLocation.swift
