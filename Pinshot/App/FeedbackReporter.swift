@@ -57,6 +57,7 @@ enum FeedbackReporter {
             Setting("一般：言語", InterfaceLanguage.setting.value.label.japanese, AppLanguage.automatic.label.japanese),
             Setting("一般：見た目", settings.appearance.label.japanese, Defaults.appearance.label.japanese),
             Setting("一般：キャプチャ・録画後にクリップボードにもコピーする", settings.copyAfterCapture, Defaults.copyAfterCapture),
+            Setting("一般：文字の入力中のカーソルの円", settings.typingCircleMode.label.japanese, Defaults.typingCircleMode.label.japanese),
             Setting("一般：ログイン時に Pinshot を起動する", LoginItemModel.isEnabledNow, false),
             // 画像
             Setting("画像：常に最前面に表示する", settings.alwaysOnTop, Defaults.alwaysOnTop),
@@ -87,8 +88,9 @@ enum FeedbackReporter {
             Setting("履歴：録画を残す期間", settings.recordingPeriod.label.japanese, Defaults.recordingPeriod.label.japanese),
             Setting("履歴：録画を残す数", settings.recordingLimit.label.japanese, Defaults.recordingLimit.label.japanese),
             Setting("履歴：録画の容量", settings.recordingSizeLimit.label.japanese, Defaults.recordingSizeLimit.label.japanese),
-            // 録画の音（設定の画面ではなく、メニューと範囲を選ぶ画面のバーで選ぶ）
+            // 録画の音・カーソルの強調（設定の画面ではなく、メニューと範囲を選ぶ画面のバーで選ぶ）
             Setting("メニュー：録画の音", settings.recordingAudio.label.japanese, Defaults.recordingAudio.label.japanese),
+            Setting("メニュー：カーソルの強調", cursorHighlight(settings.cursorHighlightStyle), cursorHighlight(nil)),
             // 履歴（一覧の表示）
             Setting("履歴：一覧の表示（撮った画像）", settings.historyLayout.label.japanese, Defaults.historyLayout.label.japanese),
             Setting("履歴：一覧の表示（読み取った文字）", settings.textHistoryLayout.label.japanese, Defaults.textHistoryLayout.label.japanese),
@@ -101,6 +103,12 @@ enum FeedbackReporter {
     private static func saveFolder(_ folder: URL) -> String {
         let initial = AppSettings.defaultSaveFolder
         return folder.standardizedFileURL == initial.standardizedFileURL ? SaveLocation.displayPath(initial) : "ほかのフォルダ"
+    }
+
+    /// カーソルの強調の言葉（オンなら、色と大きさも 1 行にまとめる）
+    private static func cursorHighlight(_ style: CursorHighlightStyle?) -> String {
+        guard let style else { return "オフ" }
+        return "オン（\(style.color.label.japanese)・\(style.size.label.japanese)）"
     }
 
     /// 上げる先の言葉（選んでいれば、つないでいるかも添える）
