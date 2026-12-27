@@ -190,9 +190,12 @@ final class StatusMenuController: NSObject, NSMenuDelegate, NSMenuItemValidation
             item.representedObject = value
             item.image = image
             // macOS 27 からはメニューの画像が隠れることがある。色の丸は選ぶ手がかりなので、いつも出す
+            // （この指定は macOS 27 の SDK からなので、前の Xcode（Swift 6.3 まで）でもビルドできるように囲む）
+            #if compiler(>=6.4)
             if #available(macOS 27.0, *), image != nil {
                 item.preferredImageVisibility = .visible
             }
+            #endif
             menu.addItem(item)
         }
         add("カーソルを強調", action: #selector(toggleCursorHighlight))

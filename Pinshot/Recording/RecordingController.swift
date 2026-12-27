@@ -220,7 +220,7 @@ final class RecordingController {
 
     // MARK: - 枠と操作パネル
 
-    /// 録画している範囲を、外側の赤い点線で示す（範囲の内側には描かないので写らない）
+    /// 録画している範囲を、外側の赤い点線で示す（録画からは除く）
     private func showBorder() {
         border = CaptureOutline.show(around: rect)
     }
