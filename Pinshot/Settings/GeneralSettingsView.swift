@@ -1,7 +1,7 @@
 import ServiceManagement
 import SwiftUI
 
-/// 一般（言語・見た目・キャプチャ・許可・起動・このアプリについて（版とアップデート））
+/// 一般（言語・見た目・キャプチャ・録画・許可・起動・このアプリについて（版とアップデート））
 struct GeneralSettingsView: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var loginItem: LoginItemModel
@@ -50,6 +50,14 @@ struct GeneralSettingsView: View {
                 }
                 .pickerStyle(.segmented)
                 Toggle("キャプチャ・録画後にクリップボードにもコピーする", isOn: $settings.copyAfterCapture)
+            }
+            Section("録画") {
+                OptionPicker(
+                    "文字の入力中のカーソルの円",
+                    info: "録画でカーソルを強調しているときの、文字を打っている間の円です。\n常に表示：打っている間も、円を表示したままにします。\n隠す：打ち始めると円を隠し、マウスを動かすかクリックすると表示します。⌘ や ⌃ を押しながらのキーでは隠しません。",
+                    selection: $settings.typingCircleMode
+                )
+                .pickerStyle(.segmented)
             }
             Section {
                 PermissionRow(

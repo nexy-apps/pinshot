@@ -28,6 +28,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate, NSMenuItemValidation
     private var textHistoryMenu: NSMenu?
     /// 「録画の音 ▸」の項目（いま選んでいる音を名前に出す）
     private var recordingAudioItem: NSMenuItem?
+    private var cursorHighlightItem: NSMenuItem?
     /// 「読み取った文字 ▸」に並べる数
     private let recentTextCount = 10
     /// 「不具合の報告・改善の依頼…」を選んだときの処理（install() の前に AppDelegate が渡す。nil なら項目を出さない）。
@@ -85,6 +86,10 @@ final class StatusMenuController: NSObject, NSMenuDelegate, NSMenuItemValidation
         audioItem.submenu = audioMenu
         menu.addItem(audioItem)
         recordingAudioItem = audioItem
+        let cursorItem = makeItem(String(localized: "カーソルを強調"), symbol: "cursorarrow.rays", action: nil)
+        cursorItem.submenu = makeCursorHighlightMenu()
+        menu.addItem(cursorItem)
+        cursorHighlightItem = cursorItem
 
         // 履歴（撮った画像・読み取った文字・上げたもの。見出しは付けず、上下の区切り線で分ける。
         // 最近撮った画像は並べない。見るのは履歴のウィンドウ）
@@ -176,6 +181,30 @@ final class StatusMenuController: NSObject, NSMenuDelegate, NSMenuItemValidation
         return item
     }
 
+    /// カーソルの強調の中身（範囲を選ぶ画面の下のバーと同じ設定。選んだものは次の録画でも使う）
+    private func makeCursorHighlightMenu() -> NSMenu {
+        let menu = NSMenu()
+        func add(_ title: LocalizedStringResource, action: Selector, value: String? = nil, image: NSImage? = nil) {
+            let item = NSMenuItem(title: String(localized: title), action: action, keyEquivalent: "")
+            item.target = self
+            item.representedObject = value
+            item.image = image
+            menu.addItem(item)
+        }
+        add("カーソルを強調", action: #selector(toggleCursorHighlight))
+        menu.addItem(.separator())
+        menu.addItem(.sectionHeader(title: String(localized: "色")))
+        for color in CursorHighlightColor.allCases {
+            add(color.label, action: #selector(chooseCursorHighlightColor(_:)), value: color.rawValue, image: color.rgba.swatchImage(diameter: 12))
+        }
+        menu.addItem(.separator())
+        menu.addItem(.sectionHeader(title: String(localized: "大きさ")))
+        for size in CursorHighlightSize.allCases {
+            add(size.label, action: #selector(chooseCursorHighlightSize(_:)), value: size.rawValue)
+        }
+        return menu
+    }
+
     /// メニューの上に出す知らせ（色の付いたアイコンの項目と、その下の区切り線）を足す
     private func addNotice(_ title: String, symbol: String, color: NSColor, action: Selector, to menu: NSMenu) -> MenuNotice {
         let item = makeItem(title, symbol: symbol, action: action)
@@ -239,6 +268,13 @@ final class StatusMenuController: NSObject, NSMenuDelegate, NSMenuItemValidation
         let audio = AppSettings.shared.recordingAudio
         recordingAudioItem?.title = String(localized: "録画の音（\(String(localized: audio.shortLabel))）")
         recordingAudioItem?.image = NSImage(systemSymbolName: audio.symbolName, accessibilityDescription: nil)
+        cursorHighlightItem?.title = String(localized: "カーソルの強調（\(cursorHighlightSummary)）")
+    }
+
+    /// カーソルの強調の、いまの選び方（「オフ」か「青・小」）
+    private var cursorHighlightSummary: String {
+        guard let style = AppSettings.shared.cursorHighlightStyle else { return String(localized: "オフ") }
+        return String(localized: "\(String(localized: style.color.label))・\(String(localized: style.size.label))")
     }
 
     // MARK: - メニューを開くとき
@@ -305,6 +341,15 @@ final class StatusMenuController: NSObject, NSMenuDelegate, NSMenuItemValidation
             menuItem.state = menuItem.representedObject as? String == AppSettings.shared.recordingAudio.rawValue ? .on : .off
             // 録画している間は変えない（いまの録画には効かないため）
             return !RecordingController.shared.isRecording
+        case #selector(toggleCursorHighlight):
+            menuItem.state = AppSettings.shared.highlightsCursor ? .on : .off
+            return !RecordingController.shared.isRecording
+        case #selector(chooseCursorHighlightColor(_:)):
+            menuItem.state = menuItem.representedObject as? String == AppSettings.shared.cursorHighlightColor.rawValue ? .on : .off
+            return !RecordingController.shared.isRecording
+        case #selector(chooseCursorHighlightSize(_:)):
+            menuItem.state = menuItem.representedObject as? String == AppSettings.shared.cursorHighlightSize.rawValue ? .on : .off
+            return !RecordingController.shared.isRecording
         case #selector(captureWithTimer(_:)), #selector(captureListedWindow(_:)),
              #selector(recordWithTimer(_:)), #selector(recordListedWindow(_:)):
             return !RecordingController.shared.isRecording
@@ -350,6 +395,21 @@ final class StatusMenuController: NSObject, NSMenuDelegate, NSMenuItemValidation
     @objc private func chooseRecordingAudio(_ sender: NSMenuItem) {
         guard let raw = sender.representedObject as? String, let audio = RecordingAudio(rawValue: raw) else { return }
         AppSettings.shared.recordingAudio = audio
+    }
+
+    @objc private func toggleCursorHighlight() {
+        AppSettings.shared.highlightsCursor.toggle()
+    }
+
+    // 色や大きさを選んだら、オフのときはオンにする
+    @objc private func chooseCursorHighlightColor(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let color = CursorHighlightColor(rawValue: raw) else { return }
+        AppSettings.shared.chooseCursorHighlight(color: color)
+    }
+
+    @objc private func chooseCursorHighlightSize(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let size = CursorHighlightSize(rawValue: raw) else { return }
+        AppSettings.shared.chooseCursorHighlight(size: size)
     }
 
     @objc private func captureListedWindow(_ sender: NSMenuItem) {

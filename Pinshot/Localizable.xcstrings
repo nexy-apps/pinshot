@@ -2579,6 +2579,16 @@
         }
       }
     },
+    "オフ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        }
+      }
+    },
     "オフ（初期設定）のときは、吹き出しの「閉じる」または esc キーで閉じるまで表示したままにします。ほかの場所をクリックしても閉じないため、見比べながら編集できます。" : {
       "localizations" : {
         "en" : {
@@ -2625,6 +2635,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cut"
+          }
+        }
+      }
+    },
+    "カーソル" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pointer"
+          }
+        }
+      }
+    },
+    "カーソルの強調（%@）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pointer Highlight (%@)"
+          }
+        }
+      }
+    },
+    "カーソルを強調" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Highlight Pointer"
           }
         }
       }
@@ -5309,6 +5349,16 @@
         }
       }
     },
+    "文字の入力中のカーソルの円" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pointer circle while typing"
+          }
+        }
+      }
+    },
     "文字の場所を調べています…" : {
       "localizations" : {
         "en" : {
@@ -7587,6 +7637,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No frames available to record"
+          }
+        }
+      }
+    },
+    "録画でカーソルを強調しているときの、文字を打っている間の円です。\n常に表示：打っている間も、円を表示したままにします。\n隠す：打ち始めると円を隠し、マウスを動かすかクリックすると表示します。⌘ や ⌃ を押しながらのキーでは隠しません。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The circle shown while you type, when the pointer is highlighted in recordings.\nAlways: Keeps the circle visible while you type.\nHide: Hides the circle when you start typing and shows it again when you move the mouse or click. Keys pressed with ⌘ or ⌃ don’t hide it."
           }
         }
       }
