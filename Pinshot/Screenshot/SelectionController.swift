@@ -295,6 +295,8 @@ final class SelectionController {
                     self?.barMenus.open = nil
                 }
             ))
+        case .cursor:
+            return FirstMouseHostingView(rootView: CursorHighlightMenu(exitCursor: exitCursor))
         }
     }
 

@@ -543,10 +543,11 @@ struct SelectionScreen {
         view.updatePointer(screenPoint: mouse)
     }
 
-    /// 下のバーの「録画」のボタンの真ん中（バーの横の真ん中、上から 4 割のあたり。スクリーン座標）
+    /// 下のバーの「録画」のボタンの真ん中（バーの左から 310 ポイント、上から 4 割のあたり。スクリーン座標。
+    /// 左から測るのは、「録画」より右にボタンが増えても動かないように）
     var recordButton: CGPoint {
         let frame = window.convertToScreen(bar.convert(bar.bounds, to: nil))
-        return CGPoint(x: frame.minX + frame.width * 0.5, y: frame.maxY - frame.height * 0.39)
+        return CGPoint(x: frame.minX + 310, y: frame.maxY - frame.height * 0.39)
     }
 
     func movePointer(to point: CGPoint) {

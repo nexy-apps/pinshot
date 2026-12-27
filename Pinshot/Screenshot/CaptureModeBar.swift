@@ -1,14 +1,14 @@
 import AppKit
 import SwiftUI
 
-/// 範囲選択の画面の下に出す、モード・録画の音・タイマーを選ぶバー
+/// 範囲選択の画面の下に出す、モード・録画の音・カーソルの強調・タイマーを選ぶバー
 struct CaptureModeBar: View {
     /// バーの中の場所を測る座標（左上が原点。バーのホスティングビューと同じ）
     static let space = "CaptureModeBar"
 
     @ObservedObject var options: CaptureOptions
     @ObservedObject var menus: CaptureBarMenus
-    /// 録画の音は、次の録画でも使うので、設定に置く
+    /// 録画の音とカーソルの強調は、次の録画でも使うので、設定に置く
     @ObservedObject var settings = AppSettings.shared
     let cancel: () -> Void
 
@@ -32,7 +32,10 @@ struct CaptureModeBar: View {
                         // 「録画」を押したら、ウィンドウだけでなく、ドラッグで範囲も選べる録画にする
                         if mode == .record { options.recordsWindowOnly = false }
                     }
-                    if mode == .record { audioButton }
+                    if mode == .record {
+                        audioButton
+                        cursorButton
+                    }
                 }
 
                 separator
@@ -93,6 +96,20 @@ struct CaptureModeBar: View {
         .background(frameReader(for: .audio))
     }
 
+    /// カーソルの強調（「録画の音」のすぐ右。押すと、上に選択肢を出す。録画のときだけ押せる）
+    private var cursorButton: some View {
+        BarButton(
+            symbol: "cursorarrow.rays",
+            title: Text("カーソル"),
+            isSelected: menus.open == .cursor || (options.mode == .record && settings.highlightsCursor),
+            isEnabled: options.mode == .record,
+            exitCursor: exitCursor
+        ) {
+            menus.toggle(.cursor)
+        }
+        .background(frameReader(for: .cursor))
+    }
+
     /// 選択肢を、開いたボタンの上に出すため、ボタンのバーの中の場所を知らせる
     private func frameReader(for menu: CaptureBarMenu) -> some View {
         GeometryReader { proxy in
@@ -128,6 +145,8 @@ private struct MenuButtonFramesKey: PreferenceKey {
 enum CaptureBarMenu {
     /// 録画の音
     case audio
+    /// カーソルの強調
+    case cursor
 }
 
 /// 範囲を選ぶ画面で、バーのどの選択肢を開いているか（1 つしか開けない）。macOS のメニューは全画面の膜の下に
