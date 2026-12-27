@@ -72,8 +72,8 @@ final class RecordingController {
                 }
                 guard self.sessionID == currentSession, self.isActive, !self.isStopping else { return }
                 self.model.audio = audio
-                // 枠と操作パネルは写さない（浮かせた画像などは写す）
-                let content = try await ScreenCapturer.shareableContent()
+                // 枠と操作パネルは写さない（浮かせた画像などは写す）。どちらも出したばかりなので、画面に出ていない窓も入れた一覧から探す
+                let content = try await ScreenCapturer.shareableContent(onScreenOnly: false)
                 guard self.sessionID == currentSession, self.isActive, !self.isStopping else { return }
                 guard let display = content.display(for: screen) else { throw ScreenRecorder.RecorderError.cannotWrite }
                 let mine = Set([self.border, self.panel].compactMap { $0.map { CGWindowID($0.windowNumber) } })

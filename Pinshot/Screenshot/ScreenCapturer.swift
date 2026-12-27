@@ -10,8 +10,10 @@ struct ScreenShot {
 @MainActor
 enum ScreenCapturer {
     /// 画面に出ているものの一覧（許可がないとエラーになる）
-    static func shareableContent() async throws -> SCShareableContent {
-        let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+    /// onScreenOnly: false なら、まだ画面に出ていない窓も入れる。出した直後の窓は「画面に出ている窓」の一覧にまだ載らないので、
+    /// 出したばかりの窓を写さないようにするときは false にする
+    static func shareableContent(onScreenOnly: Bool = true) async throws -> SCShareableContent {
+        let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: onScreenOnly)
         ScreenPermission.confirmed = true
         return content
     }
