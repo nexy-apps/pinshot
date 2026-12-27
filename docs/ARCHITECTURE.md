@@ -24,7 +24,8 @@ Pinshot/
 │   ├── CaptureShield         ショートカットを押した瞬間に画面にかぶせる透明なウィンドウ（そのまま範囲を選ぶ画面になる）
 │   ├── SelectionController   範囲を選ぶ画面（画面ごとのウィンドウ・モードの切り替え）
 │   ├── SelectionView(+Drawing)  選ぶ操作（マウス）と、範囲・ルーペ・座標の描画
-│   ├── CaptureModeBar・CountdownPanel  モード・録画の音・タイマーを選ぶバー（SwiftUI）、タイマーの秒読み
+│   ├── CaptureModeBar・CountdownPanel  モード・録画の音・カーソルの強調・タイマーを選ぶバー（SwiftUI。バーのどの選択肢を開いているかは CaptureBarMenus が持ち、SelectionController が出し入れする）、タイマーの秒読み
+│   ├── CursorHighlightMenu   バーの「カーソル」の選択肢（オン・オフ・色・大きさ）
 │   └── CaptureCursors        キャプチャ中のカーソル
 ├── Recording/      画面の録画
 │   ├── RecordingRules        録画の決まり（大きさを偶数に・座標・時間の表示・ファイル名・GIF のコマ数と大きさ・古い録画の整理・録画の音の選択肢 RecordingAudio。テストあり）
@@ -36,6 +37,8 @@ Pinshot/
 │   ├── MicrophoneCapture     マイクの音を受け取る（AVCaptureSession。時刻を画面のコマと同じホストの時計に直す）
 │   ├── AudioMixdown          Mac の音とマイクの 2 本の音を 1 本に混ぜて書き直す（映像はそのまま。テストあり）
 │   ├── GIFExporter           録画から GIF を作る（テストあり）
+│   ├── CursorHighlight       カーソルの強調の決まり（色・大きさ・文字の入力中の円と、円と波紋をいつどこに出すかの計算。テストあり）
+│   ├── CursorHighlightOverlay  録画する範囲に重ねる透明な窓に、カーソルの円とクリックの波紋を描く（録画から除かないので、そのまま写る。読むのはカーソルの場所と、クリック・キーの回数だけ）
 │   └── CaptureOutline        録画している範囲の外側の赤い点線の枠（録画には写らない）
 ├── Pin/            最前面に浮かぶウィンドウと、画像の表示・操作
 │   ├── PinManager            浮かせている画像の一覧（閉じた画像を戻す・すべて閉じる・終了後も戻すための保存と復元 など）
